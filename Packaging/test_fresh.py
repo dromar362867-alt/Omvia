@@ -15,7 +15,7 @@ import win32gui
 import win32process
 
 ROOT=Path(__file__).resolve().parents[1]
-SETUP=ROOT/"release/Omvia-Setup-2.0.2-beta.1-x64.exe"
+SETUP=ROOT/"release/Omvia-Setup-3.0.0-beta.1-x64.exe"
 FLAGS=["/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"]
 
 def verify(base):
@@ -35,13 +35,14 @@ def verify(base):
                       stdin=sp.DEVNULL,creationflags=sp.CREATE_NO_WINDOW).stdout.strip()
 
     def ui(mode):
-        app=sp.Popen([folder/"engine/Omvia.exe",mode],env=env,cwd=base,stdin=sp.DEVNULL,
+        practice=mode=="practice"
+        app=sp.Popen([folder/"engine/OmviaPractice.exe"] if practice else [folder/"engine/Omvia.exe",mode],env=env,cwd=base,stdin=sp.DEVNULL,
                      stdout=sp.DEVNULL,stderr=sp.DEVNULL,creationflags=sp.CREATE_NO_WINDOW)
         try:
             windows=[]
             def find(h,_):
                 if (win32process.GetWindowThreadProcessId(h)[1]==app.pid and win32gui.IsWindowVisible(h)
-                        and win32gui.GetWindowText(h)=="Omvia"):
+                        and win32gui.GetWindowText(h)==("Omvia Practice" if practice else "Omvia")):
                     windows.append(h)
                 return True
             for _ in range(150):
@@ -84,6 +85,7 @@ def verify(base):
         print(run(python,"-I","-B",helper,"check"),flush=True)
         ui("--settings")
         ui("--demo")
+        ui("practice")
         assert not list((user/"Local/Omvia/Logs").glob("crash-*.json"))
         time.sleep(7)
     finally:

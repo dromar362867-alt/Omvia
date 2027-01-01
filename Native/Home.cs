@@ -39,7 +39,7 @@ sealed partial class SetupWindow {
         FontFamily=new FontFamily("Segoe UI Variable Text, Segoe UI");
         scroll.Content=body;Content=scroll;
         tray.Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
-        tray.Text="Omvia 2.0.2 Beta 1";tray.DoubleClick+=(_,_)=>OpenPage(3);
+        tray.Text="Omvia 3.0.0 Beta 1";tray.DoubleClick+=(_,_)=>OpenPage(3);
         ApplyTheme();
         RefreshTray();tray.Visible=true;
         Loaded+=(_,_)=>{
@@ -80,10 +80,12 @@ sealed partial class SetupWindow {
         Add(Dashboard,()=>{OpenPage(3);Signals.Broadcast("show");});
         for(int i=0;i<3;i++)if(actions[i].Tag as string=="disconnect")
             Add("✓  "+new[]{"Codex","Claude Code","Claude Desktop"}[i],()=>OpenPage(3));
+        Add(StudioName,OpenStudio);
+        Add(T("Local agents","مساعدون محليون"),OpenLocal);
         Add(Settings,()=>OpenPage(4));Add(History,()=>OpenPage(5));
         Add(CheckUpdate,()=>OpenPage(6));
         menu.Items.Add(new Forms.ToolStripSeparator());
-        Add(PauseAll,()=>Signals.Broadcast("pause"));Add(StopAll,()=>Signals.Broadcast("stop"));
+        Add(PauseAll,()=>Signal("pause"));Add(StopAll,()=>Signal("stop"));
         Add(T("Exit tray","إنهاء أيقونة شريط المهام"),()=>{if(!busy){quit=true;Close();}else OpenPage(3);});
         var old=tray.ContextMenuStrip;tray.ContextMenuStrip=menu;old?.Dispose();
     }
@@ -129,6 +131,14 @@ sealed partial class SetupWindow {
                 Buttons((Dashboard,()=>Save(Prefs.Current with{Ready=true})),("Try demo",()=>Open("engine/Omvia.exe")),(T("Back","رجوع"),()=>Render(1)));
                 break;
             case 3:
+                var launcher=new StackPanel();
+                launcher.Children.Add(Label(T("Watch, guide or act","راقب أو أرشد أو نفّذ"),19,true));
+                launcher.Children.Add(Label(T("Work locally or prepare one request for free chat. You choose what to share.","اعمل محليًا أو جهز طلبًا للمحادثة المجانية. أنت تحدد ما تشاركه."),14));
+                var bar=new WrapPanel{Margin=new Thickness(0,9,0,0)};
+                bar.Children.Add(ActionButton(StudioName,OpenStudio,true));
+                bar.Children.Add(ActionButton(T("Local agents","مساعدون محليون"),OpenLocal));
+                launcher.Children.Add(bar);
+                body.Children.Add(new Border{Background=card,Padding=new Thickness(16),Margin=new Thickness(0,10,0,0),CornerRadius=new CornerRadius(18),Child=launcher});
                 Buttons((T("Show live panel","إظهار اللوحة المباشرة"),()=>Signal("show")),(PauseAll,()=>Signal("pause")),(StopAll,()=>Signal("stop")),("Refresh",()=>_=Run("status")));
                 body.Children.Add(connections);
                 break;
@@ -142,9 +152,10 @@ sealed partial class SetupWindow {
                 Buttons((T("Verify setup","تحقق من المثبّت"),()=>Render(6)),("Refresh",()=>_=Run("status")));
                 body.Children.Add(connections);break;
         }
-        Line("Omvia 2.0.2 Beta 1   ·   "+(Portable?"Portable   ·   ":"")+T("Cursor adapted from Freefall (MIT)","المؤشر مقتبس من Freefall (MIT)"),12);
+        Line("Omvia 3.0.0 Beta 1   ·   "+(Portable?"Portable   ·   ":"")+T("Cursor adapted from Freefall (MIT)","المؤشر مقتبس من Freefall (MIT)"),12);
     }
     void Signal(string verb){
+        if(verb is "stop" or "pause"){stopLocal?.Invoke();stopStudio?.Invoke();}
         if(Signals.Broadcast(verb)==0)feedback.Text=T("No active requests.","لا توجد طلبات نشطة.");
     }
 }

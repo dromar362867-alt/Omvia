@@ -120,14 +120,14 @@ sealed partial class SetupWindow : Window {
         var buttons=new WrapPanel{Margin=new Thickness(0,6,0,4)};
         buttons.Children.Add(ActionButton("Copy prompt",()=>{
             try{
-                Clipboard.SetText("Return only one Omvia JSON object, without markdown, like {\"app\":\"chrome\",\"title_contains\":\"Research notes\",\"action\":\"fill\",\"control\":\"Draft\",\"text\":\"Example\"}. Use a Windows process name without .exe, unique title fragment and exact accessible name. Only fill an empty plain field (one line, 120 characters max) or use action invoke on a harmless button and omit text. Ask for missing details. Never guess or request secrets, submissions, approvals or destructive actions. My task is ");
+                Clipboard.SetText("""Return one Omvia JSON object without markdown. Example {"app":"chrome","title_contains":"Research notes","steps":[{"action":"fill","control":"Draft","text":"Example"},{"action":"invoke","control":"Preview"}]}. Use a process name without .exe and unique title fragment. Up to 4 distinct controls in one window. Only fill known empty fields (120 characters each). Optional final low-risk button only. No sending, credentials, approvals, destructive or sensitive actions. Ask about missing details. My task is """);
                 feedback.Text=T("Prompt copied. Add your task in the chat.","تم النسخ. أضف مهمتك في المحادثة.");
             }catch(Exception){feedback.Text="Clipboard busy. Try again.";}
         }));
         buttons.Children.Add(ActionButton("Review action",()=>_=Run("paste",input.Text),true));
         manual.Children.Add(buttons);
         dest.Children.Add(options);
-        dest.Children.Add(new Expander{Header=T("Web chat  ·  Copy prompt or paste one action","محادثة الويب · انسخ التعليمات أو الصق طلبًا واحدًا"),Content=manual,FontSize=14,Foreground=ink});
+        dest.Children.Add(new Expander{Header=T("Free chat  ·  Copy prompt or paste a plan","محادثة مجانية · انسخ التعليمات أو الصق خطة"),Content=manual,FontSize=14,Foreground=ink});
         var tools=new WrapPanel{Margin=new Thickness(0,18,0,0)};
         tools.Children.Add(ActionButton(T("Repair","إصلاح"),()=>Render(7)));
         tools.Children.Add(ActionButton("Check installation",()=>_=Run("check")));

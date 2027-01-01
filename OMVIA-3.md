@@ -1,0 +1,40 @@
+# Omvia 3.0 Beta 1 · Windows x64
+
+Omvia is free to use. The workspace, practice window, control discovery, markers and supported app actions work without any account or model. Hosted AI has its own limits. No AI subscription or API key is required by Omvia.
+
+## Install or upgrade
+
+1. Download Omvia-Setup-3.0.0-beta.1-x64.exe. This test build is unsigned. Compare its SHA-256 with the trusted checksum list. Keep the previous verified installer if you want to roll back.
+2. Exit Omvia from the tray and fully quit your assistant apps. Run Setup as a regular user. Both runtimes are bundled. If updating, use the same folder. The portable ZIP is a separate alternative.
+3. Finish the first-run screens. Skip connections for a local trial. From the dashboard, choose **Open workspace**.
+
+## Try the whole workflow for free
+
+1. Choose **Practice** once. It opens a disposable window with two text boxes. Leave it open and choose **Watch** in the workspace. You should see three controls.
+2. Select **Field · Draft** and choose **Guide me**. After you allow the request, look for the eight-second marker. To try local input, type a short draft, then choose **Do selected action** and review it. No chat requests are involved.
+3. Close Practice and reopen it for fresh fields. Choose Watch. In the task box, type or dictate with F8
+   > Fill Title with Friday check-in, fill Draft with Friday at 10 works for me, then choose Preview.
+4. Choose **Copy for free chat**. Inspect the exact prompt before copying it to your clipboard. Paste it into Claude or ChatGPT. Return only the JSON reply to the lower box. Choose **Review plan**. Review each field and the final preview separately. Nothing is sent from Practice.
+5. Close Practice to discard the contents. A changed task or control map invalidates the previous reply. Stop on a denial, a block or an uncertain result. Earlier steps may already have taken effect.
+
+## Connect an assistant directly
+
+Choose **Connect** beside Claude Desktop or Codex and restart that client. If using the optional standalone Claude extension, install the new MCPB instead of the direct connection. A separate extension does not update when you update Setup. Try this prompt in the connected client with the English Practice window open and empty.
+
+> Use Omvia app_plan once in OmviaPractice, window Omvia Practice. Fill Title with Friday check-in, Draft with Friday at 10 works for me, and invoke Preview last. No screenshots or retries.
+
+[Codex with ChatGPT](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) supports ChatGPT Free subject to plan limits. [Claude Desktop extensions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop) depend on client and account availability. The ordinary chat workflow above works by copying and pasting. Omvia cannot make provider usage unlimited or guarantee that every reply will use valid JSON.
+
+## Keep usage low
+
+- Choose **Settings → Block image requests from connected assistants** to prevent assistant-requested screenshots. Watch returns at most twelve approved generic labels. It excludes field contents, screenshots and document text. The window title stays out of the workspace prompt. Your own task text may still contain private information.
+- **Watch for changes locally** checks supported labels every two to eight seconds while the workspace is visible. It sends no updates to chat. It cannot detect every change within a document or conversation.
+- Ask a connected client for **find_field** with a label fragment such as message to highlight one matching field. If you explicitly want visual help, **window_view** requires a local preview and a separate crop confirmation. The longest edge is at most 1,024 pixels. Provider retention may apply.
+- Use **app_plan** for up to four distinct controls in one window, with at most one final permitted button. Every step is checked and approved. A tool call can still consume more than one provider turn. No automatic retry or image polling.
+- **Local agents** supports two different windows. Visual operations reserve the desktop. Optional local planning and visual Q&A require a trusted local Ollama installation and gemma3:4b. The model is a separate download. Use local weights with cloud features disabled. No hosted fallback.
+
+## Limits
+
+This beta supports selected accessible controls and predefined launches for Notepad, Calculator and the Store edition of WhatsApp. It cannot guarantee WhatsApp compatibility, select arbitrary contacts, send a message, control all applications or run unrestricted keyboard sequences. It does not provide continuous remote video, a wake word, cross-client chat sync, autonomous delegation or isolated virtual desktops. F8 requires an installed Windows speech recognizer. Emergency stop does not undo delivered input.
+
+Use Esc or the configured emergency shortcut to stop active workers. Use **Stop all** in the workspace to cancel local planning and dictation. Review [security and recovery](SECURITY.md) before working on real data.

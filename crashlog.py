@@ -21,7 +21,7 @@ def record(kind, error=None, code=None):
         while tb and len(frames)<20:
             frames.append(f"{tb.tb_frame.f_code.co_name}:{tb.tb_lineno}")
             tb=tb.tb_next
-        details=dict(utc=now.isoformat(),component="bridge",kind=kind,version="2.0.2-beta.1",
+        details=dict(utc=now.isoformat(),component="bridge",kind=kind,version="3.0.0-beta.1",
                      runtime=sys.version.split()[0],exception=type(error).__name__ if error is not None else None,
                      exit_code=code if isinstance(code,int) else None,frames=frames)
         (folder/name).write_text(json.dumps(details,indent=2),encoding="utf-8")

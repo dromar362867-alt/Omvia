@@ -42,6 +42,13 @@ if (Test-Path -LiteralPath $native) {
 }
 Invoke-ReleaseStep 'dotnet' @('publish','Native','-c','Release','-r','win-x64','--self-contained','true','-o',$native,
     '-p:RuntimeFrameworkVersion=10.0.16','-p:DebugType=None','-p:DebugSymbols=false','-warnaserror')
+$practice=Join-Path $work 'practice'
+Invoke-ReleaseStep 'dotnet' @('publish','Practice','-c','Release','-r','win-x64','--self-contained','true','-o',$practice,
+    '-p:RuntimeFrameworkVersion=10.0.16','-p:DebugType=None','-p:DebugSymbols=false','-warnaserror')
+foreach($suffix in 'exe','dll','deps.json','runtimeconfig.json'){
+    Copy-Item -LiteralPath (Join-Path $practice ("OmviaPractice."+$suffix)) -Destination $native
+}
+Protect-OmviaFile (Join-Path $native 'OmviaPractice.exe')
 Protect-OmviaFile (Join-Path $native 'Omvia.exe')
 Invoke-ReleaseStep $python @('Packaging\stage.py')
 $before=$env:LOCALAPPDATA
@@ -52,21 +59,21 @@ Invoke-ReleaseStep $python @('Packaging\test_safety.py',(Join-Path $work 'app\en
 } finally { $env:LOCALAPPDATA=$before }
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'release') | Out-Null
 Invoke-ReleaseStep $compiler @('/Q','Packaging\Omvia.iss')
-$setup = Get-Item -LiteralPath 'release\Omvia-Setup-2.0.2-beta.1-x64.exe'
+$setup = Get-Item -LiteralPath 'release\Omvia-Setup-3.0.0-beta.1-x64.exe'
 Protect-OmviaFile $setup.FullName
 Invoke-ReleaseStep $python @('Packaging\portable.py')
 $exportDir=Join-Path $work ('export-'+[guid]::NewGuid())
 try {
     $env:LOCALAPPDATA=$exportDir
     Invoke-ReleaseStep (Join-Path $work 'app\runtime\python.exe') @('-I','-B','Packaging\work\app\connect.py','extension')
-    Move-Item -LiteralPath (Join-Path $exportDir 'Omvia\Extensions\Omvia.mcpb') -Destination (Join-Path $root 'release\Omvia-2.0.2-beta.1.mcpb') -Force
+    Move-Item -LiteralPath (Join-Path $exportDir 'Omvia\Extensions\Omvia.mcpb') -Destination (Join-Path $root 'release\Omvia-3.0.0-beta.1.mcpb') -Force
 } finally { $env:LOCALAPPDATA=$before }
 if ($Smoke) {
     Invoke-ReleaseStep $python @('Packaging\smoke.py')
     Invoke-ReleaseStep $python @('Packaging\test_portable.py')
 }
-$lines=Get-Item -LiteralPath $setup.FullName,'release\Omvia-Portable-2.0.2-beta.1-x64.zip','release\Omvia-2.0.2-beta.1.mcpb' | ForEach-Object {
+$lines=Get-Item -LiteralPath $setup.FullName,'release\Omvia-Portable-3.0.0-beta.1-x64.zip','release\Omvia-3.0.0-beta.1.mcpb' | ForEach-Object {
     "$((Get-FileHash -LiteralPath $_.FullName).Hash.ToLowerInvariant())  $($_.Name)"
 }
-Set-Content -LiteralPath (Join-Path $setup.DirectoryName 'SHA256SUMS-2.0.2-beta.1.txt') -Encoding Ascii -Value $lines
+Set-Content -LiteralPath (Join-Path $setup.DirectoryName 'SHA256SUMS-3.0.0-beta.1.txt') -Encoding Ascii -Value $lines
 Write-Output "Ready: $($setup.FullName)"

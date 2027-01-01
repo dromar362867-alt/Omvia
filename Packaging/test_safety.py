@@ -7,7 +7,10 @@ import sys
 def check(exe):
     invoke=dict(Agent="Codex",Action="invoke",App="OmviaSafetyFixture",Match="Safety fixture",Control="Count")
     fill=dict(invoke,Action="fill",Control="Draft",Text="Sample")
+    visual=dict(Agent="Claude",Action="view",App="OmviaSafetyFixture",Match="Fixture")
     denied=[
+        dict(visual,App="Bitwarden"),dict(visual,Match="Password"),dict(visual,Action="guide",App="cmd"),
+        dict(visual,Action="draft",Text="=1+1"),dict(visual,Action="draft",Text="api key example"),
         *(dict(invoke,Control=label) for label in
           ("Delete account","Send","Transfer","Install","Allow once","Approve","إرسال كلمة المرور","Confirm","Submit")),
         *(dict(invoke,App=name) for name in ("cmd","Omvia","regedit","WindowsTerminal","Bitwarden")),
@@ -28,10 +31,20 @@ def check(exe):
             result=json.loads(p.stdout.readline())
             assert result["ok"] is False and result["completed"]==0, result
             return result["message"]
+        plan=dict(Agent="Codex",Action="plan",Sequence=[fill,dict(invoke,Control="Send")])
+        assert "blocked" in send(plan)
+        assert "distinct" in send(dict(plan,Sequence=[fill,fill]))
+        assert "distinct" in send(dict(plan,Sequence=[fill,dict(invoke,Match="Other")]))
+        assert "distinct" in send(dict(plan,Sequence=[invoke,fill]))
+        assert "invalid" in send(dict(Agent="Claude",Action="open",App="cmd"))
+        assert "invalid" in send(dict(Agent="Claude",Action="open",App="calculator",Text="extra"))
+        assert "blocked" in send(dict(visual,Action="watch",App="Bitwarden"))
         for request in denied:
             assert "Omvia blocked" in send(request), request
         assert "Invalid request" in send(dict(fill,autoApprove=True))
         assert "found 0" in send(invoke)
+        assert "one connected client request" in send(dict(Agent="Claude",Action="sequence",Sequence=[visual]))
+        assert "invalid" in send(dict(visual,Action="draft",Text=""))
     print(len(denied),"policy blocks, unknown option rejection and normal guard passed.")
 
 if __name__=="__main__":

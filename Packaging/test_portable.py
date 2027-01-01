@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory(dir=root/"Packaging/work",prefix="portable-") a
     env=dict(os.environ)
     for key in ("LOCALAPPDATA","APPDATA","USERPROFILE","HOME","CODEX_HOME","CLAUDE_CONFIG_DIR"):
         env[key]=str(user)
-    with zipfile.ZipFile(root/"release/Omvia-Portable-2.0.2-beta.1-x64.zip") as z:
+    with zipfile.ZipFile(root/"release/Omvia-Portable-3.0.0-beta.1-x64.zip") as z:
         assert z.testzip() is None
         z.extractall(app)
     assert (app/"Open Omvia.cmd").is_file() and (app/"portable.flag").is_file()

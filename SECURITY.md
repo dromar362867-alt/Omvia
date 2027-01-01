@@ -16,12 +16,23 @@ Treat the displayed agent name and text as claims, not proof of identity. Web pa
 
 - Balanced requires individual permission. Strict also requires Review for ordinary requests. Trusted Session offers a separate unchecked option only for the next identical pointer move in the same sequence within 20 seconds. This never authorizes typing, clicking or app actions. Stop cancels the sequence. The worker rechecks the request, window handle, process and start time, caption, bounds, settings revision and expiry. No permanent grants or fallback to desktop mode. The fixed local test pad only performs its own greeting.
 - Requests expire after 75 seconds of waiting. An accepted warning expires after 30 seconds, an ordinary grant after 60 seconds. Pausing does not extend these deadlines.
-- Web controls, pasted and extension requests, desktop button clicks, unfamiliar text fields and buttons with possible side effects require Review. The extension sends only selected text on explicit request. It receives a completion flag. Pasted and extension requests share the Pasted label and can request only one app action.
+- Web controls, pasted and extension requests, desktop button clicks, unfamiliar text fields and buttons with possible side effects require Review. The extension sends only selected text on explicit request. It receives a completion flag. Pasted and extension requests share the Pasted label and can request up to four distinct controls in one window. A button can only be the last step. Every action requires its own approval. No automatic retry.
 - Omvia refuses recognized sensitive contexts including payments, authentication, permission prompts, deletions, secrets, command execution, selected system utilities and elevated or unverifiable processes. Text filters reject some links, executable content, hidden characters and secret patterns. These checks are selective. Never enter credentials, personal identifiers, recovery codes or financial data.
 - The button list permits Refresh, Preview, Count, Back, Next, Previous, Search, Find, Sort, Filter, Zoom in, Zoom out, Show details, Save draft, تحديث, معاينة and بحث. Other button names require manual handling. A name cannot prove what a button does. Browser pointer clicks are blocked for recognized browser processes. Use a named page control instead.
 - The engine checks static rules before a sequence starts. A desktop click can only be the final step. Only the explicit identical move exception above may reuse permission. Live checks can stop later steps after earlier ones ran.
 - App actions reserve one window and check its identity, control and availability before dispatch. Browser actions also check the selected document address. Empty-field checks may be stale. Only allow text that is safe to replace. No automatic resend after a failed readback. A button invocation does not verify its effect.
 - Two app slots can operate independently. Both might still affect the same account or file. Full desktop control excludes both. A Stop cannot undo an already dispatched action.
+
+## Workspace in 3.0 beta
+
+Watch uses a limited list of common labels, never field contents. Review any prompt before copying. The clipboard may be retained by other applications or clipboard sync. An approved image crop may reveal private content. Connected image requests can be disabled in Settings. The adaptive watcher checks supported labels locally and stops on changes. It cannot detect every change inside a window. Check the destination before each approval. Opening an application can restore previous work. The launcher accepts only three predefined applications with no user-supplied arguments.
+
+## Visual help and local agents
+
+- Keep private and sensitive windows closed. The preview asks the selected app to render one window after Review and Allow once. Only the crop you separately confirm is returned. Cancel a blank, wrong or private preview. The client and model provider can retain shared images. No automatic stream or image history. A marker indicates a location, never proof of what a control does.
+- Field search reads accessible labels locally. Screenshot-free lookup returns a status. Point drafts require an identifiable named field and the existing empty-field checks. Visual requests are exclusive and pause cancels them.
+- Local agents can find fields, show a marker and request a draft without a model. Their optional question buttons send your question and any confirmed crop to the service on 127.0.0.1 port 11434. Only use a trusted local Ollama installation and local gemma3:4b weights. Keep cloud features disabled. Model answers are display-only. No automatic model downloads or hosted fallback.
+- Dictate in the instruction editor starts Windows speech recognition for one phrase. Review the text before sending. Windows voice typing (Win + H) is a separate system service governed by your Windows settings.
 
 ## When something looks wrong
 

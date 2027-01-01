@@ -1,0 +1,68 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+
+static partial class AppChecks {
+    public static void V3(){
+        var dir=Directory.CreateTempSubdirectory("Omvia-V3");
+        Environment.SetEnvironmentVariable("LOCALAPPDATA",dir.FullName);
+        Require(Prefs.Dir==Path.Combine(dir.FullName,"Omvia"),"Fixture data");
+        var card=new TaskCard(new LocalTarget(0,0,0,"Fixture","Private window"),["Field · Title","Button · Preview"]);
+        Require(!card.Prompt("Test").Contains("Private window"),"Title exposed");
+        string Encode(string steps)=>"{\"card\":\""+card.Id+"\",\"steps\":"+steps+"}";
+        var valid=Encode("""[{"id":1,"text":"Hello"},{"id":2}]""");
+        var actions=card.Decode(valid).Sequence!;
+        Require(actions.Length==2&&actions[0].Control=="Title"&&actions[1].Control=="Preview","Wrong control");
+        foreach(var invalid in new[]{valid.Replace(card.Id,"old"),Encode("""[{"id":1,"id":2}]"""),
+            Encode("""[{"id":2,"app":"another"}]"""),Encode("""[{"id":1,"text":"=1+2"}]"""),
+            Encode("""[{"id":3}]"""),Encode("""[{"id":2},{"id":1,"text":"Hello"}]""")}){
+            bool refused=false;
+            try{card.Decode(invalid);}catch(Exception){refused=true;}
+            Require(refused,"Unsafe card");
+        }
+        Console.WriteLine("Local card round trip, title omission and six invalid replies passed.");
+        var app=new Application();
+        app.Startup+=async (_,_)=>{
+            TextBox Make(string name){
+                var box=new TextBox{Height=34};
+                AutomationProperties.SetName(box,name);return box;
+            }
+            var first=Make("Title");var second=Make("Draft");var neutral=new Button{Content="Preview"};
+            var fields=new StackPanel{Children={neutral,first,second,Make("Private fixture sentinel")}};
+            var pad=new Window{Title=token+"Board",Left=36,Top=230,Width=330,Height=240,Content=fields};
+            pad.Show();neutral.Focus();
+            await Task.Delay(320);
+            try{
+                await Task.Run(()=>{
+                    using var client=new Worker("Claude");
+                    Prefs.Save(new Prefs{TextOnly=true});
+                    client.Start("Board","view","");client.Expect(false,"disabled");
+                    client.Start("Board","watch","");client.Panel(true);Thread.Sleep(250);
+                    Require(client.ReviewOnly(),"Watch skipped review");
+                    client.Press("Allow once");client.Expect(true,"Field");
+                    Console.WriteLine("Text-only protection and reviewed control map passed.");
+                    using var x=new Worker("Pasted");
+                    x.StartPlan();x.AwaitStep("Title");x.Press("Allow once");
+                    x.AwaitStep("Draft");x.Press("Deny");x.Expect(false,"Denied");
+                    pad.Dispatcher.Invoke(()=>{
+                        Require(first.Text=="Title sample"&&second.Text=="","Partial stop");
+                        first.Clear();neutral.Focus();
+                    });
+                    using var y=new Worker("Codex");
+                    y.StartPlan();y.AwaitStep("Title");y.Press("Allow once");
+                    y.AwaitStep("Draft");y.Press("Allow once");y.Expect(true,"2 actions completed");
+                });
+                Require(first.Text=="Title sample"&&second.Text=="Draft sample","Drafts not verified");
+                var log=File.ReadAllText(Path.Combine(Prefs.Dir,"activity.json"));
+                Require(!log.Contains(token)&&!log.Contains("sample"),"Sensitive history");
+                Console.WriteLine("Pasted plan denial, Codex two-step plan and history passed.");
+            }catch(Exception e){Console.Error.WriteLine(e);Environment.ExitCode=1;}
+            finally{app.Shutdown();}
+        };
+        app.Run();
+    }
+}

@@ -2,11 +2,11 @@
 
 [Safety rules and response playbook](SECURITY.md) · Warnings require Review and then Allow once. Blocked actions cannot be approved. Check the exact button list before using app mode.
 
-See [Omvia 2.0](OMVIA-2.md) for the wizard, tray, profiles, activity, appearance, portable mode and offline rollback.
+Start with [the 3.0 workspace and free-chat guide](OMVIA-3.md). See [Omvia 2.0](OMVIA-2.md) for the wizard, tray, profiles, activity, appearance, portable mode and offline rollback.
 
 ## Install the standalone release
 
-Download **Omvia-Setup-2.0.2-beta.1-x64.exe** from the beta release assets and run it. The installer includes the Windows worker, local Python bridge and both private runtimes. It installs under your Windows account and adds a Start menu shortcut. Open **Omvia**, run **Check installation**, then choose **Connect** for one assistant or **Connect all** for every ready client. Both replace recognized development registrations. Sign in to your chosen client and restart it. The setup window can be closed while agents work.
+For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.1-x64.exe**. The installer includes the Windows worker, local Python bridge and both private runtimes. It installs under your Windows account and adds a Start menu shortcut. Open **Omvia**, run **Check installation**, then choose **Connect** for one assistant or **Connect all** for every ready client. Both replace recognized development registrations. Sign in to your chosen client and restart it. The setup window can be closed while agents work.
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
@@ -14,11 +14,11 @@ Choose **Try demo** to see the desktop approval without a client. **Open logs** 
 
 For hands-free transfer, sign in to **Codex** with your ChatGPT account, or open **Claude Desktop** once and quit it completely. In Omvia choose **Connect** beside the client, then restart that client. Ask it to use omvia. Each action still requires local approval. Claude Desktop is separate from Claude Code. Use either the direct Claude Desktop connection or the exported extension, never both. Account and organization policies can disable local tools.
 
-For ordinary web chats, install Omvia first. Open **Chrome / Edge folder** in Omvia and keep that folder in place. In chrome://extensions or edge://extensions enable Developer mode and choose **Load unpacked**, then select the opened Browser folder. Save the template from **Web chat → Copy prompt** in a dedicated chat once, with the instruction to apply it to future Omvia tasks. Select one JSON reply including its braces and right-click **Review in Omvia**. Verify the Windows target before allowing. The extension has no website or clipboard permissions. No action result is posted to chat. Remove it from the browser extensions page before uninstalling Omvia.
+For ordinary web chats, install Omvia first. Open **Chrome / Edge folder** in Omvia and keep that folder in place. In chrome://extensions or edge://extensions enable Developer mode and choose **Load unpacked**, then select the opened Browser folder. Save the template from **Free chat → Copy prompt** in a dedicated chat once, with the instruction to apply it to future Omvia tasks. Select one JSON reply including its braces and right-click **Review in Omvia**. Verify the Windows target before allowing. The extension has no website or clipboard permissions. No action result is posted to chat. Remove it from the browser extensions page before uninstalling Omvia.
 
 ## Using a free account
 
-- **Any chat plan** works by hand. In Omvia, expand **Web chat**, choose **Copy prompt**, paste it into your chat and add your request. Supply the process, unique window title and exact button or empty field name. Paste only the JSON reply back into Omvia and choose **Review action**. Verify the details in the **Pasted** row before approving. The response stays on your PC unless you share it. Never paste secrets. This mode cannot run desktop commands or chains.
+- **Any chat plan** works by hand. In Omvia, expand **Web chat**, choose **Copy prompt**, paste it into your chat and add your request. Supply the process, unique window title and exact button or empty field name. Paste only the JSON reply back into Omvia and choose **Review action**. Verify the details in the **Pasted** row before approving. The response stays on your PC unless you share it. Never paste secrets. For a short plan use the 3.0 workspace. Desktop commands are excluded from chat handoff.
 - **Codex** uses your existing account and plan limits. Connect the local client and restart it. Standard ChatGPT web chat does not receive this connection.
 - **Claude Desktop** can use the separate **Export Claude extension** button. Open the generated Omvia.mcpb from Settings → Extensions → Install Extension if your client allows local extensions. It includes an independent copy of Omvia. Remove or update it separately in Claude Desktop. Delete the exported file when finished. The extension and installer are unsigned.
 - **Claude Code** requires its own eligible sign-in or billing. Omvia supplies no model credits.

@@ -50,6 +50,11 @@ Native builds use Packaging/work/compile to avoid replacing a running developmen
 $env:LOCALAPPDATA = Join-Path $PWD ("Packaging\work\qa-"+[guid]::NewGuid())
 New-Item -ItemType Directory $env:LOCALAPPDATA
 $check = "Checks\bin\Release\net10.0-windows\Checks.exe"
+& $check --v3 --packaged
+& $check --visual-help --packaged
+& $check --practice-client
+& $check --practice-client --codex
+.venv\Scripts\python.exe Packaging/test_v3_bridge.py
 & $check --v2 --connections
 & $check --profiles --packaged
 & $check --apps --packaged --expiry
@@ -59,4 +64,4 @@ node Packaging/test_browser.cjs
 .venv\Scripts\python.exe Packaging/test_portable.py
 ~~~
 
-For the optional upgrade and rollback cycle put the original pinned Omvia-Setup-2.0.1-x64.exe in Packaging/work before running -Smoke. Run .venv/Scripts/python.exe Packaging/test_fresh.py separately to exercise an empty Unicode profile with system-only PATH and no detected clients. Silent fixtures suppress shell integration. See OMVIA-2.md for the update workflow.
+For the optional upgrade and rollback cycle put the pinned Omvia-Setup-2.1.0-beta.1-x64.exe in release before running -Smoke. Run .venv/Scripts/python.exe Packaging/test_fresh.py separately to exercise an empty Unicode profile with system-only PATH and no detected clients. Silent fixtures suppress shell integration. See OMVIA-2.md for the update workflow.

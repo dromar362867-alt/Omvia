@@ -13,7 +13,7 @@ import win32gui
 import win32process
 
 ROOT=Path(__file__).resolve().parents[1]
-SETUP=ROOT/"release/Omvia-Setup-2.0.2-beta.1-x64.exe"
+SETUP=ROOT/"release/Omvia-Setup-3.0.0-beta.1-x64.exe"
 FLAGS=["/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"]
 NAME="omvia"
 
@@ -86,11 +86,11 @@ def test(base):
             if expected:
                 assert Path(entries[NAME]["command"])==folder/"runtime/python.exe"
     try:
-        old=ROOT/"Packaging/work/Omvia-Setup-2.0.1-x64.exe"
+        old=ROOT/"release/Omvia-Setup-2.1.0-beta.1-x64.exe"
         if old.exists():
-            assert hashlib.sha256(old.read_bytes()).hexdigest()=="3b808ae98c07663fb0dca67768b0ada513ab9494f8512801d67e790154bd28fe"
+            assert hashlib.sha256(old.read_bytes()).hexdigest()=="333eb9feb6d7b231d533a63e025dbe86b702bc5667e12bacfca2bc142d745c48"
             run(old,*FLAGS,"/FIXTURE=1","/NOICONS","/DIR="+str(folder),timeout=180)
-            print("Installed 2.0.1 before upgrade.",flush=True)
+            print("Installed 2.1.0-beta.1 before upgrade.",flush=True)
         install()
         print("Offline setup installed into a new path containing spaces.",flush=True)
         for line in (folder/"manifest.sha256").read_text(encoding="utf-8").splitlines():
@@ -106,6 +106,9 @@ def test(base):
         request=dict(app="OmviaNoSuchFixture",title_contains="Fixture",control="Sample",action="invoke")
         assert "found 0" in paste(json.dumps(request))
         assert "found 0" in paste(json.dumps(dict(request,action="fill",text="Hello 🌱")))
+        plan=dict(app=request["app"],title_contains="Fixture",steps=[dict(action="fill",control="Draft",text="Hello"),dict(action="invoke",control="Preview")])
+        assert "found 0" in paste(json.dumps(plan))
+        assert "blocked" in paste(json.dumps(dict(plan,steps=[plan["steps"][0],dict(action="invoke",control="Send")])))
         for invalid in [dict(request,action="demo"),dict(request,command="no"),[request],dict(request,control=None)]:
             assert "found 0" not in paste(json.dumps(invalid))
         assert "No action started" in paste('{"action":"invoke","action":"fill"}')
@@ -180,13 +183,13 @@ def test(base):
         print("Reinstall passed.",flush=True)
         if old.exists():
             run(old,*FLAGS,"/FIXTURE=1","/NOICONS","/DIR="+str(folder),timeout=180)
-            assert "2.0.1" in (folder/"Credits.txt").read_text(encoding="utf8")
+            assert "2.1.0-beta.1" in (folder/"Credits.txt").read_text(encoding="utf8")
             check_configs(True)
             install()
             assert json.loads(pref.read_text())["Arabic"]
-            assert "2.0.2-beta.1" in (folder/"Credits.txt").read_text(encoding="utf8")
+            assert "3.0.0-beta.1" in (folder/"Credits.txt").read_text(encoding="utf8")
             check_configs(True)
-            print("Rollback to verified 2.0.1 and return to Beta 1 passed.",flush=True)
+            print("Rollback to verified 2.1.0-beta.1 and return to Beta 1 passed.",flush=True)
     finally:
         if folder.is_dir():
             uninstall=next(folder.glob("unins*.exe"))

@@ -10,7 +10,7 @@ from mcp.client.stdio import stdio_client
 
 async def offline():
     """Never open a window or launch the worker."""
-    import io
+    import io, json, base64
     from unittest.mock import AsyncMock, Mock, patch
     import companion as bridge
 
@@ -32,10 +32,23 @@ async def offline():
             await rejected(bridge.desktop_pointer("notepad","a\nb",1,2),"title")
             await rejected(bridge.app_action("a","b","c","invoke","extra"),"Only fill")
             await rejected(bridge.app_action("a","b","c","fill",""),"Only fill")
+            await rejected(bridge.draft_at("a","b",1,1,"line\nbreak"),"draft")
+            await rejected(bridge.window_guide("a","b",-1,1),"coordinates")
+            a=bridge.AppStep(action="fill",control="Draft",text="Sample")
+            b=bridge.AppStep(action="invoke",control="Preview")
+            await rejected(bridge.app_plan("X","Fixture",[a,a]),"distinct")
+            await rejected(bridge.app_plan("X","Fixture",[b,a]),"final")
             run.assert_not_awaited()
+            await bridge.app_plan("X","Fixture",[a,b])
+            assert run.await_count==1 and len(run.await_args.kwargs["Sequence"])==2
             await bridge.desktop_sequence([move,arabic])
             assert run.await_args.kwargs["Sequence"][1]["Text"]==arabic.text
 
+        png=base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode()
+        worker=Mock(stdin=io.StringIO(),stdout=io.StringIO(json.dumps(dict(ok=True,message="crop",image=png))+"\n"))
+        with patch.object(bridge.engine,"start",return_value=worker):
+            response=await bridge.server.call_tool("window_view",dict(app="Fixture",title_contains="Sample"))
+            assert response[0].text=="crop" and response[1].type=="image" and response[1].data==png, response
         # Simulate a failed second action. No request may be replayed.
         worker=Mock(stdin=io.StringIO(), stdout=io.StringIO(
             '{"ok":false,"message":"Stopped","step":4,"completed":1}\n'))
@@ -53,7 +66,7 @@ async def test(name):
     async with stdio_client(config) as streams, ClientSession(*streams) as c:
         await c.initialize()
         tools = await c.list_tools()
-        assert {t.name for t in tools.tools} == {'app_action','desktop_demo','desktop_pointer','desktop_notepad','desktop_sequence'}
+        assert {t.name for t in tools.tools} == {'watch_window','open_app','app_plan','find_field','window_view','window_guide','draft_at','app_action','desktop_demo','desktop_pointer','desktop_notepad','desktop_sequence'}
         missing = await c.call_tool("app_action", dict(app="ImpossibleWindowForTest",
             title_contains="TEST", control="Example", action="invoke"))
         assert missing.isError and "found 0" in missing.content[0].text, missing

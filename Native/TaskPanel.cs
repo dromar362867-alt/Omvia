@@ -34,6 +34,43 @@ sealed partial class GlassPanel {
     readonly Button back=Control("Back",62,Tint(28,255,255,255),Brushes.White);
     readonly StackPanel items=new();
     readonly ScrollViewer list=new(){MaxHeight=178,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+    System.Speech.Recognition.SpeechRecognitionEngine? listener;
+    readonly Button mic=Control("Dictate",88,Tint(45,255,255,255),Brushes.White);
+    void StopVoice(){
+        var engine=listener;listener=null;
+        mic.Content=Prefs.T("Dictate","إملاء");
+        AutomationProperties.SetName(mic,(string)mic.Content);
+        if(engine==null)return;
+        try{engine.RecognizeAsyncCancel();}catch(Exception){}
+        try{engine.Dispose();}catch(Exception){}
+    }
+    void Dictate(){
+        if(listener!=null){StopVoice();hint.Text=Prefs.T("Review the draft before sending.","راجع المسودة قبل الإرسال.");return;}
+        if(ended||!Editing||!connected)return;
+        try{
+            var engine=listener=new System.Speech.Recognition.SpeechRecognitionEngine();
+            engine.LoadGrammar(new System.Speech.Recognition.DictationGrammar());
+            engine.SetInputToDefaultAudioDevice();
+            engine.SpeechRecognized+=(_,e)=>Dispatcher.BeginInvoke(()=>{
+                if(listener!=engine||ended||!Editing)return;
+                var updated=(draft.Text+" "+e.Result.Text).Trim();
+                if(updated.Length<=draft.MaxLength)draft.Text=updated;
+                else hint.Text=Prefs.T("Draft too long. Check before sending.","المسودة طويلة جدًا. راجع النص.");
+            });
+            engine.RecognizeCompleted+=(_,e)=>Dispatcher.BeginInvoke(()=>{
+                if(listener!=engine)return;
+                StopVoice();
+                hint.Text=e.Error==null?Prefs.T("Check the draft before sending.","راجع المسودة قبل الإرسال."):
+                    Prefs.T("Dictation unavailable. Type instead.","الإملاء غير متاح. اكتب التعليمات.");
+            });
+            mic.Content=Prefs.T("Stop mic","إيقاف");
+            AutomationProperties.SetName(mic,(string)mic.Content);
+            hint.Text=Prefs.T("Listening locally · one phrase · ","الاستماع محليًا · عبارة واحدة · ")+engine.RecognizerInfo.Culture.DisplayName;
+            engine.RecognizeAsync(System.Speech.Recognition.RecognizeMode.Single);
+        }catch(Exception){
+            StopVoice();hint.Text=Prefs.T("No Windows recognizer or microphone. Type or use Win + H.","تعذر استخدام الميكروفون. اكتب أو استخدم Win + H.");
+        }
+    }
     readonly StackPanel editor=new(){Visibility=Visibility.Collapsed};
     readonly TextBox draft=new(){MaxLength=1000,TextWrapping=TextWrapping.Wrap,AcceptsReturn=true,
         VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MinHeight=60,MaxHeight=100,
@@ -92,6 +129,11 @@ sealed partial class GlassPanel {
         DockPanel.SetDock(send,Dock.Right);line.Children.Add(send);
         DockPanel.SetDock(back,Dock.Right);line.Children.Add(back);
 
+        StopVoice();
+        mic.ToolTip=Prefs.T("Use the Windows microphone for one phrase","استخدم الميكروفون لعبارة واحدة");
+        mic.Click+=(_,_)=>Dictate();
+        DockPanel.SetDock(mic,Dock.Left);line.Children.Add(mic);
+        editor.IsVisibleChanged+=(_,_)=>{if(!editor.IsVisible)StopVoice();};
         line.Children.Add(help);
         editor.Margin=new Thickness(0,11,0,0);
         var field=new Grid();
@@ -125,7 +167,7 @@ sealed partial class GlassPanel {
         Pause.ToolTip="Pause   Ctrl+Alt+P";
         Resume.ToolTip="Resume   Ctrl+Alt+R";
         Stop.ToolTip="Stop   Esc";
-        guide.ToolTip="Edit instructions   Ctrl+Alt+I";
+        guide.ToolTip=Prefs.T("Edit instructions · Ctrl+Alt+I · Win+H to dictate","تعديل التعليمات · Win+H للإملاء");
         expand.ToolTip="Toggle steps   Ctrl+Alt+L";
         return layout;
     }
@@ -143,8 +185,9 @@ sealed partial class GlassPanel {
         hint.Visibility=Visibility.Visible;
         hint.Text=Prefs.Current.Arabic?(connected?"الإرسال يوقف الإجراء ويعيد تعليماتك للمساعد. الرجوع يحفظ المسودة.":"عرض تجريبي فقط."):connected?"Send ends this action and returns your note to "+agent+". Back keeps the draft.":
             "Standalone demo. Connect through Codex or Claude Code to send instructions.";
+        mic.Visibility=connected?Visibility.Visible:Visibility.Collapsed;
         send.Visibility=connected?Visibility.Visible:Visibility.Collapsed;
-        help.Text=connected?Prefs.T("Ctrl + Enter to send","Ctrl + Enter للإرسال"):Prefs.T("Preview only","معاينة فقط");
+        help.Text=connected?Prefs.T("Ctrl + Enter","Ctrl + Enter"):Prefs.T("Preview only","معاينة فقط");
         var host=appSlot==0?this:(Window)dock!;
         host.Activate();
         Dispatcher.BeginInvoke(()=>{
@@ -157,6 +200,7 @@ sealed partial class GlassPanel {
     }
     void CloseEditor(){
         if(appSlot!=0&&!live)details.Visibility=Visibility.Visible;
+        StopVoice();
         editor.Visibility=Visibility.Collapsed;
         Allow.IsEnabled=Resume.IsEnabled=expand.IsEnabled=true;
         DrawSteps();
@@ -190,7 +234,7 @@ sealed partial class GlassPanel {
         if(unavailable!="")hint.Text+="   ·   Unavailable "+unavailable;
         if(!expanded)return;
         items.Children.Clear();
-        var accent=waiting?Color.FromRgb(255,201,124):agent=="Codex"?Color.FromRgb(142,246,251):Color.FromRgb(255,194,116);
+        var accent=waiting?Color.FromRgb(255,201,124):agent is "Codex" or "Local 1"?Color.FromRgb(142,246,251):Color.FromRgb(255,194,116);
         var mint=Color.FromRgb(157,247,204);
         var separator=new Border{Height=1,Background=Tint(56,255,255,255),Margin=new Thickness(0,0,0,5)};
         items.Children.Add(separator);
@@ -252,6 +296,7 @@ sealed partial class GlassPanel {
     }
     public void EndPlan(string final){
         ended=true;
+        StopVoice();
         editor.Visibility=Visibility.Collapsed;
         draft.Clear();
         guide.Visibility=expand.Visibility=Visibility.Collapsed;

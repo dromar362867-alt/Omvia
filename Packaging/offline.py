@@ -16,7 +16,7 @@ def export():
     destination.mkdir(parents=True, exist_ok=True)
     manifest = dict(manifest_version="0.3", name="omvia", display_name="Omvia",
         description="Approve each local Windows action in the Omvia panel.",
-        version="2.0.2-beta.1", author={"name":"Omvia"}, icon="Omvia-symbol.png",
+        version="3.0.0-beta.1", author={"name":"Omvia"}, icon="Omvia-symbol.png",
         compatibility={"platforms":["win32"]}, tools_generated=True,
         server=dict(type="binary", entry_point="runtime/python.exe",
             mcp_config=dict(command="${__dirname}/runtime/python.exe",
@@ -59,6 +59,12 @@ def paste():
         if len(raw)>8192:
             raise ValueError()
         obj=json.loads(raw,object_pairs_hook=unique)
+        if isinstance(obj,dict) and set(obj)=={"app","title_contains","steps"}:
+            if not isinstance(obj["steps"],list) or not all(isinstance(obj[k],str) for k in ("app","title_contains")):
+                raise ValueError()
+            obj["steps"]=[companion.AppStep.model_validate(item) for item in obj["steps"]]
+            print(asyncio.run(companion.app_plan(**obj)))
+            return
         keys={"app","title_contains","action","control"}
         if (not isinstance(obj,dict) or set(obj) not in (keys,keys|{"text"})
                 or not all(isinstance(v,str) and v.isprintable() for v in obj.values())):

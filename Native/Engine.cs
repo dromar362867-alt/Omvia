@@ -10,6 +10,11 @@ partial class Program {
     // Derive the checklist from the same requests the engine executes.
     static string[] Labels(Request request){
         string app=request.App;
+        if(request.Action=="watch")return [Prefs.T("Read visible controls","قراءة العناصر المرئية"),Prefs.T("Share approved labels","مشاركة الأسماء المحددة")];
+        if(request.Action=="open")return [Prefs.T("Check app","فحص التطبيق"),Prefs.T("Open ","افتح ")+app];
+        if(request.Action=="view")return [Prefs.T("Preview "+app,"معاينة "+app),Prefs.T("Choose what to share","اختر الجزء المراد مشاركته")];
+        if(request.Action is "guide" or "locate")return [Prefs.T("Check "+app,"تحقق من "+app),Prefs.T("Highlight without clicking","إبراز دون نقر")];
+        if(request.Action=="draft")return [Prefs.T("Check empty field","التحقق من الحقل الفارغ"),Prefs.T("Fill and verify draft","كتابة المسودة والتحقق منها")];
         if(Prefs.Current.Arabic){
             var value=request.Action=="demo"?"Hello from "+request.Agent+"!":request.Text;
             return request.Action switch{
@@ -40,16 +45,23 @@ partial class Program {
     // Live window, focus and editor state must still be checked per action.
     static bool Valid(Request item,bool test){
         if(item.Action=="demo")return true;
+        if(item.Action=="open")return !test&&item.App is ("notepad" or "calculator" or "whatsapp")&&
+            item.Match==""&&item.Control==""&&item.Text==""&&item.X==0&&item.Y==0;
         if(test||!SingleLine(item.Match,300))return false;
         return item.Action switch {
             "invoke" or "fill"=>SingleLine(item.App,100)&&SingleLine(item.Control,120)&&
                 (item.Action=="invoke"?item.Text=="":SingleLine(item.Text,120)),
             "note"=>SingleLine(item.Text,120)&&!item.Text.Any(char.IsSurrogate),
+            "watch"=>SingleLine(item.App,100)&&item.Text==""&&item.Control=="",
+            "locate"=>SingleLine(item.App,100)&&SingleLine(item.Control,60)&&item.Text=="",
+            "draft" or "guide" or "view"=>SingleLine(item.App,100)&&item.Control==""&&
+                (item.Action=="draft"?SingleLine(item.Text,120):item.Text=="")&&
+                item.X is >=0 and <=100000&&item.Y is >=0 and <=100000,
             "move" or "click"=>SingleLine(item.App,100)&&item.X is >=0 and <=100000&&item.Y is >=0 and <=100000,
             _=>false
         };
     }
-    record Result(bool ok,string message,string? guidance=null,int step=0,int completed=0);
+    record Result(bool ok,string message,string? guidance=null,int step=0,int completed=0,string? image=null);
     static async Task<Result> Execute(string line,bool test,bool worker,Task<string?>? input,int source=0){
         try{
             if(line.Length>65536)return new(false,"Request too long");
@@ -61,23 +73,42 @@ partial class Program {
                 return new(false,"Invalid action list");
             int invalid=Array.FindIndex(actions,item=>!Valid(item,test));
             if(invalid>=0)return new(false,$"Action {invalid+1} invalid. Nothing started.");
-            if(request.Sequence!=null&&(request.Action!="sequence"||actions.Any(a=>a.AppOnly)))
+            if(actions.Any(a=>a.Action is "open" or "watch" or "locate" or "view" or "guide" or "draft")&&
+               (!worker||source!=0||request.Sequence!=null))return new(false,"Visual tools require one connected client request.");
+            bool plan=request.Action=="plan";
+            if(plan){
+                if(!worker||request.Sequence==null||actions.Length>4||
+                    actions.Any(a=>!a.AppOnly||a.App!=actions[0].App||a.Match!=actions[0].Match)||
+                    actions.SkipLast(1).Any(a=>a.Action!="fill")||
+                    actions.Select(a=>a.Control).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=actions.Length)
+                    return new(false,"Use distinct fields in one window and at most one final button.");
+            }
+            if(!plan&&request.Sequence!=null&&(request.Action!="sequence"||actions.Any(a=>a.AppOnly)))
                 return new(false,"App actions require individual requests.");
-            if(source!=0&&!request.AppOnly)return new(false,"Only individual app actions use the shared panel.");
-            try{Safety.Sequence(actions);}
+            if(source!=0&&!request.AppOnly&&!plan)return new(false,"Only individual app actions use the shared panel.");
+            try{
+                Safety.Sequence(actions);
+                if(plan)foreach(var a in actions)Safety.Warning(a,a.Match,a.Control,false);
+            }
             catch{foreach(var a in actions)Activity.Record(a,"None","Blocked");throw;}
-            if(source==0&&request.AppOnly)return await Forward(line,input,worker);
+            if(source==0&&(request.AppOnly||plan))return await Forward(line,input,worker);
             using var lease=new ActionLease(source);
             try{lease.Acquire(actions[0]);}
             catch{Activity.Record(actions[0],"None","Unavailable");throw;}
             lease.OpenSignals();
             Prefs.Current=Prefs.Read();
+            LocalTarget? pinned=plan?LocalTarget.Read(lease.Window):null;
+            var planRevision=Prefs.Current.Revision;
             var groups=actions.Select(Labels).ToArray();
             var labels=groups.SelectMany(group=>group).ToArray();
             int offset=0;
             string message="";
             for(int index=0;index<actions.Length;index++){
                 var item=actions[index];
+                if(plan){
+                    try{pinned!.Check();if(Prefs.Read().Revision!=planRevision)throw new InvalidOperationException();}
+                    catch{return new(false,"Plan window changed.",step:offset+1,completed:index);}
+                }
                 if(input?.IsCompleted==true)return new(false,"Assistant disconnected",step:offset+1,completed:index);
                 Prefs.Current=Prefs.Read();
                 lease.Offer=item.Action=="move"&&index+1<actions.Length&&actions[index+1]==item;
@@ -98,6 +129,7 @@ partial class Program {
                 await session.End(message,ok);
                 if(lease.Stop.WaitOne(0))return new(false,"Stopped",step:session.Step,completed:index+(ok?1:0));
                 if(!ok)return new(false,message,session.Guidance,session.Step,index);
+                if(session.SharedImage!=null)return new(true,message,image:session.SharedImage);
                 offset+=groups[index].Length;
             }
             return new(true,actions.Length==1?message:$"{actions.Length} actions completed. Control invocation does not verify application results.");

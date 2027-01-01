@@ -120,6 +120,7 @@ sealed class ModernTarget {
            field.CurrentIsReadOnly==0&&field.CurrentValue=="")return field;
         throw new Exception("Requires a supported button or empty writable field.");
     }
+    public bool SameRuntime(int[] id)=>runtime.SequenceEqual(id);
     public string Apply(Action commit,Action checkWindow){
         var current=ui.ElementFromHandle(window);
         if(ui.CompareElements(root,current)==0||ui.CompareElements(element,Resolve(ui,current,request))==0)

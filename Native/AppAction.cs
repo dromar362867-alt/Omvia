@@ -162,6 +162,8 @@ sealed class AppTarget {
            Pid(parent)!=pid||GetAncestor(parent,2)!=window||GetDlgCtrlID(child)!=command||GetDlgItem(parent,command)!=child))
             throw new Exception("Button lacks a stable native command ID.");
     }
+    public bool MatchesEdit(AutomationElement selected)=>modern!=null?
+        modern.SameRuntime(selected.GetRuntimeId()):Automation.Compare(control,selected);
     public string Apply(Action commit){
         Safety.Window(pid,Caption);
         CheckWindow();
@@ -220,7 +222,7 @@ partial class Session {
         timer.Start();Guard();
         panel.Running(false);
         status.Text=Prefs.T("Checking","جارٍ الفحص");
-        panel.Advance(1);
+        panel.Advance(firstStep+1);
         // Allow time to pause or amend before dispatch.
         await Task.Delay(1400,token);
         while(true){

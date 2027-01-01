@@ -1,0 +1,250 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Speech.Recognition;
+using System.Speech.Synthesis;
+using static Prefs;
+
+sealed partial class SetupWindow {
+    Window? studio;
+    Action? stopStudio;
+    static string StudioName=>T("Open workspace","مساحة العمل");
+    void OpenStudio(){
+        if(studio!=null){studio.WindowState=WindowState.Normal;studio.Activate();return;}
+        var host=studio=new Window{Owner=this,Title=T("Omvia · Workspace","أومفيا · مساحة العمل"),
+            Width=Math.Min(720,SystemParameters.WorkArea.Width),Height=Math.Min(800,SystemParameters.WorkArea.Height),
+            Background=Background,FontFamily=FontFamily,FlowDirection=FlowDirection,WindowStartupLocation=WindowStartupLocation.CenterScreen};
+        var page=new StackPanel{Margin=new Thickness(23,12,23,10)};
+        host.Content=new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        var heading=new DockPanel();
+        heading.Children.Add(new Image{Source=new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Omvia-symbol.png")),Width=40,Margin=new Thickness(0,0,10,0)});
+        heading.Children.Add(Label(T("Omvia workspace","مساحة عمل أومفيا"),23,true));page.Children.Add(heading);
+        StackPanel Section(string title,string description){
+            var group=new StackPanel();
+            page.Children.Add(new Border{Background=card,Padding=new Thickness(15,10,15,10),CornerRadius=new CornerRadius(18),
+                Margin=new Thickness(0,10,0,0),Child=group});
+            group.Children.Add(Label(title,17,true));group.Children.Add(Label(description,13));return group;
+        }
+        WrapPanel Row(StackPanel group){
+            var row=new WrapPanel{Margin=new Thickness(0,6,0,0)};group.Children.Add(row);return row;
+        }
+        var watch=Section(T("1   Watch","١   راقب"),T("Choose one open window. Only common control names are listed. No screenshots.","اختر نافذة مفتوحة. تُعرض أسماء العناصر الشائعة فقط دون صور."));
+        var windows=new ComboBox{Padding=new Thickness(7),FontSize=14,Margin=new Thickness(0,6,0,0)};
+        AutomationProperties.SetName(windows,T("Choose a window","اختر نافذة"));watch.Children.Add(windows);
+        var sources=Row(watch);
+        var fields=new ComboBox{Padding=new Thickness(7),FontSize=14,Margin=new Thickness(0,5,0,0),Visibility=Visibility.Collapsed};
+        AutomationProperties.SetName(fields,T("Visible controls","العناصر المرئية"));watch.Children.Add(fields);
+        var guide=Row(watch);
+        var follow=new CheckBox{Content=T("Watch for changes locally","متابعة التغييرات محليًا"),Foreground=ink,VerticalAlignment=VerticalAlignment.Center,
+            Margin=new Thickness(6,0,15,0),ToolTip=T("Updates supported labels only. No images or chat calls.","تحديث أسماء العناصر فقط دون صور أو محادثة.")};
+        guide.Children.Add(follow);
+        var compose=Section(T("2   Guide or do","٢   أرشد أو نفّذ"),T("Select a control above. Guide highlights it. To fill a field locally, type only the draft below.","حدد عنصرًا لإبرازه. لتعبئة حقل محليًا اكتب المسودة فقط هنا."));
+        TextBox Input(StackPanel group,string name,int max){
+            var box=new TextBox{MaxLength=max,TextWrapping=TextWrapping.Wrap,Padding=new Thickness(9),FontSize=15,
+                MinHeight=45,MaxHeight=118,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
+                BorderThickness=new Thickness(0),Background=System.Windows.Media.Brushes.Transparent,Foreground=ink,CaretBrush=ink};
+            var well=new Border{Background=paper,CornerRadius=new CornerRadius(10),Child=box,Margin=new Thickness(0,6,0,0),
+                BorderThickness=new Thickness(1),BorderBrush=chip};
+            box.GotKeyboardFocus+=(_,_)=>well.BorderBrush=ColorOf(Prefs.Current.Codex);
+            box.LostKeyboardFocus+=(_,_)=>well.BorderBrush=chip;
+            group.Children.Add(well);
+            AutomationProperties.SetName(box,name);return box;
+        }
+        var prompt=Input(compose,T("Draft or task","مسودة أو مهمة"),600);
+        var direct=Row(compose);
+        var chat=Section(T("3   Optional plan · Claude or ChatGPT","٣   خطة اختيارية · Claude أو ChatGPT"),
+            T("Describe a task above. Copy the task and labels to chat, then paste its JSON reply here. Check the text for private information first.","صف المهمة بالأعلى. انسخ الطلب والأسماء للمحادثة ثم ألصق رد JSON هنا. راجع الخصوصية أولًا."));
+        var send=Row(chat);
+        var reply=Input(chat,T("Plan reply","رد الخطة"),4096);
+        reply.FlowDirection=FlowDirection.LeftToRight;reply.AcceptsReturn=true;
+        var run=Row(chat);
+        var status=Label(T("Ready · Nothing shared","جاهز · لم تتم مشاركة شيء"),14,true);
+        status.Margin=new Thickness(0,10,0,6);page.Children.Add(status);
+        var bottom=Row(page);
+        TaskCard? cardNow=null;
+        CancellationTokenSource? current=null;
+        SpeechRecognitionEngine? mic=null;
+        SpeechSynthesizer? speech=null;
+        void StopMic(){
+            var old=mic;mic=null;
+            try{old?.RecognizeAsyncCancel();old?.Dispose();}catch(Exception){}
+        }
+        var monitor=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
+        bool sampling=false;
+        monitor.Tick+=async (_,_)=>{
+            if(sampling||current!=null||cardNow is not TaskCard previous||!host.IsVisible||host.WindowState==WindowState.Minimized)return;
+            sampling=true;
+            try{
+                var latest=await Task.Run(()=>ControlMap.Read(previous.Target)).WaitAsync(TimeSpan.FromSeconds(5));
+                if(current!=null||!monitor.IsEnabled||previous!=cardNow)return;
+                bool same=latest.SequenceEqual(previous.Labels);
+                monitor.Interval=TimeSpan.FromSeconds(same?Math.Min(8,monitor.Interval.TotalSeconds+2):2);
+                if(same)return;
+                Reset();
+                status.Text=T("Controls changed. Watch again before continuing.","تغيرت العناصر. راقب مجددًا قبل المتابعة.");
+            }catch(Exception){
+                if(previous==cardNow&&current==null&&monitor.IsEnabled){
+                    Reset();status.Text=T("Watch stopped. Check the window.","توقفت المتابعة. تحقق من النافذة.");
+                }
+            }finally{sampling=false;}
+        };
+        follow.Checked+=(_,_)=>{monitor.Interval=TimeSpan.FromSeconds(2);monitor.Start();};
+        follow.Unchecked+=(_,_)=>monitor.Stop();
+        void Stop(){
+            follow.IsChecked=false;monitor.Stop();
+            current?.Cancel();StopMic();
+            try{speech?.SpeakAsyncCancelAll();}catch(Exception){}
+        }
+        stopStudio=Stop;
+        host.Closed+=(_,_)=>{Stop();speech?.Dispose();stopStudio=null;studio=null;};
+        host.PreviewKeyDown+=(_,e)=>{
+            if(e.Key==Key.Escape)Stop();
+            if(e.Key==Key.F8&&!e.IsRepeat&&current==null){e.Handled=true;Dictate();}
+        };
+        void Reset(){
+            follow.IsChecked=false;cardNow=null;fields.ItemsSource=null;fields.Visibility=Visibility.Collapsed;reply.Clear();
+        }
+        void Refresh(){
+            Reset();
+            var list=new List<LocalTarget>();
+            foreach(var h in Win.VisibleWindows())try{list.Add(LocalTarget.Read(h));}catch(Exception){}
+            windows.ItemsSource=list;
+            status.Text=T("Select a window, then choose Watch.","حدد نافذة ثم اختر راقب.");
+        }
+        windows.SelectionChanged+=(_,_)=>{Reset();prompt.Clear();};
+        prompt.TextChanged+=(_,_)=>{
+            if(cardNow!=null)cardNow=new(cardNow.Target,cardNow.Labels);
+            reply.Clear();
+        };
+        var controls=new List<Button>();
+        void Add(WrapPanel row,string title,string verb,bool primary=false){
+            var button=ActionButton(title,()=>_=Run(verb),primary);row.Children.Add(button);controls.Add(button);
+        }
+        void Dictate(){
+            if(mic!=null){StopMic();status.Text=T("Microphone off","الميكروفون متوقف");return;}
+            try{
+                speech?.SpeakAsyncCancelAll();
+                var engine=mic=new SpeechRecognitionEngine();
+                engine.LoadGrammar(new DictationGrammar());engine.SetInputToDefaultAudioDevice();
+                engine.RecognizeCompleted+=(_,e)=>Dispatcher.BeginInvoke(()=>{
+                    if(mic!=engine)return;
+                    var words=e.Error==null&&!e.Cancelled?e.Result?.Text:null;
+                    StopMic();
+                    if(!string.IsNullOrWhiteSpace(words)&&words.Length<=600)prompt.Text=words;
+                    status.Text=string.IsNullOrWhiteSpace(words)?T("No speech captured.","لم يتم التعرف على كلام."):T("Review the words before continuing.","راجع الكلمات قبل المتابعة.");
+                });
+                engine.RecognizeAsync(RecognizeMode.Single);
+                status.Text=T("Listening for one phrase · Esc to stop","الاستماع لعبارة واحدة · Esc للإيقاف");
+            }catch(Exception){StopMic();status.Text=T("Type or use Win + H in the task box.","اكتب أو استخدم Win + H.");}
+        }
+        async Task Run(string verb){
+            if(current!=null)return;
+            if(verb=="mic"){Dictate();return;}
+            StopMic();
+            using var life=current=new CancellationTokenSource(TimeSpan.FromMinutes(6));
+            var token=life.Token;
+            foreach(var b in controls)b.IsEnabled=false;
+            follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=false;
+            bool hidden=false;
+            try{
+                if(verb=="refresh"){Refresh();return;}
+                if(verb=="practice"){
+                    using var practice=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                        System.IO.Path.Combine(AppContext.BaseDirectory,"OmviaPractice.exe"),Prefs.Current.Arabic?"--ar":""){UseShellExecute=false});
+                    if(practice==null)throw new InvalidOperationException();
+                    for(int i=0;i<40;i++){
+                        await Task.Delay(100,token);practice.Refresh();
+                        if(practice.MainWindowHandle!=0)break;
+                    }
+                    Refresh();
+                    windows.SelectedItem=windows.Items.Cast<LocalTarget>().FirstOrDefault(w=>w.ProcessId==practice.Id);
+                    status.Text=T("Choose Watch, then try a draft in Title or Draft.","اختر راقب ثم جرّب كتابة مسودة.");
+                    return;
+                }
+                if(verb=="speak"){speech??=new SpeechSynthesizer();speech.SpeakAsyncCancelAll();speech.SpeakAsync(status.Text);return;}
+                if(verb is "calculator" or "notepad" or "whatsapp"){
+                    var launch=await LocalAgent.Run(new("Local 1","open",verb),token);
+                    status.Text=launch.GetProperty("message").GetString();return;
+                }
+                if(windows.SelectedItem is not LocalTarget target){status.Text=T("Select a window first.","اختر نافذة أولًا.");return;}
+                status.Text=T("Checking the window…","التحقق من النافذة…");
+                var labels=await Task.Run(()=>ControlMap.Read(target),token).WaitAsync(TimeSpan.FromSeconds(10),token);
+                if(verb=="watch"){
+                    var resume=follow.IsChecked;Reset();
+                    if(labels.Length==0){status.Text=T("No supported labels. Try a different window.","لم نجد أسماء مدعومة. جرّب نافذة أخرى.");return;}
+                    cardNow=new(target,labels);follow.IsChecked=resume;
+                    fields.ItemsSource=labels;fields.Visibility=Visibility.Visible;fields.SelectedIndex=Math.Max(0,Array.FindIndex(labels,s=>s.StartsWith("Field · ")));
+                    status.Text=T("Controls found locally · ","عناصر محلية · ")+labels.Length;return;
+                }
+                var card=cardNow;
+                if(card==null||target!=card.Target||!labels.SequenceEqual(card.Labels)){
+                    Reset();status.Text=T("Choose Watch to get the current controls.","اختر راقب لتحديث العناصر.");return;
+                }
+                if(verb is "copy" or "model"){
+                    var task=card.Prompt(prompt.Text.Trim());
+                    if(verb=="copy"){
+                        if(MessageBox.Show(host,task,T("Copy this exact prompt?","نسخ هذا الطلب؟"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){
+                            Clipboard.SetText(task);status.Text=T("Paste in Claude or ChatGPT. Bring the reply back here.","ألصق الطلب في المحادثة وأعد الرد هنا.");
+                        }else status.Text=T("Nothing copied.","لم يُنسخ شيء.");
+                    }else{
+                        await LocalAgent.CheckModel(token);
+                        reply.Text=await LocalAgent.Ask(task,null,token);
+                        status.Text=T("Local suggestion ready. Check it before review.","اقتراح محلي جاهز. راجعه أولًا.");
+                    }
+                    return;
+                }
+                Request action;
+                if(verb=="plan"){
+                    action=card.Decode(reply.Text.Trim());
+                }else{
+                    var label=labels[fields.SelectedIndex];
+                    bool button=label.StartsWith("Button · ",StringComparison.Ordinal);
+                    var control=label[(button?9:8)..];
+                    if(verb=="guide"){
+                        hidden=true;host.Hide();Hide();
+                        await Task.Delay(300,token);
+                        var point=await Task.Run(()=>target.Point(control,button),token).WaitAsync(TimeSpan.FromSeconds(6),token);
+                        action=new("Local 1","guide",target.App,target.Caption,point.X,point.Y);
+                    }else{
+                        if(button&&!string.IsNullOrWhiteSpace(prompt.Text)){
+                            status.Text=T("Clear the draft before requesting a button.","امسح النص أولًا لاستخدام الزر.");return;
+                        }
+                        action=new("Local 1",button?"invoke":"fill",target.App,target.Caption,Text:prompt.Text.Trim(),Control:control);
+                    }
+                }
+                token.ThrowIfCancellationRequested();target.Check();
+                if(verb=="plan"||verb=="direct")Reset();
+                status.Text=T("Review each request on the Omvia panel.","راجع كل طلب في لوحة أومفيا.");
+                var response=await LocalAgent.Run(action,token);
+                status.Text=response.GetProperty("message").GetString();
+                if(response.TryGetProperty("guidance",out var revised)&&revised.GetString() is string text)prompt.Text=text;
+                if(!response.GetProperty("ok").GetBoolean())Reset();
+            }catch(OperationCanceledException){status.Text=T("Stopped. Check for partial changes.","تم الإيقاف. تحقق من أي تغييرات.");}
+            catch(Exception){
+                status.Text=verb switch{
+                    "plan"=>T("Check the card, IDs and steps. Inspect any partial changes.","تحقق من رقم الخطة والخطوات والتغييرات."),
+                    "model"=>T("Local planning requires Ollama with gemma3:4b and a task.","التخطيط المحلي يتطلب Ollama و gemma3:4b ومهمة."),
+                    _=>T("Check the window and input. Stop if the result is unclear.","افحص النافذة والنص. توقف إذا كانت النتيجة غير واضحة.")};
+            }finally{
+                if(hidden&&studio==host){Show();host.Show();host.Activate();}
+                current=null;foreach(var b in controls)b.IsEnabled=true;
+                follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=true;
+            }
+        }
+        Add(sources,T("Watch","راقب"),"watch",true);Add(sources,T("Practice","تجربة"),"practice");Add(sources,T("Refresh windows","تحديث النوافذ"),"refresh");
+        Add(sources,T("Open Notepad","افتح المفكرة"),"notepad");Add(sources,T("Calculator","الحاسبة"),"calculator");Add(sources,"WhatsApp","whatsapp");
+        Add(guide,T("Guide me","أرشدني"),"guide",true);
+        Add(direct,T("Do selected action","نفّذ الإجراء المحدد"),"direct",true);Add(direct,T("Dictate · F8","إملاء · F8"),"mic");
+        Add(send,T("Copy for free chat","نسخ للمحادثة المجانية"),"copy");Add(send,T("Plan locally · Ollama","خطة محلية · Ollama"),"model");
+        Add(run,T("Review plan","مراجعة الخطة"),"plan",true);
+        bottom.Children.Add(ActionButton(StopAll,()=>Signal("stop"),true));
+        Add(bottom,T("Read status aloud","قراءة الحالة"),"speak");
+        Refresh();host.Show();
+    }
+}

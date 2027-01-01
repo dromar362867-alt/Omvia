@@ -33,6 +33,7 @@ sealed partial class SetupWindow {
         var key=Choice(T("Emergency stop  ·  Ctrl + Alt +","إيقاف طارئ  ·  Ctrl + Alt +"),keys,Array.IndexOf(keys,p.Key));
         var theme=Choice(T("Appearance","المظهر"),[T("System","النظام"),T("Light","فاتح"),T("Dark","داكن")],p.Theme);
         var glass=Toggle(T("Translucent glass","زجاج شفاف"),p.Glass);
+        var textOnly=Toggle(T("Block image requests from connected assistants","حظر طلبات الصور من المساعدين المتصلين"),p.TextOnly);
         var reduce=Toggle(T("Reduce motion","تقليل الحركة"),p.Reduce);
         var cyan=Field("Codex  ·  #RRGGBB",p.Codex);
         var orange=Field("Claude  ·  #RRGGBB",p.Claude);
@@ -50,7 +51,7 @@ sealed partial class SetupWindow {
                     if(start.IsChecked==true)run.SetValue("Omvia",command);else run.DeleteValue("Omvia",false);
                 }catch(Exception){MessageBox.Show(this,T("Startup setting unavailable.","إعداد التشغيل غير متاح."));return;}
             }
-            Save(p with{Profile=profile.SelectedIndex,Theme=theme.SelectedIndex,Glass=glass.IsChecked==true,Reduce=reduce.IsChecked==true,
+            Save(p with{TextOnly=textOnly.IsChecked==true,Profile=profile.SelectedIndex,Theme=theme.SelectedIndex,Glass=glass.IsChecked==true,Reduce=reduce.IsChecked==true,
                 Key=keys[key.SelectedIndex],Codex=cyan.Text,Claude=orange.Text});
         }),(T("Welcome tour","جولة ترحيبية"),()=>Render(0)),(StopAll,()=>Signal("stop")));
     }

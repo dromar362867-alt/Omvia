@@ -7,9 +7,10 @@
     <ApplicationManifest>../Native/app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Native/Grant.cs;../Native/Activity.cs;../Native/Preferences.cs;../Native/CrashLog.cs;../Native/Win.cs;../Native/Targets.cs;../Native/Halo.cs;../Native/GlassPanel.cs;../Native/AgentDock.cs;../Native/TaskPanel.cs;../Native/Motion.cs" />
+    <Compile Include="../Native/Safety.cs;../Native/LocalAgent.cs;../Native/TaskCard.cs;../Native/Grant.cs;../Native/Activity.cs;../Native/Preferences.cs;../Native/CrashLog.cs;../Native/Win.cs;../Native/Targets.cs;../Native/Halo.cs;../Native/GlassPanel.cs;../Native/AgentDock.cs;../Native/TaskPanel.cs;../Native/Motion.cs" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="System.Speech" Version="10.0.0" />
     <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
   </ItemGroup>
   <ItemGroup><Resource Include="../Brand-V3/Omvia-symbol.png" Link="Omvia-symbol.png" /></ItemGroup>

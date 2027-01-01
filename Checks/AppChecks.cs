@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
@@ -33,6 +34,8 @@ static partial class AppChecks {
         readonly Process process=Process.Start(new ProcessStartInfo(
             Path.GetFullPath(Array.IndexOf(Environment.GetCommandLineArgs(),"--packaged")>=0
                 ? "Packaging/work/app/engine/Omvia.exe"
+                : Array.IndexOf(Environment.GetCommandLineArgs(),"--v3")>=0?"Packaging/work/v3/Omvia.exe"
+                : Array.IndexOf(Environment.GetCommandLineArgs(),"--visual-help")>=0?"Packaging/work/visual/Omvia.exe"
                 : "Native/bin/Release/net10.0-windows/Omvia.exe"),"--worker"){
                 UseShellExecute=false,RedirectStandardInput=true,RedirectStandardOutput=true,CreateNoWindow=true})!;
         Task<string?>? result;
@@ -42,8 +45,30 @@ static partial class AppChecks {
         public void Start(string suffix,string action="invoke",string control="Count",string? processName=null){
             match=token+suffix;
             process.StandardInput.WriteLine(JsonSerializer.Serialize(new {Agent=name,Action=action,App=processName??app,Match=match,
-                Control=control,Text=action=="fill"?"Hello fixture":"",X=45,Y=55}));
+                Control=control,Text=action is "fill" or "draft"?"Hello fixture":"",X=45,Y=55}));
             result=process.StandardOutput.ReadLineAsync();
+        }
+        public void StartPlan(){
+            match=token+"Board";
+            var steps=new[]{"Title","Draft"}.Select(c=>new {Agent=name,Action="fill",App=app,Match=match,Control=c,Text=c+" sample"});
+            process.StandardInput.WriteLine(JsonSerializer.Serialize(new {Agent=name,Action="plan",Sequence=steps}));
+            result=process.StandardOutput.ReadLineAsync();
+        }
+        public void AwaitStep(string control){
+            Wait(()=>{
+                if(result!.IsCompleted)throw new Exception(result.Result);
+                try{
+                    var h=FindWindow(null,"Omvia · Agents");
+                    if(h==0||!IsWindowVisible(h))return false;
+                    isDesktop=false;panel=h;
+                    var row=Row();
+                    if(row==null||Find("Allow once")==null&&Find("Review")==null)return false;
+                    var labels=row.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Text));
+                    foreach(AutomationElement e in labels)
+                        if(e.Current.Name.Contains(control+" sample")&&e.Current.Name.Contains(match))return true;
+                    return false;
+                }catch(ElementNotAvailableException){return false;}
+            },"plan step "+control);
         }
         public void RepeatMove(){
             match=token+"Pad";
@@ -62,7 +87,7 @@ static partial class AppChecks {
         }
         public bool ReviewOnly()=>Find("Review")!=null&&Find("Allow once")==null;
         public void Expect(bool ok,string detail){
-            var line=result!.WaitAsync(TimeSpan.FromSeconds(7)).GetAwaiter().GetResult()!;
+            var line=result!.WaitAsync(TimeSpan.FromSeconds(13)).GetAwaiter().GetResult()!;
             var reply=JsonSerializer.Deserialize<JsonElement>(line);
             Require(reply.GetProperty("ok").GetBoolean()==ok&&line.Contains(detail),line);
         }
@@ -139,6 +164,31 @@ static partial class AppChecks {
             field.SetValue("Fixture guidance");
             Require(!Find("Allow once")!.Current.IsEnabled,"Allow enabled during edit");
             Press("Send & stop");
+        }
+        public void Crop(bool share){
+            nint preview=0;
+            Wait(()=>{
+                if(result!.IsCompleted)throw new Exception(result.Result);
+                preview=FindWindow(null,"Omvia · Private preview");
+                return preview!=0&&Pid(preview)==process.Id&&IsWindowVisible(preview);
+            },"preview");
+            panel=preview;
+            Wait(()=>Find("Share crop with Claude")!=null,"preview controls");
+            Require(!Find("Share crop with Claude")!.Current.IsEnabled,"Share before crop");
+            Press("Bottom strip");
+            Wait(()=>Find("Share crop with Claude")!.Current.IsEnabled,"crop");
+            if(!share){Press("Cancel");Expect(false,"not shared");return;}
+            Press("Share crop with Claude");
+            var json=result!.WaitAsync(TimeSpan.FromSeconds(6)).GetAwaiter().GetResult()!;
+            var reply=JsonSerializer.Deserialize<JsonElement>(json);
+            Require(reply.GetProperty("ok").GetBoolean(),reply.GetProperty("message").ToString());
+            using var png=new MemoryStream(Convert.FromBase64String(reply.GetProperty("image").GetString()!));
+            var image=new System.Windows.Media.Imaging.PngBitmapDecoder(png,
+                System.Windows.Media.Imaging.BitmapCreateOptions.None,System.Windows.Media.Imaging.BitmapCacheOption.OnLoad).Frames[0];
+            Require(image.PixelHeight==100&&image.PixelWidth>100,"Incorrect crop");
+            var pixels=new byte[image.PixelWidth*image.PixelHeight*4];
+            image.CopyPixels(pixels,image.PixelWidth*4,0);
+            Require(Array.Exists(pixels,b=>b>0&&b<255),"Blank preview");
         }
         public void Disconnect()=>process.StandardInput.Close();
         public void Dispose(){

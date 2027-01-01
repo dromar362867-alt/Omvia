@@ -54,7 +54,7 @@ partial class Session {
         this.lease=lease;
         firstStep=offset;
         req=r;test=selfTest;
-        if(req.Agent is not ("Codex" or "Claude") && !(req.Agent=="Pasted" && req.AppOnly))throw new Exception("Unknown assistant");
+        if(req.Agent is not ("Codex" or "Claude" or "Local 1" or "Local 2") && !(req.Agent=="Pasted" && req.AppOnly))throw new Exception("Unknown assistant");
         halo=new Halo(req.Agent);
         aurora=new Aurora(req.Agent);
         panel=new GlassPanel(req.Agent);
@@ -131,6 +131,7 @@ partial class Session {
     }
     void Pause(){
         inputVersion++;
+        if(armed&&req.Action is ("open" or "watch" or "locate" or "view" or "guide" or "draft")){Cancel("Visual request paused and stopped");return;}
         if(!armed||finished||cancel.IsCancellationRequested)return;
         armed=false;
         paused=true;
@@ -277,6 +278,9 @@ partial class Session {
         ApprovedButton? button=null;
 
         try{
+            if(req.Action=="open")return await OpenApp();
+            if(req.Action=="watch")return await WatchControls();
+            if(req.Action is "locate" or "view" or "guide" or "draft")return await VisualHelp();
             if(req.AppOnly)return await RunApp();
             string text="";
             switch(req.Action){
@@ -419,7 +423,7 @@ partial class Session {
         }
         finally{
             armed=false;paused=false;timer.Stop();finished=true;
-            if(!req.AppOnly&&panel.IsVisible){panel.UnbindKeys();Unwatch();}
+            if(!req.AppOnly&&panel.IsLoaded){panel.UnbindKeys();Unwatch();}
             halo.Close();aurora.Dispose();
         }
     }

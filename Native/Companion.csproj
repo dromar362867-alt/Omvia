@@ -6,7 +6,7 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>2.0.2-beta.1</Version>
+    <Version>3.0.0-beta.1</Version>
     <Product>Omvia</Product>
     <Description>Approval controls for desktop and app actions</Description>
     <ApplicationIcon>../Brand-V3/Omvia.ico</ApplicationIcon>
@@ -14,6 +14,7 @@
   </PropertyGroup>
   <ItemGroup><None Update="Freefall-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
   <ItemGroup>
+    <PackageReference Include="System.Speech" Version="10.0.0" />
     <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
   </ItemGroup>
   <ItemGroup><Resource Include="../Brand-V3/Omvia-symbol.png" Link="Omvia-symbol.png" /></ItemGroup>

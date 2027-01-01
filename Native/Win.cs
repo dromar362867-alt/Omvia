@@ -41,6 +41,14 @@ static class Win {
     public static uint Pid(nint w){GetWindowThreadProcessId(w,out var pid);return pid;}
     public static bool Down(int k)=>GetAsyncKeyState(k)<0;
     public static bool Held()=>Down(1)||Down(2)||Down(4)||Down(16)||Down(17)||Down(18)||Down(91)||Down(92)||Down(27);
+    public static List<nint> VisibleWindows(){
+        var result=new List<nint>();
+        EnumWindows((h,_)=>{
+            if(IsWindowVisible(h)&&!IsIconic(h)&&Title(h).Length>0)result.Add(h);
+            return true;
+        },0);
+        return result;
+    }
     public static List<nint> Find(string app,string title,bool includeMinimized=false){
         var result=new List<nint>();
         EnumWindows((h,_)=>{

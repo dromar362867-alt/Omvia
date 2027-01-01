@@ -26,7 +26,7 @@ static class Safety {
     }
     static bool Browser(string app)=>app is "chrome" or "msedge" or "brave" or "opera" or "vivaldi" or "firefox";
     public static void Preflight(Request r){
-        if(r.Agent is not ("Codex" or "Claude")&&!(r.Agent=="Pasted"&&r.AppOnly))Block("Unsupported source.");
+        if(r.Agent is not ("Codex" or "Claude" or "Local 1" or "Local 2")&&!(r.Agent=="Pasted"&&r.AppOnly))Block("Unsupported source.");
         if(r.Action=="demo")return;
         string app=r.App.ToLowerInvariant();
         if(app is "omvia" or "desktopcompanion" or "consent" or "credentialuibroker" or "logonui" or
@@ -37,7 +37,7 @@ static class Safety {
             Block("System, remote-control, password-manager and approval tools are off limits.");
         Context(r.App);Context(r.Match);Context(r.Control);
         if(r.Action=="click"&&Browser(app))Block("Browser clicks require a named page button in app mode.");
-        if(r.Action is "fill" or "note"){
+        if(r.Action is "fill" or "note" or "draft"){
             var text=Normalize(r.Text);
             if(restrictedText.IsMatch(text)||restrictedText.IsMatch(r.Text.ToLowerInvariant())||
                 r.Text.Contains("://")||r.Text.TrimStart().StartsWith("=")||r.Text.Contains("&&")||
@@ -82,6 +82,10 @@ static class Safety {
                 "تحديث" or "معاينة" or "بحث"))
                 Block("Button outside the permitted list. Use the app yourself.");
         }
+        if(r.Action=="watch")return Prefs.T("Review every label. Share only non-private controls with the assistant.","راجع الأسماء وشارك العناصر غير الخاصة فقط.");
+        if(r.Action=="open")return Prefs.T("Launching an app can restore previous work. Check the app name first.","قد يعيد التطبيق فتح أعمالك السابقة. تحقق من اسمه.");
+        if(r.Action=="view")return Prefs.T("Capture one window locally. Crop out private content before sharing with your assistant and its provider.","معاينة محلية لنافذة واحدة. استبعد المحتوى الخاص قبل المشاركة مع المساعد ومزود الخدمة.");
+        if(r.Action=="draft")return Prefs.T("Verify the field and draft. The app may sync text immediately.","تحقق من الحقل والمسودة. قد يزامن التطبيق النص فورًا.");
         if(r.Agent=="Pasted")return "Unverified text from outside Omvia. Check the app, control and full request. A page may send data immediately.";
         if(web)return "A page can send data or change state immediately. Check the site, control and any text. Only proceed if replacement is safe.";
         if(r.Action=="click")return "Desktop control changes focus and activates a button. Verify its name and position. A click cannot be undone here.";

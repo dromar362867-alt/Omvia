@@ -6,6 +6,9 @@ using static Win;
 
 class Checks {
     [STAThread] static void Main(string[] args){
+        if(Array.IndexOf(args,"--practice-client")>=0){AppChecks.PracticeClient();return;}
+        if(Array.IndexOf(args,"--v3")>=0){AppChecks.V3();return;}
+        if(Array.IndexOf(args,"--visual-help")>=0){AppChecks.VisualHelp();return;}
         if(Array.IndexOf(args,"--profiles")>=0){AppChecks.ProfileTest();return;}
         if(Array.IndexOf(args,"--v2")>=0){V2.Verify();return;}
         if(Array.IndexOf(args,"--log-test")>=0){

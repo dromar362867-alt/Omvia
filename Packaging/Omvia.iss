@@ -1,11 +1,11 @@
 [Setup]
 AppId={{11881319-BB64-40D0-B5E7-8AD0BC91D2DA}
 AppName=Omvia
-AppVersion=2.0.2-beta.1
-AppVerName=Omvia 2.0.2 Beta 1
-VersionInfoVersion=2.0.2.0
-VersionInfoProductVersion=2.0.2.0
-VersionInfoTextVersion=2.0.2-beta.1
+AppVersion=3.0.0-beta.1
+AppVerName=Omvia 3.0.0 Beta 1
+VersionInfoVersion=3.0.0.0
+VersionInfoProductVersion=3.0.0.0
+VersionInfoTextVersion=3.0.0-beta.1
 VersionInfoProductName=Omvia
 AppCopyright=Omvia contributors
 DefaultDirName={localappdata}\Programs\Omvia
@@ -22,7 +22,7 @@ WizardSmallImageFile=Omvia-small.bmp
 DisableWelcomePage=no
 DisableDirPage=auto
 OutputDir=..\release
-OutputBaseFilename=Omvia-Setup-2.0.2-beta.1-x64
+OutputBaseFilename=Omvia-Setup-3.0.0-beta.1-x64
 SetupIconFile=..\Brand-V3\Omvia.ico
 UninstallDisplayIcon={app}\engine\Omvia.exe
 Compression=lzma2/fast
@@ -36,7 +36,7 @@ UsePreviousTasks=no
 
 [Messages]
 WelcomeLabel1=Install Omvia Beta 1
-WelcomeLabel2=Connect Codex, Claude Code or Claude Desktop. You can also paste a single app action from any chat plan.%n%nSetup includes the local runtimes and needs no administrator access. Choose your assistant connections after installation.%n%nBefore updating, close assistant sessions and choose Exit tray from the Omvia tray menu. Cursor artwork adapted from Freefall under the MIT license.
+WelcomeLabel2=Connect Codex, Claude Code or Claude Desktop. Use Watch, Guide and Do locally or bring back a short plan from free chat.%n%nSetup includes the local runtimes and needs no administrator access. Choose your assistant connections after installation.%n%nBefore updating, close assistant sessions and choose Exit tray from the Omvia tray menu. Cursor artwork adapted from Freefall under the MIT license.
 FinishedLabel=Omvia is installed. Open it to connect your assistants, check the installation or try the demo.
 
 [Tasks]

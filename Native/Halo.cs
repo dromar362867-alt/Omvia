@@ -9,9 +9,9 @@ using System.Windows.Shapes;
 // Adapted from Freefall v0.6.0, FreefallClient/UI/BuddyViews.swift.
 // Copyright (c) 2026 Freefall contributors. See Freefall-LICENSE.txt.
 static class DropMark {
-    public static Color Ink(string agent)=>(Color)ColorConverter.ConvertFromString(agent=="Codex"?Prefs.Current.Codex:Prefs.Current.Claude);
+    public static Color Ink(string agent)=>(Color)ColorConverter.ConvertFromString(agent is "Codex" or "Local 1"?Prefs.Current.Codex:Prefs.Current.Claude);
     public static FrameworkElement Create(string agent,double size,bool breathe=false){
-        bool cyan=agent=="Codex";
+        bool cyan=agent is "Codex" or "Local 1";
         var canvas=new Canvas{Width=28,Height=28,IsHitTestVisible=false};
         var brush=new LinearGradientBrush{
             StartPoint=new Point(.25,.09),EndPoint=new Point(.74,.96),

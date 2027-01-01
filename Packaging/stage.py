@@ -85,6 +85,7 @@ for item in settings["runtimeOptions"]["includedFrameworks"]:
     for source in folder.iterdir():
         if source.name.lower().startswith(("license","third-party-notices")):
             copy(source,NOTICES/(item["name"]+"-"+source.name))
+copy(cache/"system.speech/10.0.0/THIRD-PARTY-NOTICES.TXT",NOTICES/"Speech-Notices.txt")
 copy(cache/"interop.uiautomationclient/10.19041.0/LICENSE.txt",NOTICES/"UIAutomationClient.txt")
 manifest=STAGE/"manifest.sha256"
 with manifest.open("w",encoding="utf-8") as dest:

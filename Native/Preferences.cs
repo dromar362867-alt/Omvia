@@ -14,6 +14,7 @@ sealed record Prefs {
     static readonly string FileName=Path.Combine(Dir,"preferences.json");
     public bool Ready {get;init;}
     public bool Arabic {get;init;}
+    public bool TextOnly {get;init;}
     public bool Reduce {get;init;}
     public bool Glass {get;init;}=true;
     public int Theme {get;init;}

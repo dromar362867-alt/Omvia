@@ -2,6 +2,8 @@
 
 # Omvia for Windows
 
+**Development preview · 3.0 Beta 1** — [Workspace, practice walkthrough and free chat](OMVIA-3.md). The published downloads below are for 2.0.2 Beta 1. The new local build includes Watch, Guide, Do, optional voice, reviewed plans and two local panels.
+
 **[Download the x64 installer](https://github.com/dromar362867-alt/Omvia/releases/download/v2.0.2-beta.1/Omvia-Setup-2.0.2-beta.1-x64.exe)** · [27-second demo (MP4)](https://github.com/dromar362867-alt/Omvia/releases/download/v2.0.2-beta.1/Omvia-demo.mp4) · [Six-slide walkthrough (PDF)](https://github.com/dromar362867-alt/Omvia/releases/download/v2.0.2-beta.1/Omvia-carousel.pdf)
 
 Omvia puts requests from **Codex, Claude Code and Claude Desktop** in one Windows panel. Review what each assistant wants to do, follow its progress and pause either one independently. Two supported app windows can work at the same time. Only one assistant can control the full desktop at a time.
