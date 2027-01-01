@@ -6,7 +6,7 @@ using System.Speech.Synthesis;
 using System.Text.RegularExpressions;
 using System.Windows.Threading;
 
-/// <summary>Session-only local voice control: it can only stop work or offer a replacement draft.</summary>
+/// <summary>Session-only local voice control: it can only stop work, offer a replacement draft or pass on a parsed turn.</summary>
 sealed class Conversation : IDisposable
 {
     const int MaxDraft = 600;
@@ -28,14 +28,16 @@ sealed class Conversation : IDisposable
     readonly Dispatcher _dispatcher;
     readonly Action<string?> _interrupt;
     readonly Action<string> _notice;
+    readonly Action<Dialogue>? _turn;
     SpeechRecognitionEngine? _engine;
     SpeechSynthesizer? _voice;
     int _generation;
     long _quietAt;
     bool _spokeStop, _voiceWarned, _disposed;
 
-    public Conversation(Dispatcher dispatcher, Action<string?> interrupt, Action<string> notice)
+    public Conversation(Dispatcher dispatcher, Action<string?> interrupt, Action<string> notice, Action<Dialogue>? turn = null)
     {
+        _turn = turn;
         _dispatcher = dispatcher;
         _interrupt = interrupt;
         _notice = notice;
@@ -174,11 +176,25 @@ sealed class Conversation : IDisposable
 
     void Hear(int generation, string words, float confidence, bool requireName)
     {
-        if (generation != _generation || !Parse(words, requireName, out var correction)) return;
+        if (generation != _generation) return;
+        var echo = _voice is not null || Environment.TickCount64 < _quietAt;
+        if (!Parse(words, requireName, out var correction))
+        {
+            // Never let an uncertain revision leave an older plan ready for consent.
+            if (_turn is null) return;
+            var turn = Dialogue.Parse(words, requireName);
+            if (turn is null && !Dialogue.AttemptedEdit(words, requireName)) return;
+            if (turn != null && !echo && float.IsFinite(confidence) && confidence >= DraftConfidence) _turn(turn);
+            else {
+                Stop();
+                _interrupt(null);
+                _notice(Prefs.T("Unclear. Stopped. Watch again.", "غير واضح. تم الإيقاف. راقب مجددًا."));
+            }
+            return;
+        }
 
         // While our own voice is audible, accept only a stop that it cannot have spoken itself.
         var stop = correction is null;
-        var echo = _voice is not null || Environment.TickCount64 < _quietAt;
         if (echo && stop && _spokeStop) return;
 
         if ((echo && !stop) || !float.IsFinite(confidence) || confidence < (stop ? StopConfidence : DraftConfidence))
@@ -213,7 +229,7 @@ sealed class Conversation : IDisposable
         culture?.TwoLetterISOLanguageName == (Prefs.Current.Arabic ? "ar" : "en");
 
     // Format covers invisible and bidi override characters.
-    static bool Unsafe(char c) => char.GetUnicodeCategory(c) is UnicodeCategory.Control or UnicodeCategory.Format
+    internal static bool Unsafe(char c) => char.GetUnicodeCategory(c) is UnicodeCategory.Control or UnicodeCategory.Format
         or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator or UnicodeCategory.Surrogate
         or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned;
 

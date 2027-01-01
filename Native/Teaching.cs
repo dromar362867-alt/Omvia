@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -6,6 +8,7 @@ using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using static Prefs;
 
 sealed partial class SetupWindow {
@@ -64,5 +67,107 @@ sealed partial class SetupWindow {
         host.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;host.Close();}};
         host.Closed+=(_,_)=>teaching=null;
         Mode(true);host.Show();
+    }
+
+    Window? drawing;
+    // Visibility sampling is best effort. No coordinates are ever sent to the target.
+    static bool Uncovered(nint top,Win.Box b){
+        for(int i=0;i<81;i++){
+            var p=new Win.Pt(b.Left+(b.Right-b.Left)*(i%9*2+1)/18,b.Top+(b.Bottom-b.Top)*(i/9*2+1)/18);
+            if(Win.GetAncestor(Win.WindowFromPoint(p),2)!=top)return false;
+        }
+        return true;
+    }
+    // Modal ink above one watched window. Strokes vanish on close; the app below receives no input.
+    void DrawOver(Window owner,Observation seen,Action stopped,ActionLease lease,CancellationToken cancellation){
+        if(drawing!=null)return;
+
+        nint target=seen.Window.Handle;
+        Win.Box box;
+        seen.Window.Check();
+        box=Win.Bounds(target);
+        if(!Uncovered(target,box))throw new InvalidOperationException();
+
+        // Fully transparent pixels would let clicks through, so keep alpha at 1.
+        var glass=new SolidColorBrush(Color.FromArgb(1,0,0,0));
+        var host=drawing=new Window{Owner=owner,Title=T("Omvia · Draw","أومفيا · رسم"),WindowStyle=WindowStyle.None,
+            AllowsTransparency=true,Background=glass,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,Topmost=true,
+            WindowStartupLocation=WindowStartupLocation.Manual,FontFamily=FontFamily};
+        bool ending=false,drifted=false;
+        void End(bool drift=false){
+            if(ending)return;
+            drifted=drift;host.Close();
+        }
+        // Ink stays off until the first snapshot matches.
+        var board=new InkCanvas{Background=glass,ClipToBounds=true,AllowDrop=false,IsEnabled=false,
+            EditingMode=InkCanvasEditingMode.Ink,EditingModeInverted=InkCanvasEditingMode.Ink};
+        AutomationProperties.SetName(board,T("Drawing over app","الرسم فوق التطبيق"));
+        // No clipboard or selection commands.
+        CommandManager.AddPreviewCanExecuteHandler(board,(_,e)=>{e.CanExecute=false;e.Handled=true;});
+
+        var status=Label(T("Checking window…","جارٍ فحص النافذة…"),13);
+        Button pen=null!,marker=null!;
+        void Mode(bool highlight){
+            board.DefaultDrawingAttributes=new DrawingAttributes{Color=highlight?Colors.Yellow:Colors.Red,
+                IsHighlighter=highlight,Width=highlight?20:4,Height=highlight?20:4,FitToCurve=true};
+            pen.Background=highlight?chip:ink;pen.Foreground=highlight?ink:paper;
+            marker.Background=highlight?ink:chip;marker.Foreground=highlight?paper:ink;
+        }
+        var tools=new WrapPanel();
+        var stop=ActionButton(T("Stop all","إيقاف الكل"),()=>{try{stopped();}finally{End();}});
+        stop.Background=Brushes.Firebrick;stop.Foreground=Brushes.White;
+        tools.Children.Add(stop);
+        tools.Children.Add(pen=ActionButton(T("Pen","قلم"),()=>Mode(false)));
+        tools.Children.Add(marker=ActionButton(T("Highlighter","تمييز"),()=>Mode(true)));
+        tools.Children.Add(ActionButton(T("Undo","تراجع"),()=>{if(board.Strokes.Count>0)board.Strokes.RemoveAt(board.Strokes.Count-1);}));
+        tools.Children.Add(ActionButton(T("Clear","مسح"),()=>board.Strokes.Clear()));
+        tools.Children.Add(ActionButton(T("Done","تم"),()=>End()));
+        tools.Children.Add(status);
+        var surface=new Grid{Background=glass};
+        surface.Children.Add(board);
+        surface.Children.Add(new Border{Background=card,CornerRadius=new CornerRadius(14),Padding=new Thickness(10,5,10,5),
+            Margin=new Thickness(16),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Top,
+            FlowDirection=FlowDirection,Child=tools});
+        host.Content=surface;Mode(false);
+
+        void Place(){
+            // A move to another monitor can resize the window, so place it twice.
+            for(int i=0;i<2;i++)Win.SetWindowPos(Win.Handle(host),-1,box.Left,box.Top,box.Right-box.Left,box.Bottom-box.Top,0x10);
+        }
+        using var life=new CancellationTokenSource();
+        var token=life.Token;
+        var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(150)};
+        timer.Tick+=(_,_)=>{
+            try{
+                if(cancellation.IsCancellationRequested||lease.Stop.WaitOne(0)||lease.Pause.WaitOne(0)){End();return;}
+                nint self=Win.Handle(host);
+                if(Win.Pid(target)!=seen.Window.ProcessId||Win.Title(target)!=seen.Window.Caption||
+                    !Win.IsWindowVisible(target)||Win.IsIconic(target)||Win.Bounds(target)!=box||Win.Bounds(self)!=box||
+                    Win.GetForegroundWindow()!=self||!Uncovered(self,box))End(true);
+            }catch(Exception){End(true);}
+        };
+        host.SourceInitialized+=(_,_)=>Place();
+        host.ContentRendered+=async(_,_)=>{
+            try{
+                Place();host.Activate();timer.Start();
+                while(true){
+                    var now=await Task.Run(()=>ControlMap.Capture(seen.Window),token).WaitAsync(TimeSpan.FromSeconds(8),token);
+                    token.ThrowIfCancellationRequested();
+                    if(!seen.Same(now)){End(true);return;}
+                    if(!board.IsEnabled){
+                        board.IsEnabled=true;board.Focus();
+                        status.Text=T("Nothing is saved · Esc to close","لا يُحفظ شيء · Esc للإغلاق");
+                    }
+                    await Task.Delay(1500,token);
+                }
+            }catch(OperationCanceledException){}
+            catch(Exception){End(true);}
+        };
+        host.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;End();}};
+        host.Deactivated+=(_,_)=>End();
+        host.Closing+=(_,_)=>{ending=true;timer.Stop();life.Cancel();};
+        host.Closed+=(_,_)=>{board.Strokes.Clear();drawing=null;};
+        host.ShowDialog();
+        if(drifted)throw new InvalidOperationException();
     }
 }

@@ -17,6 +17,7 @@ sealed record Prefs {
     public bool TextOnly {get;init;}
     public bool Reduce {get;init;}
     public bool Glass {get;init;}=true;
+    public bool BriefAnswers {get;init;}
     public bool RequireName {get;init;}
     public bool SpeakProgress {get;init;}
     public int Shortcut {get;init;}

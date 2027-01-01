@@ -120,6 +120,10 @@ sealed partial class SetupWindow {
         strip.Children.Add(status);
         shell.Children.Add(new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
         var bottom=Row(page);
+        // Session memory contains no transcript. A proposal can be referenced only until it changes.
+        int completedHere=0, reviewing=0;
+        string? reviewField=null;
+        string lastCompleted="";
         TaskCard? cardNow=null;
         Observation? watched=null;
         // Clear the human-readable mapping on any edit, including a new card.
@@ -184,7 +188,7 @@ sealed partial class SetupWindow {
                 if(host.WindowState==WindowState.Minimized)host.WindowState=WindowState.Normal;
                 host.Activate();return;
             }
-            var small=compact=Floating(host,prompt,status,Listen,()=>Interrupt(null),()=>Signal("stop"),Teach,ToggleCompact);
+            var small=compact=Floating(host,prompt,status,Listen,()=>Interrupt(null),()=>Signal("stop"),Teach,ToggleCompact,verb=>_=Run(verb));
             small.PreviewKeyDown+=Keys;
             small.Closed+=(_,_)=>{compact=null;StopMic();voice.Stop();ShowMic();};
             ShowMic();small.Show();small.Activate();
@@ -222,9 +226,48 @@ sealed partial class SetupWindow {
         follow.Unchecked+=(_,_)=>monitor.Stop();
         void Stop(){
             follow.IsChecked=false;monitor.Stop();
-            current?.Cancel();StopMic();voice.Stop();Quiet();ShowMic();
+            current?.Cancel();drawing?.Close();Reset();StopMic();voice.Stop();Quiet();ShowMic();
         }
-        voice=new Conversation(Dispatcher,Interrupt,text=>{status.Text=text;ShowMic();});
+        var controls=new List<Button>();
+        Request[] Proposed(){
+            try{return cardNow?.DecodeReply(reply.Text).Sequence??[];}
+            catch(Exception){return [];}
+        }
+        void Answer(string summary,string detail=""){
+            status.Text=summary+(Prefs.Current.BriefAnswers?"":detail);
+            Progress(summary);
+        }
+        void Turn(Dialogue turn){
+            if(turn.Kind=="progress"){
+                Answer(T($"Completed here: {completedHere}.",$"المكتمل هنا: {completedHere}."),
+                    (lastCompleted.Length>0?T(" Last plan · "," آخر خطة · ")+lastCompleted:"")+
+                    (reviewing>0?T(" Review in progress."," المراجعة جارية."):""));return;
+            }
+            if(turn.Kind is "task" or "revise"){
+                var steps=Proposed();
+                var field=current!=null?reviewField:steps is [{Action:"fill"} one]?one.Control:null;
+                if(turn.Kind=="revise"&&field==null){
+                    if(current!=null)Interrupt(null);
+                    else {Reset();voice.Stop();ShowMic();}
+                    status.Text=T("No single field to revise. Watch again and name the field.","لا يوجد حقل واحد للتعديل. راقب مجددًا وسمّ الحقل.");return;
+                }
+                string task=turn.Kind=="task"?turn.Text:T($"Write “{turn.Text}” in {field}",$"اكتب «{turn.Text}» في {field}");
+                if(current!=null){Interrupt(task);return;}
+                // Rotate even when repeating identical words. Never reuse a reply or run from speech.
+                reply.Clear();
+                if(cardNow!=null)cardNow=new(cardNow.Target,cardNow.Labels);
+                prompt.Text=task;
+                _=Run("suggest");return;
+            }
+            if(current!=null){
+                Answer(reviewing>0?T($"Reviewing {reviewing} steps. Check the panel.",$"تجري مراجعة {reviewing} خطوات. تحقق من اللوحة."):
+                    T("Checking the window.","جارٍ فحص النافذة."));return;
+            }
+            // Only read-only questions may reach this path. "plan" in Run starts consent.
+            if(turn.Kind=="plan")_=Run("planInfo");
+            else if(turn.Kind is "screen" or "next")_=Run(turn.Kind);
+        }
+        voice=new Conversation(Dispatcher,Interrupt,text=>{status.Text=text;ShowMic();},Turn);
         ShowMic();
         void Silence(){StopMic();voice.Stop();Quiet();ShowMic();}
         host.StateChanged+=(_,_)=>{if(host.WindowState==WindowState.Minimized)Silence();};
@@ -234,7 +277,8 @@ sealed partial class SetupWindow {
         host.PreviewKeyDown+=Keys;
         string Changed()=>T("Controls changed. Check partial edits, Watch again and request new steps for remaining work.",
             "تغيرت العناصر. راجع التعديلات، ثم راقب مجددًا واطلب خطوات جديدة لما تبقى.");
-        void Reset(){
+        void Reset(bool keepProgress=false){
+            if(!keepProgress){completedHere=0;lastCompleted="";}
             follow.IsChecked=false;cardNow=null;watched=null;fields.ItemsSource=null;fields.Visibility=Visibility.Collapsed;reply.Clear();
         }
         void Refresh(){
@@ -249,7 +293,7 @@ sealed partial class SetupWindow {
             if(cardNow!=null)cardNow=new(cardNow.Target,cardNow.Labels);
             reply.Clear();
         };
-        var controls=new List<Button>();
+
         void Add(WrapPanel row,string title,string verb,bool primary=false){
             var button=ActionButton(title,()=>_=Run(verb),primary);row.Children.Add(button);controls.Add(button);
         }
@@ -340,23 +384,53 @@ sealed partial class SetupWindow {
                 token.ThrowIfCancellationRequested();
                 var labels=seen.Labels;
                 if(verb=="watch"){
-                    var resume=follow.IsChecked;Reset();
-                    if(labels.Length==0){status.Text=T("No supported labels. Try a different window.","لم نجد أسماء مدعومة. جرّب نافذة أخرى.");return;}
+                    var resume=follow.IsChecked;Reset(true);
+                    if(labels.Length==0){Reset();status.Text=T("No supported labels. Try a different window.","لم نجد أسماء مدعومة. جرّب نافذة أخرى.");return;}
                     watched=seen;cardNow=new(target,labels);follow.IsChecked=resume;
                     fields.ItemsSource=labels;fields.Visibility=Visibility.Visible;fields.SelectedIndex=Math.Max(0,Array.FindIndex(labels,s=>s.StartsWith("Field · ")));
                     status.Text=T("Controls found locally · ","عناصر محلية · ")+labels.Length;return;
                 }
                 var card=cardNow;
                 if(card==null||watched==null||!seen.Same(watched)){
-                    Reset();status.Text=card==null?T("Choose Watch to get the current controls.","اختر راقب لتحديث العناصر."):Changed();return;
+                    Reset(card==null);status.Text=card==null?T("Choose Watch to get the current controls.","اختر راقب لتحديث العناصر."):Changed();return;
+                }
+                if(verb=="draw"){
+                    using var lease=new ActionLease(Environment.ProcessId);
+                    lease.Acquire(new("Local 1","draw"));
+                    lease.OpenSignals();
+                    Silence();Reset();hidden=true;compact?.Hide();host.Hide();Hide();
+                    await Task.Delay(250,token);
+                    target.Check();
+                    if(!Win.SetForegroundWindow(target.Handle))throw new InvalidOperationException();
+                    await Task.Delay(200,token);
+                    var check=await Task.Run(()=>ControlMap.Capture(target),token).WaitAsync(TimeSpan.FromSeconds(5),token);
+                    token.ThrowIfCancellationRequested();
+                    if(!seen.Same(check)||Win.GetForegroundWindow()!=target.Handle)throw new InvalidOperationException();
+                    if(lease.Stop.WaitOne(0)||lease.Pause.WaitOne(0))throw new OperationCanceledException();
+                    DrawOver(this,seen,()=>Signal("stop"),lease,token);
+                    token.ThrowIfCancellationRequested();
+                    status.Text=T("Drawing closed. Watch again.","أُغلق الرسم. راقب مجددًا.");return;
+                }
+                if(verb=="screen"){
+                    var count=labels.Count(x=>x.StartsWith("Field · ",StringComparison.Ordinal));
+                    Answer(T($"{count} fields and {labels.Length-count} buttons.",$"{count} حقول و{labels.Length-count} أزرار."),
+                        " "+string.Join(" · ",labels.Select(x=>x.Split(" · ").Last())));return;
+                }
+                if(verb is "planInfo" or "next"){
+                    var steps=Proposed();
+                    if(steps.Length==0)Answer(T("Describe a task to suggest steps.","صف مهمة لاقتراح خطوات."));
+                    else Answer(verb=="next"?T("Review the first step.","راجع الخطوة الأولى."):
+                        T($"{steps.Length} proposed steps.",$"{steps.Length} خطوات مقترحة."),
+                        " "+string.Join(" → ",steps.Take(verb=="next"?1:steps.Length).Select(x=>x.Control)));
+                    return;
                 }
                 if(verb=="suggest"){
                     reply.Clear();
                     try{
                         reply.Text=IntentPlanner.Suggest(card,prompt.Text);
-                        status.Text=T("Check each proposed control and value before Review plan.","تحقق من كل عنصر وقيمة قبل مراجعة الخطة.");
+                        Answer(T("Check each proposed control and value before Review plan.","تحقق من كل عنصر وقيمة قبل مراجعة الخطة.")," "+string.Join(" → ",Proposed().Select(x=>x.Control)));
                         run.BringIntoView();
-                    }catch(InvalidOperationException error){status.Text=error.Message;}
+                    }catch(InvalidOperationException error){Reset();Silence();status.Text=error.Message;}
                     return;
                 }
                 if(verb is "copy" or "model"){
@@ -406,13 +480,22 @@ sealed partial class SetupWindow {
                     }
                 }
                 token.ThrowIfCancellationRequested();target.Check();
-                if(acting)Reset();
+                if(acting){
+                    var pending=action.Sequence??[action];
+                    reviewing=pending.Length;
+                    reviewField=pending is [{Action:"fill"} only]?only.Control:null;
+                    Reset(true);
+                }
                 status.Text=T("Review each request on the Omvia panel.","راجع كل طلب في لوحة أومفيا.");
                 if(acting)Progress(T("Ready for review","جاهز للمراجعة"));
                 var response=acting?await Program.ReviewWorkspace(action,seen,token):await LocalAgent.Run(action,token);
                 token.ThrowIfCancellationRequested();
                 succeeded=response.GetProperty("ok").GetBoolean();
                 status.Text=response.GetProperty("message").GetString();
+                if(acting&&succeeded){
+                    completedHere+=reviewing;
+                    lastCompleted=string.Join(" → ",(action.Sequence??[action]).Select(x=>x.Control));
+                }
                 if(verb=="plan"&&succeeded)
                     status.Text+=T(" Check the result. Choose Watch for a fresh card before continuing.",
                         " تحقق من النتيجة واختر راقب للحصول على بطاقة جديدة قبل المتابعة.");
@@ -423,8 +506,9 @@ sealed partial class SetupWindow {
                 }
             }catch(Exception e) when(e is OperationCanceledException||token.IsCancellationRequested){status.Text=stopNote??T("Stopped. Check for partial changes.","تم الإيقاف. تحقق من أي تغييرات.");}
             catch(Exception){
-                if(verb is "watch" or "model" or "copy" or "suggest")Reset();
+                Reset();
                 status.Text=verb switch{
+                    "draw"=>T("Drawing unavailable. Keep the window fully visible and still, finish other actions and Watch again.","تعذر الرسم. أبقِ النافذة ظاهرة وثابتة وأنهِ المهام ثم راقب مجددًا."),
                     "paste"=>T("Could not read the clipboard. Try Paste reply again.","تعذرت قراءة الحافظة. اختر لصق الرد مجددًا."),
                     "plan"=>T("Check the OMVIA line, IDs and steps, with no extra text. Inspect any partial changes.","تحقق من سطر OMVIA والأرقام والخطوات دون نص إضافي، ومن أي تغييرات جزئية."),
                     "calculator" or "notepad" or "whatsapp" or "apps" or "desktop" or "open"=>T("Could not confirm the request. Check the desktop, then choose Refresh windows.","تعذر تأكيد الطلب. تحقق من سطح المكتب ثم اختر تحديث النوافذ."),
@@ -434,7 +518,9 @@ sealed partial class SetupWindow {
                 if(hidden&&studio==host){Show();host.Show();host.Activate();compact?.Show();}
                 if(acting&&studio==host){
                     if(!succeeded)Reset();
-                    voice.Stop();ShowMic();
+                    reviewing=0;reviewField=null;
+                    if(!succeeded)voice.Stop();
+                    ShowMic();
                     if(!token.IsCancellationRequested&&host.IsVisible&&host.WindowState!=WindowState.Minimized)Progress(succeeded?T("Finished","انتهى"):T("Failed","لم يكتمل"));
                 }
                 current=null;foreach(var b in controls)b.IsEnabled=true;
@@ -446,6 +532,19 @@ sealed partial class SetupWindow {
         talk.Children.Add(ActionButton(T("Interrupt","مقاطعة"),()=>Interrupt(null),false));
         talk.Children.Add(ActionButton(T("Compact view","عرض مصغّر"),ToggleCompact,false));
         talk.Children.Add(ActionButton(T("Teach","تعليم"),Teach,false));
+        assist.Children.Add(Label(T("After Watch, ask “What do you see?” or say “Write Spring in Title”, then “Change that to Summer”. Only local phrases are supported.",
+            "بعد المراقبة اسأل «ماذا ترى؟» أو قل «اكتب ربيع في العنوان» ثم «غير ذلك إلى صيف». عبارات محلية محدودة."),13));
+        var question=Input(assist,T("Ask locally","اسأل محليًا"),599);
+        void Ask(){
+            var turn=Dialogue.Parse(question.Text,false);
+            if(turn==null){if(current!=null)Interrupt(null);else Reset();status.Text=T("Try a question about controls, the plan or progress.","جرّب سؤالًا عن العناصر أو الخطة أو التقدم.");return;}
+            question.Clear();Turn(turn);
+        }
+        question.KeyDown+=(_,e)=>{if(e.Key==Key.Enter){e.Handled=true;Ask();}};
+        var questions=Row(assist);
+        questions.Children.Add(ActionButton(T("Ask locally","اسأل محليًا"),Ask,true));
+        questions.Children.Add(ActionButton(T("Progress","التقدم"),()=>Turn(new("progress",""))));
+        Add(questions,T("Current plan","الخطة الحالية"),"planInfo");
         var options=new StackPanel();
         assist.Children.Add(new Expander{Header=T("Assistant preferences","تفضيلات المساعد"),Content=options,Foreground=ink,FontSize=14,Margin=new Thickness(0,8,0,0)});
         ComboBox Choice(string name,int index,params string[] items){
@@ -457,19 +556,21 @@ sealed partial class SetupWindow {
         }
         var pace=Choice(T("Pace","السرعة"),Prefs.Current.Pace,T("Standard","عادية"),T("Steady","متأنية"),T("Slow","بطيئة"));
         var shortcut=Choice(T("Compact view shortcut","اختصار العرض المصغّر"),Prefs.Current.Shortcut,"F9","F10","F11");
-        var named=Option(T("Require “Omvia” before corrections","اشتراط «أومفيا» قبل التصحيح"),Prefs.Current.RequireName);
+        var named=Option(T("Require “Omvia” except for stop","اشتراط «أومفيا» إلا للإيقاف"),Prefs.Current.RequireName);
+        var brief=Option(T("Short answers without control names","إجابات موجزة دون أسماء العناصر"),Prefs.Current.BriefAnswers);
         var spoken=Option(T("Speak generic progress only","نطق حالة التقدم العامة فقط"),Prefs.Current.SpeakProgress);
         Row(options).Children.Add(ActionButton(T("Save preferences","حفظ التفضيلات"),()=>{
             if(current!=null)return;
             Silence();
             try{
-                Prefs.Save(Prefs.Current with{Pace=pace.SelectedIndex,Shortcut=shortcut.SelectedIndex,RequireName=named.IsChecked==true,SpeakProgress=spoken.IsChecked==true});
+                Prefs.Save(Prefs.Current with{BriefAnswers=brief.IsChecked==true,Pace=pace.SelectedIndex,Shortcut=shortcut.SelectedIndex,RequireName=named.IsChecked==true,SpeakProgress=spoken.IsChecked==true});
                 status.Text=T("Preferences saved. Listening is off.","تم حفظ التفضيلات. الاستماع متوقف.");
             }catch(Exception){status.Text=T("Could not save preferences. Try again.","تعذر حفظ التفضيلات. حاول مجددًا.");}
         },false));
         Add(opening,T("Open","فتح"),"open",true);Add(opening,T("All Windows apps","كل تطبيقات Windows"),"apps");Add(opening,T("Show desktop","إظهار سطح المكتب"),"desktop");
         Add(sources,T("Watch","راقب"),"watch",true);Add(sources,T("Practice","تجربة"),"practice");Add(sources,T("Refresh windows","تحديث النوافذ"),"refresh");
         Add(sources,T("Open Notepad","افتح المفكرة"),"notepad");Add(sources,T("Calculator","الحاسبة"),"calculator");Add(sources,"WhatsApp","whatsapp");
+        Add(guide,T("Draw over app","ارسم فوق التطبيق"),"draw");
         Add(guide,T("Guide me","أرشدني"),"guide",true);
         Add(direct,T("Do selected action","نفّذ الإجراء المحدد"),"direct",true);Add(direct,T("Dictate · F8","إملاء · F8"),"mic");
         Add(send,T("Suggest steps","اقترح خطوات"),"suggest",true);

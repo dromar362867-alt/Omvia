@@ -9,7 +9,7 @@ using System.Windows.Media;
 using System.Windows.Media.Effects;
 
 sealed partial class SetupWindow {
-    static Window Floating(Window owner,TextBox draft,TextBlock status,Action listen,Action interrupt,Action stop,Action teach,Action expand){
+    static Window Floating(Window owner,TextBox draft,TextBlock status,Action listen,Action interrupt,Action stop,Action teach,Action expand,Action<string>? quick=null){
         var area=SystemParameters.WorkArea;
         bool glass=Prefs.Current.Glass&&!SystemParameters.HighContrast;
         var window=new Window{Owner=owner,Title="Omvia",Topmost=true,ShowInTaskbar=false,
@@ -38,7 +38,7 @@ sealed partial class SetupWindow {
 
         // Fixed height keeps the window inside the work area as status text changes.
         var state=Label("",12);
-        state.Height=34;state.Margin=new Thickness(2,8,2,4);state.TextTrimming=TextTrimming.CharacterEllipsis;
+        state.Height=54;state.Margin=new Thickness(2,8,2,4);state.TextTrimming=TextTrimming.CharacterEllipsis;
         var statusText=new Binding("Text"){Source=status,Mode=BindingMode.OneWay};
         state.SetBinding(TextBlock.TextProperty,statusText);
         state.SetBinding(FrameworkElement.ToolTipProperty,statusText);
@@ -52,6 +52,13 @@ sealed partial class SetupWindow {
         var stopAll=ActionButton(T("Stop all","إيقاف الكل"),stop);
         stopAll.ToolTip="Esc";buttons.Children.Add(stopAll);
 
+        if(quick!=null){
+            void AddQuick(string title,string verb)=>buttons.Children.Add(ActionButton(title,()=>quick(verb)));
+            AddQuick(T("Controls","العناصر"),"screen");
+            AddQuick(T("Next step","الخطوة التالية"),"next");
+            AddQuick(T("Suggest steps","اقترح خطوات"),"suggest");
+            AddQuick(T("Draw over app","ارسم فوق التطبيق"),"draw");
+        }
         var content=new StackPanel{Margin=new Thickness(16,13,16,11)};
         content.Children.Add(header);
         content.Children.Add(new Border{CornerRadius=new CornerRadius(12),Background=card,Padding=new Thickness(5),Child=editor});

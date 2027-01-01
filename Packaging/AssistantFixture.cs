@@ -65,6 +65,26 @@ sealed partial class SetupWindow {
             fields.SelectedItem="Field · Title";
             AssertUI(fields.SelectedIndex>=0,"No synthetic field");
             var answer=ChildrenOf<TextBox>(w).Single(x=>x.MaxLength==4096);
+            var host=stopStudio!.Target!;
+            const BindingFlags flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+            var voice=host.GetType().GetFields(flags).Select(f=>f.GetValue(host)).OfType<Conversation>().Single();
+            AssertUI(!voice.Listening,"Unexpected listening");
+            var epoch=typeof(Conversation).GetField("_generation",flags)!.GetValue(voice);
+            void Feed(string words)=>typeof(Conversation).GetMethod("Hear",flags)!.Invoke(voice,[epoch,words,1f,true]);
+            Feed("Omvia what do you see?");
+            AwaitUI(()=>editor.IsEnabled,"Screen turn");
+            AssertUI(ChildrenOf<TextBlock>(w).Any(x=>x.Text.Contains("fields and")&&x.Text.Contains("Title")),"Screen answer");
+            Feed("Omvia write Spring in Title");
+            AwaitUI(()=>editor.IsEnabled,"Voice suggestion");
+            var first=answer.Text;
+            AssertUI(first.Contains("Spring"),"First proposal");
+            Feed("Omvia change that to Summer");
+            AwaitUI(()=>editor.IsEnabled,"Revised proposal");
+            AssertUI(answer.Text.Contains("Summer")&&!answer.Text.Contains("Spring")&&first.Split('\n')[0]!=answer.Text.Split('\n')[0],"Fresh revision");
+            Feed("Omvia what's the plan?");
+            AwaitUI(()=>editor.IsEnabled,"Plan turn");
+            AssertUI(ChildrenOf<TextBlock>(w).Any(x=>x.Text.Contains("proposed steps")),"Plan inquiry");
+            Console.WriteLine("Screen question, proposal, contextual revision and plan inquiry passed.");
             editor.Text="Put \"Spring\" in title and write \"Blue\" in notes then click Preview";
             Click("Suggest steps");
             AwaitUI(()=>editor.IsEnabled,"Suggest timeout");
@@ -81,12 +101,6 @@ sealed partial class SetupWindow {
                     new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Text))
                     .Cast<AutomationElement>().Any(e=>e.Current.Name.Contains(title));
             },"No review");
-            var host=stopStudio!.Target!;
-            const BindingFlags flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
-            var voice=host.GetType().GetFields(flags).Select(f=>f.GetValue(host)).OfType<Conversation>().Single();
-            AssertUI(!voice.Listening,"Unexpected listening");
-            var epoch=typeof(Conversation).GetField("_generation",flags)!.GetValue(voice);
-            void Feed(string words)=>typeof(Conversation).GetMethod("Hear",flags)!.Invoke(voice,[epoch,words,1f,true]);
             Feed("approve");Feed("correct without prefix");
             AssertUI(!editor.IsEnabled&&editor.Text=="Initial","Approval or missing prefix");
             Feed("Omvia correct replacement");Feed("Omvia correct stale");
@@ -108,6 +122,7 @@ sealed partial class SetupWindow {
             var h=pad.MainWindowHandle;
             string title="Practice "+Guid.NewGuid().ToString("N");
             AssertUI(Win.Pid(h)==pad.Id&&pad.MainModule?.FileName==path&&SetWindowText(h,title),"Fixture identity");
+            Prefs.Save(Prefs.Current with{Pace=2});
             OpenStudio(()=>[h]);
             var w=studio!;
             w.UpdateLayout();
@@ -142,15 +157,39 @@ sealed partial class SetupWindow {
                 Invoke(Control("Review")!);
                 Thread.Sleep(1200);
                 AwaitUI(()=>Control("Allow once")?.Current.IsEnabled==true,"Allow");
+                var before=ControlMap.Capture(LocalTarget.Read(h));
+                var resetButton=Named(AutomationElement.FromHandle(h),"Reset")!;
                 Invoke(Control("Allow once")!);
                 if(replace){
-                    var before=ControlMap.Capture(LocalTarget.Read(h));
-                    Invoke(Named(AutomationElement.FromHandle(h),"Reset")!);
+                    Invoke(resetButton);
                     AwaitUI(()=>!before.Same(ControlMap.Capture(before.Window)),"Replacement");
                 }
                 AwaitUI(()=>editor.IsEnabled,"Finish");
+                if(replace)AssertUI(ChildrenOf<TextBlock>(w).Any(x=>x.Text.Contains("Completed 0.")&&x.Text.Contains(RoundState.Stale)),"Expected stale refusal before dispatch");
                 AssertUI(answer.Text==""&&Value()==(replace?"":"Blue"),"Stale refusal or new fill");
             }
+            Click("Progress");
+            AssertUI(ChildrenOf<TextBlock>(w).Any(x=>x.Text.Contains("Completed here: 1")&&x.Text.Contains("Notes")),"Ephemeral progress");
+            Click("Watch");AwaitUI(()=>editor.IsEnabled,"Watch for drawing");
+            var probe=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};
+            bool marked=false;
+            probe.Tick+=(_,_)=>{
+                if(drawing is not { } layer||ChildrenOf<InkCanvas>(layer).SingleOrDefault() is not {IsEnabled:true} board)return;
+                probe.Stop();
+                using(var conflict=new ActionLease(Environment.ProcessId)){
+                    bool excluded=false;
+                    try{conflict.Acquire(new("Local 1","move"));}catch(Exception e){excluded=e.Message.StartsWith("Busy.");}
+                    AssertUI(excluded,"Drawing must reserve desktop");
+                }
+                ChildrenOf<Button>(layer).Single(x=>Equals(x.Content,"Highlighter")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                board.Strokes.Add(new Stroke(new StylusPointCollection{new StylusPoint(16,20),new StylusPoint(60,70)}));
+                marked=board.DefaultDrawingAttributes.IsHighlighter&&Win.Bounds(Win.Handle(layer))==Win.Bounds(h);
+                Invoke(Named(AutomationElement.FromHandle(h),"Reset")!);
+            };
+            probe.Start();Click("Draw over app");
+            AwaitUI(()=>editor.IsEnabled,"Overlay closed on snapshot change");probe.Stop();
+            AssertUI(marked&&drawing==null&&answer.Text=="","Highlighter or invalidation");
+            Console.WriteLine("Progress, app overlay bounds, highlighter and snapshot dismissal passed.");
             w.Close();
             Console.WriteLine("Same-label replacement after approval blocked. Fresh offline suggestion and approval verified Blue.");
         }finally{if(!pad.HasExited)pad.CloseMainWindow();}
