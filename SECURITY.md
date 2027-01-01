@@ -27,6 +27,12 @@ Treat the displayed agent name and text as claims, not proof of identity. Web pa
 
 Watch uses a limited list of common labels, never field contents. Review any prompt before copying. The clipboard may be retained by other applications or clipboard sync. An approved image crop may reveal private content. Connected image requests can be disabled in Settings. The adaptive watcher checks supported labels locally and stops on changes. It cannot detect every change inside a window. Check the destination before each approval. Opening an application can restore previous work. The launcher accepts only three predefined applications with no user-supplied arguments.
 
+## Connected follow-up plans
+
+An opt-in Watch binds a single-use reference to the worker, assistant, window, process, caption, and runtime identities of up to twelve supported labels. A new ordinary request clears the reference. Each approved observation lasts up to 120 seconds. The hub checks the window and supported control identities before prompting and again before dispatch. It keeps the window reserved while you review the resulting labels. Declining the review ends the chain and withholds labels. Previously delivered actions remain in effect.
+
+Only supported controls are compared. Content changes that preserve control identities can escape detection. A transition report cannot establish the effect of a button. Check the destination yourself. No screen image is requested by this workflow. Three rounds limit local work per observation chain, with no guarantee about provider quota.
+
 ## Visual help and local agents
 
 - Keep private and sensitive windows closed. The preview asks the selected app to render one window after Review and Allow once. Only the crop you separately confirm is returned. Cancel a blank, wrong or private preview. The client and model provider can retain shared images. No automatic stream or image history. A marker indicates a location, never proof of what a control does.

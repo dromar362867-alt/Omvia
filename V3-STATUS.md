@@ -2,6 +2,17 @@
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
+## Milestone 1 development branch
+
+Local checkpoint `3eead15` preserves the prior work. The changes are on `omvia/m1-verified`. The development packages retain the beta version for isolated testing and are unsigned. No distribution or change to the existing release folder.
+
+- The packaged Claude protocol fixture used one approved observation and two plans. It checked both preview values independently. A second worker wrote a different Practice field while the first worker held its window for label review. The approval driver activated the panel. With a separate foreground window in place, focus and pointer stayed unchanged across 79 dispatch samples. Initial Watch still requires exclusive access.
+- The Codex fixture split the second page into two plans to exercise round three. The final receipt contained no continuation. Both bridges rejected a fifth action. Both original three-action single-plan checks passed.
+- Refusals covered replaced controls with identical labels before approval, during approval and before dispatch, wrong and replayed references, another client, a new worker and 121 seconds of inactivity. Both a denied label review and a replacement during review withheld labels and ended continuation. The tests checked the returned values and local test history for disclosure.
+- Builds passed with warnings as errors. The regression suite covered existing safety, stop, pause, disconnect, approval expiry, local cards, images, glass panel behavior, minimized Chrome and Edge, connection preservation and Arabic navigation. With Claude Desktop running, the UI correctly declined to change its registration. Separate smoke tests used disposable client profiles.
+- Isolated setup, upgrade from 2.1, reinstall, rollback and return, removal, portable verification and extension initialization passed. A fresh profile without developer tools on PATH verified 2,459 files and the private runtimes.
+- These were scripted tool calls. They establish no live model success rate, provider quota savings, ordinary ChatGPT integration or automatic delegation. See the Milestone 1 section of Packaging/BUILD.md for reproduction.
+
 ## Passed on the Windows build host
 
 - Native and test projects built in Release with warnings treated as errors. Both x64 runtimes were staged. The Practice window shares the packaged .NET runtime.

@@ -61,13 +61,18 @@ partial class Program {
             _=>false
         };
     }
-    record Result(bool ok,string message,string? guidance=null,int step=0,int completed=0,string? image=null);
-    static async Task<Result> Execute(string line,bool test,bool worker,Task<string?>? input,int source=0){
+    record Result(bool ok,string message,string? guidance=null,int step=0,int completed=0,string? image=null,Observation? next=null);
+    static async Task<Result> Execute(string line,bool test,bool worker,Task<string?>? input,int source=0,RoundState? round=null){
         try{
             if(line.Length>65536)return new(false,"Request too long");
             var request=JsonSerializer.Deserialize<Request>(line,new JsonSerializerOptions{
                 AllowDuplicateProperties=false,UnmappedMemberHandling=System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
             })??throw new Exception("Invalid request");
+            if(request.Snapshot==null||request.Snapshot.Length>128||
+               request.Snapshot!=""&&request.Action!="plan"||request.Continuation&&request.Action!="watch"||
+               request.Sequence?.Any(a=>a==null||a.Continuation||a.Snapshot!="")==true)
+                return new(false,"Invalid continuation.");
+            if(source==0&&worker&&request.Snapshot=="")ClearRounds();
             var actions=request.Sequence??new[]{request};
             if(actions.Length is <1 or >8||actions.Any(a=>a.Agent!=request.Agent||a.Sequence!=null))
                 return new(false,"Invalid action list");
@@ -91,8 +96,14 @@ partial class Program {
                 if(plan)foreach(var a in actions)Safety.Warning(a,a.Match,a.Control,false);
             }
             catch{foreach(var a in actions)Activity.Record(a,"None","Blocked");throw;}
+            if(source==0&&plan&&request.Snapshot!="")
+                return await ContinueRounds(line,input,worker,request.Agent,request.Snapshot,actions);
+            if(source!=0&&(round!=null)!=(request.Snapshot!=""))return new(false,RoundState.Stale);
+            if(round!=null&&(!plan||round.Number is <1 or >MaxRounds||actions.Any(a=>
+                !round.Before.Labels.Contains((a.Action=="fill"?"Field · ":"Button · ")+a.Control,StringComparer.OrdinalIgnoreCase))))
+                return new(false,"Use only observed labels.");
             if(source==0&&(request.AppOnly||plan))return await Forward(line,input,worker);
-            using var lease=new ActionLease(source);
+            using var lease=new ActionLease(source){Round=round};
             try{lease.Acquire(actions[0]);}
             catch{Activity.Record(actions[0],"None","Unavailable");throw;}
             lease.OpenSignals();
@@ -129,8 +140,25 @@ partial class Program {
                 await session.End(message,ok);
                 if(lease.Stop.WaitOne(0))return new(false,"Stopped",step:session.Step,completed:index+(ok?1:0));
                 if(!ok)return new(false,message,session.Guidance,session.Step,index);
+                if(request.Continuation)return session.Observed is {} seen
+                    ?StartRounds(request.Agent,seen):new(false,"No approved observation.");
                 if(session.SharedImage!=null)return new(true,message,image:session.SharedImage);
                 offset+=groups[index].Length;
+            }
+            if(round!=null){
+                // Keep the same window lease through the final consent and re-read.
+                var share=new Request(request.Agent,"watch",actions[0].App,actions[0].Match,Continuation:true){ShareWindow=pinned};
+                var receipt=new Session(share,false,false,Labels(share),0,lease);
+                bool shared=false;
+                try{
+                    var pending=receipt.Run();
+                    if(input!=null&&await Task.WhenAny((Task)pending,input)==input)receipt.Disconnect();
+                    await pending;
+                    shared=!lease.Stop.WaitOne(0)&&Prefs.Read().Revision==planRevision;
+                }catch(Exception){shared=false;}
+                Activity.Record(share,receipt.Decision,shared?"Completed":"Withheld");
+                await receipt.End(shared?Prefs.T("Labels approved","تمت الموافقة"):Prefs.T("Labels withheld","تم حجب الأسماء"),shared);
+                return new(true,"",completed:actions.Length,next:shared?receipt.Observed:null);
             }
             return new(true,actions.Length==1?message:$"{actions.Length} actions completed. Control invocation does not verify application results.");
         }catch(JsonException){return new(false,"Invalid request");}
@@ -166,7 +194,7 @@ partial class Program {
                     // sees the response. Snapshot early input before publishing.
                     bool closeAfterReply=!worker||next!.IsCompleted;
                     code=result.ok?0:1;
-                    Console.WriteLine(worker?JsonSerializer.Serialize(result):result.message);
+                    Console.WriteLine(worker?JsonSerializer.Serialize(result with{next=null}):result.message);
                     Console.Out.Flush();
                     if(closeAfterReply)break;
                     read=next!;

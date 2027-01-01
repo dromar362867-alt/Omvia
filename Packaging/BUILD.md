@@ -37,6 +37,26 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
 
+## Milestone 1 development checks
+
+After staging, run these in a quiet Windows desktop session. Run one suite at a time. The installer smoke test also opens panels and takes desktop leases. Use only the disposable Practice windows. The tests check the packaged worker path and randomized window titles before allowing actions.
+
+~~~powershell
+$check = "Checks/bin/Release/net10.0-windows/Checks.exe"
+& $check --practice-client --rounds --packaged --parallel
+& $check --practice-client --rounds --codex --cap
+& $check --practice-client --rounds --swap
+& $check --practice-client --rounds --stale
+& $check --practice-client --rounds --stale --late
+& $check --practice-client --rounds --deny
+& $check --practice-client --rounds --change
+& $check --practice-client --rounds --restart
+& $check --practice-client --rounds --expire
+.venv/Scripts/python.exe Packaging/test_v3_bridge.py
+~~~
+
+When Claude Desktop is open, use `--v2 --connections --desktop-running` to assert that the app leaves its registration alone. Otherwise use the normal connections test. The expiry case waits 121 seconds. The three-round case separates the last field edit from Preview. The parallel case uses a second worker during label review and a third disposable foreground window. All calls use scripted protocol clients. No live model or account is required.
+
 ## Distribution
 
 Upload all four files from a clean release directory as GitHub prerelease assets. Use the versioned SHA256SUMS file. No client configuration files, credentials, test profiles, personal documents, code signing keys or crash logs are part of the installer. The app includes Credits.txt, Guide.html, a licenses directory and an installed-file checksum manifest. Keep those notices with the product. See [the project guide](../USING.md) for operation and troubleshooting.

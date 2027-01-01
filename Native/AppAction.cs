@@ -12,6 +12,7 @@ using static Win;
 // after an await. Abandoned named mutexes are reclaimed by the next worker.
 sealed class ActionLease(int source) : IDisposable {
     public int Source=>source;
+    public RoundState? Round;
     public bool Offer;
     public MoveGrant? Grant;
     public EventWaitHandle Stop=null!,Pause=null!,Show=null!;
@@ -203,7 +204,10 @@ sealed class AppTarget {
 partial class Session {
     async Task<string> RunApp(){
         var token=cancel.Token;
-        var targetApp=await Task.Run(()=>new AppTarget(req,lease.Window),token)
+        var targetApp=await Task.Run(()=>{
+            lease.Round?.Check(lease.Window);
+            return new AppTarget(req,lease.Window);
+        },token)
             .WaitAsync(TimeSpan.FromSeconds(12),token);
         token.ThrowIfCancellationRequested();
         status.Text=req.Action=="fill"?Prefs.T("Fill field?","تعبئة الحقل؟"):Prefs.T("Invoke button?","تفعيل الزر؟");
@@ -233,7 +237,10 @@ partial class Session {
             try{
                 // UIA runs off the panel thread. Serialize the last cancellation
                 // check with Pause, Stop and disconnect before dispatch.
-                var dispatch=Task.Run(()=>targetApp.Apply(()=>panel.Dispatcher.Invoke(()=>{
+                var dispatch=Task.Run(()=>{
+                    lease.Round?.Check(lease.Window);
+                    return targetApp.Apply(()=>panel.Dispatcher.Invoke(()=>{
+                    if(lease.Round!=null&&Environment.TickCount64>=lease.Round.Deadline)throw new Exception(RoundState.Stale);
                     if(finished)throw new OperationCanceledException();
                     token.ThrowIfCancellationRequested();
                     if(paused)throw new Paused();
@@ -241,7 +248,7 @@ partial class Session {
                     if(paused)throw new Paused();
                     armed=canGuide=false;
                     panel.Committing();
-                })),token);
+                }));},token);
                 // An unresponsive provider must not hold a cancelled panel.
                 // A late validation cannot commit after the dispatcher exits Run.
                 var timeout=Task.Delay(TimeSpan.FromSeconds(12),token);

@@ -7,6 +7,13 @@ using System.Threading.Tasks;
 using System.Windows.Automation;
 using static Win;
 
+// Labels[i] and Ids[i] describe the same control. Ids stay local.
+record Observation(LocalTarget Window,string[] Labels,string[] Ids) {
+    // Generated record equality compares arrays by reference, so compare contents here.
+    public bool Same(Observation other)=>Window.Equals(other.Window)
+        &&Labels.SequenceEqual(other.Labels)&&Ids.SequenceEqual(other.Ids);
+}
+
 // Export only a small vocabulary of control names. Never read field contents,
 // document text or selected items for the connected assistant.
 static class ControlMap {
@@ -14,13 +21,24 @@ static class ControlMap {
         "title","subject","draft","notes","message","type a message","type a message here","search",
         "search or start new chat","find","filter","description","comment","query","text",
         "عنوان","العنوان","الموضوع","مسودة","ملاحظات","رسالة","اكتب رسالة","بحث","ابحث"};
-    internal static string[] Read(LocalTarget window){
+    internal static string[] Read(LocalTarget window)=>Scan(window).Select(x=>x.Label).ToArray();
+    internal static Observation Capture(LocalTarget window){
+        var found=Scan(window);
+        var ids=found.Select(x=>{
+            var id=x.Element.GetRuntimeId();
+            if(id==null||id.Length==0)throw new InvalidOperationException("Control identity unavailable. Nothing shared.");
+            return string.Join(".",id);
+        }).ToArray();
+        window.Check();
+        return new Observation(window,found.Select(x=>x.Label).ToArray(),ids);
+    }
+    static (string Label,AutomationElement Element)[] Scan(LocalTarget window){
         window.Check();
         var root=AutomationElement.FromHandle(window.Handle);
         var matches=root.FindAll(TreeScope.Descendants,new OrCondition(
             new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Edit),
             new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button)));
-        var result=new List<string>();
+        var result=new List<(string Label,AutomationElement Element)>();
         foreach(AutomationElement element in matches){
             var info=element.Current;
             if(info.IsPassword||info.IsOffscreen||!info.IsEnabled||info.ProcessId!=window.ProcessId)continue;
@@ -33,33 +51,46 @@ static class ControlMap {
                     Text:edit?"Sample":"",Control:label);
                 Safety.Warning(item,window.Caption,label,false);
             }catch(InvalidOperationException){continue;}
-            result.Add((edit?"Field · ":"Button · ")+label);
+            result.Add(((edit?"Field · ":"Button · ")+label,element));
         }
         window.Check();
-        return result.GroupBy(x=>x,StringComparer.OrdinalIgnoreCase).Where(g=>g.Count()==1)
-            .Select(g=>g.Key).OrderBy(x=>x,StringComparer.Ordinal).Take(12).ToArray();
+        return result.GroupBy(x=>x.Label,StringComparer.OrdinalIgnoreCase).Where(g=>g.Count()==1)
+            .Select(g=>g.First()).OrderBy(x=>x.Label,StringComparer.Ordinal).Take(12).ToArray();
     }
 }
 partial class Session {
+    public Observation? Observed {get;private set;}
     async Task<string> WatchControls(){
+        if(req.ShareWindow!=null)return await ShareRound(req.ShareWindow);
         var found=Find(req.App,req.Match);
         if(found.Count!=1)throw new Exception("Expected one visible matching window, found "+found.Count);
-        var window=LocalTarget.Read(found[0]);
+        return await ShareLabels(LocalTarget.Read(found[0]));
+    }
+    // The caller already holds the app lease and supplies the pinned window; never search again here.
+    public async Task<string> ShareRound(LocalTarget window)=>await ShareLabels(window);
+    async Task<string> ShareLabels(LocalTarget window){
+        Observed=null;
         var token=cancel.Token;
-        async Task<string[]> Read()=>await Task.Run(()=>ControlMap.Read(window),token)
+        async Task<Observation> Look()=>await Task.Run(()=>req.Continuation?ControlMap.Capture(window)
+            :new Observation(window,ControlMap.Read(window),Array.Empty<string>()),token)
             .WaitAsync(TimeSpan.FromSeconds(8),token);
         title=window.Caption;
-        var labels=await Read();
+        var before=await Look();
+        var labels=before.Labels;
         if(labels.Length==0)throw new Exception("No supported unique labels. No image shared.");
         status.Text=Prefs.T("Share control labels?","مشاركة أسماء العناصر؟");
         detail.Text=req.App+"  ·  "+Safety.Caption(title)+"\n"+string.Join("\n",labels);
         Assess(title,"");
-        panel.Show();panel.BindKeys();timer.Start();
+        if(req.ShareWindow!=null)
+            panel.Attach(()=>{window.Check();SetForegroundWindow(window.Handle);},()=>Cancel("Panel closed"));
+        else {panel.Show();panel.BindKeys();}
+        timer.Start();
         await Approval();Guard();
         panel.Running(false);panel.Advance(1);
-        var check=await Read();
+        var after=await Look();
         Guard();window.Check();
-        if(!labels.SequenceEqual(check))throw new Exception("Controls changed. Nothing shared.");
+        if(!before.Same(after))throw new Exception("Controls changed. Nothing shared.");
+        if(req.Continuation)Observed=after;
         return "Candidate labels only. No values or image. "+string.Join(" | ",labels);
     }
     async Task<string> OpenApp(){

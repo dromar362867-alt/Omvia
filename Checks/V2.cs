@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Diagnostics;
@@ -72,12 +73,24 @@ static class V2 {
                 Wait("Disconnect");
                 Assert(File.ReadAllText(codex).Contains("companion.py")&&!File.ReadAllText(codex).Contains("previous"));
                 Assert(File.ReadAllText(claude).Contains("omvia")&&File.ReadAllText(claude).Contains("fixture.exe"));
-                Assert(File.ReadAllText(profile).Contains("omvia")&&File.ReadAllText(profile).Contains("fixture"));
-                Assert(!Wait("Connect all").Current.IsEnabled);
-                Press("Disconnect");Wait("Connect");Press("Connect");
+                bool desktopOpen=Array.IndexOf(Environment.GetCommandLineArgs(),"--desktop-running")>=0;
+                if(desktopOpen){
+                    var root=AutomationElement.FromHandle(app.MainWindowHandle);
+                    Assert(root.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Text))
+                        .Cast<AutomationElement>().Any(e=>e.Current.Name.Contains("Quit Claude Desktop")));
+                    Assert(File.ReadAllText(profile)=="{\"preferences\":{\"theme\":\"fixture\"}}");
+                    Assert(Wait("Connect all").Current.IsEnabled);
+                    Console.WriteLine("Running Claude Desktop detected. Registration withheld and fixture profile unchanged.");
+                }else{
+                    Assert(File.ReadAllText(profile).Contains("omvia")&&File.ReadAllText(profile).Contains("fixture"));
+                    Assert(!Wait("Connect all").Current.IsEnabled);
+                }
+                Press("Disconnect");
+                Wait("Settings updated. Restart Codex to apply the change.");
+                Press("Connect");
                 Wait("Restart Codex.");
                 Assert(File.ReadAllText(codex).Contains("companion.py"));
-                Console.WriteLine("Connect all, migration, Claude Code, Claude Desktop, single reconnect and preservation passed.");
+                Console.WriteLine("Connection policy, migration, Claude Code, single reconnect and preservation passed.");
             }
             Press("Continue");Wait("Readiness");Press("Dashboard");
             Press("Settings");Wait("Save settings");Press("Activity");Wait("Clear history");

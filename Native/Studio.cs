@@ -223,6 +223,9 @@ sealed partial class SetupWindow {
                 status.Text=T("Review each request on the Omvia panel.","راجع كل طلب في لوحة أومفيا.");
                 var response=await LocalAgent.Run(action,token);
                 status.Text=response.GetProperty("message").GetString();
+                if(verb=="plan"&&response.GetProperty("ok").GetBoolean())
+                    status.Text+=T(" Check the result. Choose Watch for a fresh card before continuing.",
+                        " تحقق من النتيجة واختر راقب للحصول على بطاقة جديدة قبل المتابعة.");
                 if(response.TryGetProperty("guidance",out var revised)&&revised.GetString() is string text)prompt.Text=text;
                 if(!response.GetProperty("ok").GetBoolean())Reset();
             }catch(OperationCanceledException){status.Text=T("Stopped. Check for partial changes.","تم الإيقاف. تحقق من أي تغييرات.");}

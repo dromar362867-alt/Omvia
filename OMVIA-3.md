@@ -25,6 +25,16 @@ Choose **Connect** beside Claude Desktop or Codex and restart that client. If us
 
 [Codex with ChatGPT](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) supports ChatGPT Free subject to plan limits. [Claude Desktop extensions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop) depend on client and account availability. The ordinary chat workflow above works by copying and pasting. Omvia cannot make provider usage unlimited or guarantee that every reply will use valid JSON.
 
+## Continue across pages (Milestone 1 development build)
+
+For connected Claude Desktop or Codex, open the packaged practice window with `OmviaPractice.exe --rounds`. Use a single goal such as
+
+> Use Omvia in OmviaPractice, window Omvia Practice. Watch once with continuation enabled. Fill Notes with Friday, choose Next, then fill Notes with Monday and choose Preview. Use the newest snapshot each time. Stop on uncertainty. No retries or images.
+
+Review the labels before sharing, approve each action and review the exact labels after each round. Confirm the preview yourself. A verified fill checks the field value. An observed transition means the supported controls changed. Neither proves that the whole task succeeded. Reset recreates a disposable page for testing.
+
+The connected worker accepts at most three plans of up to four actions, with one final permitted button per plan. The latest reference expires after two minutes and works only in the same worker and unchanged window. A denial can leave earlier edits in place. If sharing is declined, the receipt withholds labels and ends continuation. A new task requires a fresh approved Watch. Ordinary free chat needs a fresh Watch and card for each round. There is no automatic conversation transfer.
+
 ## Keep usage low
 
 - Choose **Settings → Block image requests from connected assistants** to prevent assistant-requested screenshots. Watch returns at most twelve approved generic labels. It excludes field contents, screenshots and document text. The window title stays out of the workspace prompt. Your own task text may still contain private information.
