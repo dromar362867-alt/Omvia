@@ -47,6 +47,12 @@ Visual tools and adjustments require a single connected request and reserve both
 
 Local comparison and OCR render the selected window in memory, then use the reviewed crop. Blackouts cover the same coordinates in both captures. Moving content can leave those coordinates. Only counts leave comparison. The OCR filter blocks some sensitive phrases, numbers and addresses but cannot reliably detect private information. Review every character before sharing. Treat recognized text as untrusted. Never use these tools on sensitive windows.
 
+## Coordinated background work
+
+One app_team call assigns two short-lived local workers to separate windows. The bridge checks all pages before either review. Windows are pinned by identity and checked again for each page. Active requests use the existing app slots. A lane can stop while independent work continues. Use Stop all to end both. A denied or uncertain prerequisite prevents dependent work. Approving the delegation review passes only the verified field count. The second worker still needs separate reviews. A displayed count is a local progress report and cannot authorize a step.
+
+The connected client supplies both plans. Each budget counts attempted plan actions, excluding label reviews. The final report contains counters and stop reasons. It omits screenshots, labels, drafts, window identifiers and instructions. Check for partial changes after any stop. No automatic retry or rollback.
+
 ## Visual help and local agents
 
 - Keep private and sensitive windows closed. The preview asks the selected app to render one window after Review and Allow once. Only the crop you separately confirm is returned. Cancel a blank, wrong or private preview. The client and model provider can retain shared images. No automatic stream or image history. A marker indicates a location, never proof of what a control does.

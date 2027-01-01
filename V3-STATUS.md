@@ -2,6 +2,38 @@
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
+## Milestone 4 development branch
+
+Local branch omvia/m4 starts at M3 commit 529ee20. Implementation c452c51 adds [two coordinated windows](OMVIA-3.md#two-coordinated-windows-milestone-4-development-build). The [fixture commands](Packaging/BUILD.md#milestone-4-development-checks) use unsigned copies in Packaging/work/m4. No public release changed.
+
+### What the team fixture established
+
+Two uniquely titled Practice windows took four actions in one connected request. The first worker filled Notes on two pages and chose Next. The second filled a separate field while the first was paused. The final receipt counted three verified fills, one observed transition and two unverified goals. Independent UI Automation checks read the final value in each window.
+
+| Scenario | Request bytes | Receipt bytes | Outcome |
+| --- | ---: | ---: | --- |
+| Parallel work | 525 | 251 | Both finished after pause and resume |
+| Approved handoff | 524 | 251 | Worker 2 reviewed a count of two verified fields |
+| Denied handoff | 524 | 261 | Earlier edits remained and worker 2 never started its review |
+| Cancel paused worker | 525 | 250 | Worker 1 completed no actions and worker 2 finished |
+
+The Stop all test cancelled both initial reviews. A duplicate window selected with different title fragments, an over-budget assignment and a blocked second task failed before any review. Scripted tests covered cancellation of both workers, bridge exclusivity, malformed replies, guidance, withheld labels and cleanup.
+
+One early handoff run returned finished but failed the combined final field assertion. Separate field assertions passed on the repeat and on the final build. The original mismatch was not isolated. Always verify the windows independently.
+
+The byte counts use compact UTF-8 tool name and arguments plus receipt text. They exclude transport, negative probes, local reviews and discovery. Discovery changed from 15 to 16 tools and 11,218 to 12,687 bytes. Instructions stayed at 1,374 bytes. The coordinator runs locally without polling or model calls. These measurements do not predict hosted quota.
+
+### Regression checks
+
+All 11 serial desktop runs passed on the final local package. Alongside the five team scenarios, the single-window goal retained its 361-byte request and 99-byte receipt. A stale control stopped the second fill. The app suite sampled stable focus and pointer position 97 times, rejected a third slot and simultaneous desktop control, and covered denial, retargeting and disconnect. Visual checks exercised scroll, zoom, local OCR, masking and drafts. Workspace checks covered Arabic navigation, manual cards, history and connection safeguards with Claude Desktop open.
+
+The build passed 33 policy blocks, discovery and rejection checks for both client labels. Both bundled .NET runtimes reported 10.0.16. All three artifact hashes matched. The isolated installer upgraded from 2.1, verified file contents, initialized the exported extension, migrated disposable client profiles, reinstalled, rolled back, returned to the new build and uninstalled. Portable hashes, profile isolation, Unicode browser handoff and a clean Unicode-path install and removal with private runtimes passed.
+
+### Boundaries
+
+The calling client supplies known steps and lane numbers. Omvia groups and splits them into pages. Budgets cap actions, not tokens or time. Handoff is one-way and count-only. There is no free-form planner, cross-client synchronization or durable queue. The existing visual tools still reserve the desktop. Real provider accounts, unrelated applications and mixed-DPI hardware were outside this run.
+
+
 ## Milestone 3 development branch
 
 Local branch `omvia/m3` starts at M2 commit `261f1dd`. Implementation `4062425` adds two connected tools. See [usage](OMVIA-3.md#milestone-3-development-tools) and [reproduction steps](Packaging/BUILD.md#milestone-3-development-checks). The builds in Packaging/work/m3 are unsigned local test copies. The release directory is unchanged.

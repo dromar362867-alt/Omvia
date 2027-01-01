@@ -10,6 +10,10 @@ For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.1-x64.exe**. The
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
+## Milestone 4 development workflow
+
+One connected client can use [app_team](OMVIA-3.md#two-coordinated-windows-milestone-4-development-build) for two known, uniquely titled visible windows. The client holds one call open while two temporary workers use the shared app panel. Give each a step limit. Stop or pause the numbered row you intend. Closing the panel stops both. Only an explicitly approved dependency shares a count with the second worker. This workflow needs no screenshots or polling. Use the existing single-window tools for one task.
+
 ## Milestone 3 development workflow
 
 See [local comparison, OCR, navigation and zoom](OMVIA-3.md#milestone-3-development-tools). For Arabic guidance, اختر منطقة صغيرة، واسحب فوق البيانات الخاصة لتغطيتها، ثم راجع النص قبل مشاركته. ألغِ الطلب عند الشك.

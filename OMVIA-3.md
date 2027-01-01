@@ -49,6 +49,30 @@ Review the labels before sharing, approve each action and review the exact label
 
 The connected worker accepts at most three plans of up to four actions, with one final permitted button per plan. The latest reference expires after two minutes and works only in the same worker and unchanged window. A denial can leave earlier edits in place. If sharing is declined, the receipt withholds labels and ends continuation. A new task requires a fresh approved Watch. Ordinary free chat needs a fresh Watch and card for each round. There is no automatic conversation transfer.
 
+## Two coordinated windows (Milestone 4 development build)
+
+Use **app_team** when one connected assistant knows the exact controls in two different visible windows. Ask it to set an action limit per window. Two ordinary Practice windows have the same title. Use the [packaged fixture](Packaging/BUILD.md#milestone-4-development-checks) to try this with unique titles.
+
+The assistant supplies two targets and a flat list of steps. Omvia groups steps by target, keeps their order and starts a new page after each button. Each target gets one to three pages of up to four actions each. Every fill or button costs one action. Local reviews cost no actions. Limits do not predict provider quota.
+
+~~~json
+{
+  "targets": [
+    {"app":"OmviaPractice","title_contains":"Fixture-A","budget":1},
+    {"app":"OmviaPractice","title_contains":"Fixture-B","budget":1}
+  ],
+  "steps": [
+    {"lane":1,"action":"fill","control":"Notes","text":"Friday"},
+    {"lane":2,"action":"fill","control":"Notes","text":"Monday"}
+  ],
+  "handoff":false
+}
+~~~
+
+The numbered glass rows show separate counts and controls. Review each map and action. Pause and resume before dispatch, deny a pending request or stop one row. The other independent task can continue. Use × or Esc during an active review to stop both. A pause can outlast the permission or snapshot. A stop cannot undo input.
+
+For a dependency, set **handoff** to true. Worker 1 must end with a verified fill. Its last label review also asks to delegate. Approval lets worker 2 see the number of verified fields and begin its own review. Denial leaves worker 2 unstarted. No values, images or labels pass between workers. Verify both windows yourself even if both rows report finished. Stop on uncertainty and inspect partial changes.
+
 ## Milestone 3 development tools
 
 Start with accessible labels and named actions. Use **window_adjust** for one page up or down in a named native list or pane. For a controlled drag, give the exact slider name (Zoom, Magnification or تكبير) and its destination value from 0 to 100 within the actual range. Omvia moves the thumb through Windows accessibility and checks the result. For Next, Previous or Back, keep using a named button. Never guess a control or repeat a failed action.

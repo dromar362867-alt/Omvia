@@ -37,6 +37,29 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
 
+## Milestone 4 development checks
+
+Use the isolated M2 build layout below. Run these from that copy after staging. The fixture checks process paths and randomized titles, then uses UI Automation on two disposable Practice windows. Keep the desktop idle and run the installer smoke suite separately.
+
+~~~powershell
+.venv/Scripts/python.exe check_mcp.py --offline
+.venv/Scripts/python.exe Packaging/test_v3_bridge.py
+$check = "Checks/bin/Release/net10.0-windows/Checks.exe"
+foreach ($mode in @("parallel","cancel","stop-team","handoff","deny")) {
+    Start-Sleep -Seconds 9
+    $flags = @(switch ($mode) {
+        "cancel" { "--cancel" }
+        "stop-team" { "--stop-team" }
+        "handoff" { "--handoff"; "--codex" }
+        "deny" { "--handoff"; "--deny" }
+    })
+    & $check --practice-client --rounds --team --packaged @flags
+    if ($LASTEXITCODE) { throw $mode }
+}
+~~~
+
+All team runs first reject an insufficient action budget, two different title fragments for one window and a blocked second assignment. The parallel case pauses the first worker until the second finishes. The handoff case requires a visible authorization prompt and count. The denial case verifies the dependent field stays empty. The stop case cancels both initial reviews. Byte totals exclude rejection probes and MCP framing.
+
 ## Milestone 3 development checks
 
 Use the same disposable package layout as M2. The native project targets Windows SDK 10.0.19041 for local OCR. Build with the pinned .NET and Windows Desktop runtime versions from build.ps1. Verify both entries in Packaging/work/native/Omvia.runtimeconfig.json. The Windows SDK reference pack has its own version. The visual fixture needs an installed Windows OCR language able to read the English word Fixture.
