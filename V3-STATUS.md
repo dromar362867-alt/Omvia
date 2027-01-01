@@ -2,6 +2,43 @@
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
+## Milestone 11 · Native interface redesign
+
+Branch `omvia/m11`, uncommitted. Interface only. Safety rules, planning, consent and worker logic are unchanged. M10 packages do not contain this work.
+
+### M11 verification
+
+The island pass rebuilt Native, Checks, Practice and the Debug fixture with warnings treated as errors. The assistant and correction runs passed including the Practice island case. The new case checks initial positioning, magnetic center, no Watch on selection alone, session opt-in, click-through edge windows, collapse and resume, Stop revocation and target loss. The fixture uses the logo button to reveal controls in English and Arabic. The host had Windows animations off. A separate preview fixture enabled motion locally for recording against a synthetic background. Physical microphone response, mixed-DPI dragging and live accessibility tools remain unverified.
+
+After the neutral glass pass, Release builds, the Debug fixture, --assistant and --correction --render passed again. On Windows 11 build 26200, an isolated synthetic stage behind the active workspace and Quick Mode showed different colors over blue, orange, white and black, and unchanged sample colors with glass off. The Arabic session switched both open windows from acrylic to solid and back. The test used a temporary harness and captured only its own stage. Ordinary WPF RenderTargetBitmap previews omit the Windows backdrop. Inactive windows may lose translucency.
+
+Native, Checks and Practice Release builds and the Debug fixture passed with warnings treated as errors. Checks --assistant and the isolated --correction --render run passed. Both languages covered direct Quick task launch, draft handoff, navigation, Stop and teaching. Practice covered local proposals, corrections, stale approvals, budget invalidation and a newly approved replacement. Separate synthetic renders covered 520-pixel layouts and the active dashboard. No personal profiles or live audio were needed.
+
+The multi-size ICO and extension PNGs use the same idle artwork as the tray. Package staging references the new assets. Installer, portable, extension integration, live High Contrast and screen reader checks remain unverified for M11.
+
+### What changed
+
+- **Opening and dashboard.** A three-step welcome, then a dashboard led by Quick task and Open workspace. One side navigation, with Pause all and Stop all fixed at the bottom of every page.
+- **Quick task.** The Dynamic Island replaces the compact panel. The loop opens controls for target selection, local proposal and review. The island shares one session with the workspace. A session-only opt-in can resume local label observation for one revalidated target. Minimize pauses observation. Stop revokes permission. The microphone stays manual.
+- **Motion.** The island uses a rotating ribbon and an independently animated ivory core. The observation aurora travels along four non-activating, click-through monitor edges. Reduced motion keeps static indicators. The native window region narrows to the idle circle so its sides do not take input.
+- **Workspace.** Task and proposed steps come first. Assistant, app search, budgets and saved steps follow, reached from the side navigation. Status and Stop all stay visible while scrolling.
+- **Secondary surfaces.** Settings, activity, local agents, teaching, previews, confirmations, approval panels, the agent dock and Practice share one palette. Confirmations use an Omvia window where No is the default for Enter, Esc and closing.
+- **Brand.** The approved sheets in `Brand-M11` are embedded unmodified, then cropped and lifted off their black background at runtime. The pearl is lit only while something is active. Motion follows Reduce motion and the Windows animation setting.
+- **Glass.** Windows and the compact view use the Windows 11 Desktop Acrylic backdrop under thin neutral tints. Windows draws the blur. Omvia reads no pixels. Approval panels, the agent dock and the drawing toolbar are layered windows, so they use nearly opaque charcoal without blur. Everything is solid when glass or Windows transparency is off, in High Contrast, or before Windows 11 22H2.
+
+### Interface dependencies
+
+The M10 table still applies, with these additions.
+
+| File in Native | Role and what to keep |
+| --- | --- |
+| Theme.xaml | Control templates. Colors are dynamic resources, so a new surface must call `Brand.Dress` or `Brand.Paint` first. |
+| Brand.cs | Palette, acrylic backdrop, High Contrast mapping, motion, loop and lockup. Ink surfaces keep their own palette in the light theme. Layered windows must use `Float`, because `Scene` and `Pane` are only readable over acrylic. |
+| Art.cs | Crop coordinates for the approved sheets. Recheck them if an image is replaced. Also linked into Practice. |
+| Studio.cs, Floating.cs | The compact view binds to the workspace draft, window list, status and proposal. It holds no state of its own. `MicState` and `Core` are looked up by name. |
+
+Checks links Art.cs, Brand.cs, Theme.xaml and three images. Keep the links in step with Companion.csproj. An open workspace keeps its language and theme until it is reopened.
+
 ## Milestone 10 · Everyday tasks and release readiness
 
 Local branch `omvia/m10` began at clean M9 `93b1e2f`. The first implementation `091e85e` was superseded after reviewing the bilingual renders. The verified build uses `9d1e8ca`. Use only **Packaging/work/m10/verified/release** for this milestone. The top-level release folder is unchanged. Older entries below describe their own builds.

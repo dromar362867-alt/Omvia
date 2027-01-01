@@ -30,7 +30,7 @@ def tree(source,target,*skip):
     shutil.copytree(source,target,ignore=shutil.ignore_patterns("__pycache__","*.pyc","*.pdb",*skip))
 
 tree(BUILD/"native",STAGE/"engine","dock-position.txt")
-copy(ROOT/"Brand-V3/Omvia-symbol.png", STAGE)
+copy(ROOT/"Brand-M11/Omvia-symbol.png", STAGE)
 copy(ROOT/"SECURITY.md", STAGE/"Security.txt")
 copy(ROOT/"companion.py", STAGE)
 copy(ROOT/"crashlog.py", STAGE)
@@ -40,7 +40,7 @@ copy(ROOT/"Packaging/desktop_client.py",STAGE)
 (STAGE/"Browser").mkdir()
 for file in ("manifest.json","handoff.js"):
     copy(ROOT/"Browser"/file,STAGE/"Browser")
-copy(ROOT/"Brand-V3/Omvia-icon.png",STAGE/"Browser/icon.png")
+copy(ROOT/"Brand-M11/Omvia-icon.png",STAGE/"Browser/icon.png")
 (STAGE/"browser-host.json").write_text(json.dumps({
     "name":"app.omvia.review","description":"Omvia action review","type":"stdio",
     "path":r"engine\Omvia.exe","allowed_origins":["chrome-extension://acamccnkoffkfenncmbcndlebhcbpgbo/"]

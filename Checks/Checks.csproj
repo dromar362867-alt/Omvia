@@ -7,11 +7,16 @@
     <ApplicationManifest>../Native/app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Native/Conversation.cs;../Native/Dialogue.cs;../Native/FrameReview.cs;../Native/RegionAnalysis.cs;../Native/Safety.cs;../Native/LocalAgent.cs;../Native/TaskCard.cs;../Native/Planning.cs;../Native/IntentPlanner.cs;../Native/Grant.cs;../Native/Activity.cs;../Native/Preferences.cs;../Native/CrashLog.cs;../Native/Win.cs;../Native/Targets.cs;../Native/Halo.cs;../Native/GlassPanel.cs;../Native/AgentDock.cs;../Native/TaskPanel.cs;../Native/Motion.cs" />
+    <Compile Include="../Native/Conversation.cs;../Native/Dialogue.cs;../Native/FrameReview.cs;../Native/RegionAnalysis.cs;../Native/Safety.cs;../Native/LocalAgent.cs;../Native/TaskCard.cs;../Native/Planning.cs;../Native/IntentPlanner.cs;../Native/Grant.cs;../Native/Activity.cs;../Native/Preferences.cs;../Native/CrashLog.cs;../Native/Win.cs;../Native/Targets.cs;../Native/Halo.cs;../Native/GlassPanel.cs;../Native/AgentDock.cs;../Native/TaskPanel.cs;../Native/Motion.cs;../Native/Art.cs;../Native/Brand.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Speech" Version="10.0.0" />
     <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
   </ItemGroup>
-  <ItemGroup><Resource Include="../Brand-V3/Omvia-symbol.png" Link="Omvia-symbol.png" /></ItemGroup>
+  <ItemGroup>
+    <Page Include="../Native/Theme.xaml" Link="Theme.xaml" />
+    <Resource Include="../Brand-M11/idle.png" Link="idle.png" />
+    <Resource Include="../Brand-M11/active.png" Link="active.png" />
+    <Resource Include="../Brand-M11/wordmark-middle-B.png" Link="wordmark-middle-B.png" />
+  </ItemGroup>
 </Project>

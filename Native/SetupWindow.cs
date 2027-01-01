@@ -4,18 +4,16 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Media;
 
 sealed partial class SetupWindow : Window {
     static readonly string root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,".."));
-    static Brush ink=new SolidColorBrush(Color.FromRgb(26,34,52));
-    static Brush slate=new SolidColorBrush(Color.FromRgb(79,91,114));
     readonly string[] clients={"Codex","Claude","Desktop"};
     readonly TextBlock[] captions=new TextBlock[3];
     readonly Button[] actions=new Button[3];
-    readonly TextBlock feedback=Label("Checking local connections…",13);
-    readonly StackPanel body=new(){Margin=new Thickness(26,20,26,22)};
+    readonly TextBlock feedback=Live("Checking local connections…",13);
+    readonly StackPanel body=new(){Margin=new Thickness(36,10,36,36),MaxWidth=760};
     bool busy;
     Button connectAll=null!;
     static readonly string[] displayNames={"Codex","Claude Code","Claude Desktop"};
@@ -58,79 +56,116 @@ sealed partial class SetupWindow : Window {
         }
         return string.Join("  ",results);
     }
-    static TextBlock Label(string text,double size,bool strong=false){
-        return new TextBlock{Text=Translate(text),Foreground=strong?ink:slate,FontSize=size,
-            FontWeight=strong?FontWeights.SemiBold:FontWeights.Normal,TextWrapping=TextWrapping.Wrap,
-            VerticalAlignment=VerticalAlignment.Center};
+    static TextBlock Label(string text,double size,bool strong=false)=>Word(new TextBlock(),text,size,strong);
+    // Changes are announced to screen readers.
+    static TextBlock Live(string text,double size,bool strong=false){
+        var line=Word(new LiveText(),text,size,strong);
+        AutomationProperties.SetLiveSetting(line,AutomationLiveSetting.Polite);return line;
     }
-    static Button ActionButton(string text,Action click,bool primary=false){
-        var b=new Button{Content=Translate(text),Cursor=System.Windows.Input.Cursors.Hand,Padding=new Thickness(12,7,12,7),
-            FontSize=13,FontWeight=FontWeights.SemiBold,BorderThickness=new Thickness(0),
-            Foreground=primary?paper:ink,Background=primary?ink:chip,
-            Margin=new Thickness(0,2,7,3),VerticalAlignment=VerticalAlignment.Center};
-        var border=new FrameworkElementFactory(typeof(Border));
-        border.SetValue(Border.CornerRadiusProperty,new CornerRadius(15));
-        border.SetValue(Border.BackgroundProperty,new TemplateBindingExtension(Button.BackgroundProperty));
-        border.SetValue(Border.PaddingProperty,new TemplateBindingExtension(Button.PaddingProperty));
-        var content=new FrameworkElementFactory(typeof(ContentPresenter));
-        content.SetValue(FrameworkElement.HorizontalAlignmentProperty,HorizontalAlignment.Center);
-        border.AppendChild(content);b.Template=new ControlTemplate(typeof(Button)){VisualTree=border};
-        b.MouseEnter+=(_,_)=>b.Opacity=.8;b.MouseLeave+=(_,_)=>b.Opacity=1;
+    static TextBlock Word(TextBlock line,string text,double size,bool strong){
+        line.Text=Translate(text);line.FontSize=size;line.TextWrapping=TextWrapping.Wrap;
+        line.VerticalAlignment=VerticalAlignment.Center;
+        line.SetResourceReference(TextBlock.ForegroundProperty,strong?"Ink":"Slate");
+        if(size>=24)line.FontFamily=Brand.Display;
+        else if(strong)line.FontWeight=FontWeights.SemiBold;
+        else line.LineHeight=Math.Round(size*1.5);
+        if(strong&&size>=17)AutomationProperties.SetHeadingLevel(line,size>=24?AutomationHeadingLevel.Level1:AutomationHeadingLevel.Level2);
+        return line;
+    }
+    static Button ActionButton(string text,Action click,bool primary=false)=>Make(text,click,primary?"Primary":"Quiet");
+    static Button Make(string text,Action click,string style){
+        var b=new Button{Content=Translate(text),Margin=new Thickness(0,4,8,4)};
+        b.SetResourceReference(StyleProperty,style);
         b.Click+=(_,_)=>click();return b;
     }
+    static Border Surface(UIElement content)=>new Pane{Padding=new Thickness(20),Margin=new Thickness(0,16,0,0),Child=content};
+    // The strip under every page that keeps Stop in view.
+    static Border Foot(UIElement content){
+        var strip=new Border{BorderThickness=new Thickness(0,1,0,0),Child=content};
+        strip.SetResourceReference(Border.BackgroundProperty,"Pane");
+        strip.SetResourceReference(Border.BorderBrushProperty,"Rim");
+        return strip;
+    }
+    static Border Rule(){
+        var line=new Border{Height=1,Margin=new Thickness(0,14,0,14)};
+        line.SetResourceReference(Border.BackgroundProperty,"Line");return line;
+    }
+    // Refusal is the default answer. Enter, Esc and closing the window all mean no.
+    static bool Confirm(Window owner,string title,string text,string yes){
+        var ask=new Window{Title=title,Width=Math.Min(560,SystemParameters.WorkArea.Width),MaxHeight=SystemParameters.WorkArea.Height*.85,
+            SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,FlowDirection=owner.FlowDirection,
+            WindowStartupLocation=owner.IsVisible?WindowStartupLocation.CenterOwner:WindowStartupLocation.CenterScreen};
+        if(owner.IsVisible)ask.Owner=owner;
+        Brand.Dress(ask,Dark);
+        var layout=new DockPanel{Margin=new Thickness(26,20,26,18)};
+        var heading=Label(title,18,true);DockPanel.SetDock(heading,Dock.Top);layout.Children.Add(heading);
+        var row=new WrapPanel{Margin=new Thickness(0,16,0,0)};DockPanel.SetDock(row,Dock.Bottom);layout.Children.Add(row);
+        var refuse=Make(T("No, go back","لا، رجوع"),()=>{},"Primary");
+        refuse.IsCancel=refuse.IsDefault=true;
+        row.Children.Add(refuse);
+        row.Children.Add(Make(yes,()=>ask.DialogResult=true,"Quiet"));
+        // Assigned directly: what is approved must never pass through the phrase table.
+        var exact=Label("",14);exact.Text=text;exact.SetResourceReference(TextBlock.ForegroundProperty,"Ink");
+        var sheet=new Pane{Padding=new Thickness(16,12,12,12),Margin=new Thickness(0,12,0,0),
+            Child=new ScrollViewer{Content=exact,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}};
+        // Opaque, so nothing behind the window can affect what is being approved.
+        sheet.SetResourceReference(Border.BackgroundProperty,"Card");layout.Children.Add(sheet);
+        ask.Content=layout;
+        ask.Loaded+=(_,_)=>refuse.Focus();
+        return ask.ShowDialog()==true;
+    }
     void Connections(StackPanel dest){
-        var intro=Label("Connect your assistants",17,true);
-        var heading=new DockPanel{Margin=new Thickness(0,14,0,5)};
+        var intro=Label("Connect your assistants",19,true);
+        var heading=new DockPanel{Margin=new Thickness(0,30,0,4)};
         connectAll=ActionButton(T("Connect all","ربط الكل"),()=>_=Run("auto"),true);
-        connectAll.IsEnabled=false;
+        connectAll.IsEnabled=false;connectAll.Margin=new Thickness(12,0,0,0);
         DockPanel.SetDock(connectAll,Dock.Right);heading.Children.Add(connectAll);
         heading.Children.Add(intro);dest.Children.Add(heading);
         dest.Children.Add(Label(T("Connect one assistant or all ready assistants. Each connection still requires your approval for actions. Skip Claude Desktop if you use the separate Omvia extension.","اربط مساعدًا أو كل المساعدين الجاهزين. تبقى موافقتك مطلوبة للإجراءات. تخطّ Claude Desktop إذا كنت تستخدم إضافة Omvia المستقلة."),14));
+        var list=new StackPanel();dest.Children.Add(Surface(list));
         for(int i=0;i<clients.Length;i++){
             int index=i;
+            if(i>0)list.Children.Add(Rule());
             var row=new DockPanel();
-            var mark=DropMark.Create(clients[i],30);
-            mark.Margin=new Thickness(0,0,14,0);row.Children.Add(mark);
-            var guide=ActionButton("Guide",()=>Open("Guide.html"));
+            var mark=Brand.Agent(clients[i],28);
+            mark.Margin=new Thickness(0,0,16,0);row.Children.Add(mark);
+            var guide=Make("Guide",()=>Open("Guide.html"),"Ghost");
+            guide.Margin=new Thickness(4,0,0,0);
             DockPanel.SetDock(guide,Dock.Right);row.Children.Add(guide);
             var action=actions[i]=ActionButton("Checking",()=>{
                 var verb=actions[index].Tag as string;
                 if(verb is "connect" or "switch")_=Run("auto",clients[index]);
                 else if(verb=="disconnect")_=Run("disconnect",clients[index]);
                 else _=Run("status");
-            },true);
-            action.MinWidth=98;action.IsEnabled=false;
+            });
+            action.MinWidth=104;action.IsEnabled=false;action.Margin=new Thickness(12,0,0,0);
             DockPanel.SetDock(action,Dock.Right);row.Children.Add(action);
             var labels=new StackPanel();
-            labels.Children.Add(Label(i==0?T("Codex · Use your ChatGPT account","Codex · استخدم حساب ChatGPT"):i==1?"Claude Code":"Claude Desktop",16,true));
+            labels.Children.Add(Label(i==0?T("Codex · Use your ChatGPT account","Codex · استخدم حساب ChatGPT"):i==1?"Claude Code":"Claude Desktop",15,true));
             captions[i]=Label("Checking…",13);labels.Children.Add(captions[i]);row.Children.Add(labels);
-            dest.Children.Add(new Border{CornerRadius=new CornerRadius(14),Background=card,
-                Margin=new Thickness(0,11,0,0),Padding=new Thickness(17,13,7,13),Child=row});
+            list.Children.Add(row);
         }
-        feedback.Margin=new Thickness(2,9,2,0);
-        dest.Children.Add(feedback);
-        var options=new WrapPanel{Margin=new Thickness(0,14,0,6)};
-        options.Children.Add(ActionButton("Chrome / Edge folder",()=>Open("Browser")));
-        options.Children.Add(ActionButton("Export Claude extension",()=>_=Run("extension")));
-        var input=new TextBox{MaxLength=4096,MinHeight=54,MaxHeight=105,AcceptsReturn=true,
-            TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Padding=new Thickness(7)};
+        var input=new TextBox{MaxLength=4096,MinHeight=64,MaxHeight=130,AcceptsReturn=true,Margin=new Thickness(0,10,0,0),
+            TextWrapping=TextWrapping.Wrap,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        AutomationProperties.SetName(input,T("JSON reply from your chat","رد JSON من المحادثة"));
         var manual=new StackPanel();
         manual.Children.Add(Label("Save the prompt in your chat instructions. With the browser extension, select the JSON reply and right-click → Review in Omvia. Or paste it here. Check the target before approving. Never paste secrets.",13));
         manual.Children.Add(input);
-        var buttons=new WrapPanel{Margin=new Thickness(0,6,0,4)};
+        var buttons=new WrapPanel{Margin=new Thickness(0,8,0,0)};
         buttons.Children.Add(ActionButton("Copy prompt",()=>{
             try{
                 Clipboard.SetText("""Return one Omvia JSON object without markdown. Example {"app":"chrome","title_contains":"Research notes","steps":[{"action":"fill","control":"Draft","text":"Example"},{"action":"invoke","control":"Preview"}]}. Use a process name without .exe and unique title fragment. Up to 4 distinct controls in one window. Only fill known empty fields (120 characters each). Optional final low-risk button only. No sending, credentials, approvals, destructive or sensitive actions. Ask about missing details. My task is """);
                 feedback.Text=T("Prompt copied. Add your task in the chat.","تم النسخ. أضف مهمتك في المحادثة.");
-            }catch(Exception){feedback.Text="Clipboard busy. Try again.";}
+            }catch(Exception){feedback.Text=T("Clipboard busy. Try again.","الحافظة مشغولة. حاول مجددًا.");}
         }));
         buttons.Children.Add(ActionButton("Review action",()=>_=Run("paste",input.Text),true));
         manual.Children.Add(buttons);
-        dest.Children.Add(options);
-        dest.Children.Add(new Expander{Header=T("Free chat  ·  Copy prompt or paste a plan","محادثة مجانية · انسخ التعليمات أو الصق خطة"),Content=manual,FontSize=14,Foreground=ink});
-        var tools=new WrapPanel{Margin=new Thickness(0,18,0,0)};
-        tools.Children.Add(ActionButton(T("Repair","إصلاح"),()=>Render(7)));
+        dest.Children.Add(new Expander{Header=T("Free chat  ·  Copy prompt or paste a plan","محادثة مجانية · انسخ التعليمات أو الصق خطة"),Content=manual,Margin=new Thickness(0,16,0,0)});
+        var tools=new WrapPanel();
         tools.Children.Add(ActionButton("Check installation",()=>_=Run("check")));
+        tools.Children.Add(ActionButton(T("Repair","إصلاح"),()=>Render(7)));
+        tools.Children.Add(ActionButton("Chrome / Edge folder",()=>Open("Browser")));
+        tools.Children.Add(ActionButton("Export Claude extension",()=>_=Run("extension")));
         tools.Children.Add(ActionButton("Try demo",()=>Open("engine/Omvia.exe")));
         tools.Children.Add(ActionButton("Safety rules",()=>Open("Security.txt")));
         tools.Children.Add(ActionButton("Guide",()=>Open("Guide.html")));
@@ -139,9 +174,9 @@ sealed partial class SetupWindow : Window {
             try{
                 Directory.CreateDirectory(CrashLog.Folder);
                 Process.Start(new ProcessStartInfo(CrashLog.Folder){UseShellExecute=true});
-            }catch(Exception){feedback.Text="Could not open the diagnostics folder.";}
+            }catch(Exception){feedback.Text=T("Could not open the diagnostics folder.","تعذر فتح مجلد التشخيص.");}
         }));
-        dest.Children.Add(tools);
+        dest.Children.Add(new Expander{Header=T("Setup, guides and diagnostics","الإعداد والأدلة والتشخيص"),Content=tools});
     }
     void Open(string relative){
         try{
@@ -149,7 +184,7 @@ sealed partial class SetupWindow : Window {
             var start=new ProcessStartInfo(path){UseShellExecute=true,WorkingDirectory=root};
             if(relative.EndsWith(".exe"))start.ArgumentList.Add("--demo");
             Process.Start(start);
-        }catch(Exception){feedback.Text="Could not open this item. Run setup again to repair the installation.";}
+        }catch(Exception){feedback.Text=T("Could not open this item. Run setup again to repair the installation.","تعذر فتح هذا العنصر. أعد تشغيل المثبّت لإصلاح التثبيت.");}
     }
     internal static async Task<string> Helper(string command,string name=""){
         var info=new ProcessStartInfo(Path.Combine(root,"runtime/python.exe")){
@@ -168,7 +203,7 @@ sealed partial class SetupWindow : Window {
         if(p.ExitCode!=0)throw new IOException();
         return (await output).Trim();
     }
-    async Task Run(string operation,string name=""){
+    async Task Run(string operation,string name="",string? note=null){
         if(busy)return;
         if(operation=="disconnect"&&name=="Desktop"&&DesktopRunning()){
             feedback.Text=T("Quit Claude Desktop before disconnecting.","أغلق Claude Desktop قبل قطع الاتصال.");return;
@@ -181,11 +216,12 @@ sealed partial class SetupWindow : Window {
                 return;
             }
             if(operation=="extension"){
-                feedback.Text="Preparing the local Claude Desktop extension…";
+                feedback.Text=T("Preparing the local Claude Desktop extension…","جارٍ تجهيز إضافة Claude Desktop المحلية…");
                 await Helper(operation);
                 var folder=Path.GetFullPath(Path.Combine(CrashLog.Folder,"..","Extensions"));
                 Process.Start(new ProcessStartInfo(folder){UseShellExecute=true});
-                feedback.Text="Open Omvia.mcpb in Claude Desktop using Settings → Extensions → Install Extension. Update or remove it separately.";
+                feedback.Text=T("Open Omvia.mcpb in Claude Desktop using Settings → Extensions → Install Extension. Update or remove it separately.",
+                    "افتح Omvia.mcpb في Claude Desktop من Settings ثم Extensions ثم Install Extension. حدّثها أو أزلها بشكل منفصل.");
                 return;
             }
             string summary="";
@@ -206,7 +242,7 @@ sealed partial class SetupWindow : Window {
             connectAll.IsEnabled=Array.Exists(actions,a=>a.Tag is "connect" or "switch");
             RefreshTray();
             if(page==2)Render(2);
-            feedback.Text=operation switch{
+            feedback.Text=note??operation switch{
                 "auto"=>summary,
                 "check"=>"Passed. Both local bridges, all five tools and window checks responded. No desktop input was sent.",
                 "status"=>"Reopen the client after connecting. You can close this window while your assistants work.",

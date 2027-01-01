@@ -14,51 +14,58 @@ sealed partial class SetupWindow {
     void OpenLocal(){
         if(localWindow!=null){localWindow.Activate();return;}
         var host=localWindow=new Window{Owner=this,Title=T("Omvia · Local agents","أومفيا · مساعدون محليون"),
-            Width=Math.Min(790,SystemParameters.WorkArea.Width),Height=Math.Min(720,SystemParameters.WorkArea.Height),
-            Background=Background,FontFamily=FontFamily,FlowDirection=FlowDirection,
-            WindowStartupLocation=WindowStartupLocation.CenterScreen};
-        var layout=new StackPanel{Margin=new Thickness(22)};
-        host.Content=new ScrollViewer{Content=layout,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
-        layout.Children.Add(Label(T("Local agents","مساعدون محليون"),25,true));
+            Width=Math.Min(1000,SystemParameters.WorkArea.Width),Height=Math.Min(700,SystemParameters.WorkArea.Height),
+            MinWidth=Math.Min(440,SystemParameters.WorkArea.Width),MinHeight=Math.Min(340,SystemParameters.WorkArea.Height),
+            FlowDirection=FlowDirection,WindowStartupLocation=WindowStartupLocation.CenterScreen};
+        Brand.Dress(host,Dark);
+        var layout=new StackPanel{Margin=new Thickness(30,22,30,30)};
+        var shell=new DockPanel();host.Content=shell;
+        var foot=new DockPanel{Margin=new Thickness(24,8,16,8),LastChildFill=false};
+        var stopAll=Make(StopAll,()=>Signal("stop"),"Stop");stopAll.Margin=new Thickness(0);
+        DockPanel.SetDock(stopAll,Dock.Right);foot.Children.Add(stopAll);
+        foot.Children.Add(ActionButton(T("Refresh windows","تحديث النوافذ"),()=>{host.Close();OpenLocal();}));
+        var edge=Foot(foot);
+        DockPanel.SetDock(edge,Dock.Bottom);shell.Children.Add(edge);
+        shell.Children.Add(new ScrollViewer{Content=layout,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        layout.Children.Add(Label(LocalName,28,true));
         layout.Children.Add(Label(T("Use two different windows at once. Finding and filling fields uses no AI quota. Visual previews and markers run one at a time.",
             "استخدم نافذتين مختلفتين معًا. البحث عن الحقول وتعبئتها لا يستهلك رصيد الذكاء الاصطناعي. المعاينات والمؤشرات تعمل منفردة."),14));
         var windows=new List<LocalTarget>();
         foreach(var h in Win.VisibleWindows()){
             try{windows.Add(LocalTarget.Read(h));}catch(Exception){}
         }
-        var tools=new WrapPanel{Margin=new Thickness(0,10,0,0)};
-        tools.Children.Add(ActionButton(T("Stop all","إيقاف الكل"),()=>Signal("stop")));
-        tools.Children.Add(ActionButton(T("Refresh windows","تحديث النوافذ"),()=>{host.Close();OpenLocal();}));
-        layout.Children.Add(tools);
         host.Closed+=(_,_)=>{stopLocal?.Invoke();stopLocal=null;localWindow=null;};
-        for(int i=1;i<=2;i++)AddAgent("Local "+i,layout,windows);
-        layout.Children.Add(Label(T("Optional AI uses Ollama on this PC with gemma3:4b. Install the model separately. Use only a trusted local service. Answers never run as commands.",
-            "الذكاء الاصطناعي الاختياري يستخدم Ollama محليًا مع gemma3:4b. ثبّت النموذج منفصلًا. استخدم خدمة محلية موثوقة فقط. الإجابات لا تنفذ أوامر."),13));
+        // Side by side, because the two agents work at the same time.
+        var pair=new System.Windows.Controls.Primitives.UniformGrid{Margin=new Thickness(-7,0,-7,0)};
+        WhenNarrow(host,pair,narrow=>{pair.Columns=narrow?1:2;pair.Rows=narrow?2:1;});
+        for(int i=1;i<=2;i++)AddAgent("Local "+i,pair,windows);
+        layout.Children.Add(pair);
+        var note=Label(T("Optional AI uses Ollama on this PC with gemma3:4b. Install the model separately. Use only a trusted local service. Answers never run as commands.",
+            "الذكاء الاصطناعي الاختياري يستخدم Ollama محليًا مع gemma3:4b. ثبّت النموذج منفصلًا. استخدم خدمة محلية موثوقة فقط. الإجابات لا تنفذ أوامر."),13);
+        note.Margin=new Thickness(0,16,0,0);layout.Children.Add(note);
         host.Show();
     }
-    void AddAgent(string name,StackPanel layout,List<LocalTarget> windows){
+    void AddAgent(string name,Panel layout,List<LocalTarget> windows){
         var stack=new StackPanel();
-        layout.Children.Add(new Border{Background=card,Padding=new Thickness(16),Margin=new Thickness(0,12,0,4),CornerRadius=new CornerRadius(16),Child=stack});
+        var surface=Surface(stack);surface.Margin=new Thickness(7,16,7,0);layout.Children.Add(surface);
         var head=new DockPanel();
-        var title=Label(name,17,true);title.Margin=new Thickness(0,0,16,0);
-        head.Children.Add(title);
-        head.Children.Add(Label(T("Window  ","النافذة  "),14));
-        var target=new ComboBox{ItemsSource=windows,IsSynchronizedWithCurrentItem=false,Padding=new Thickness(7),FontSize=14};
+        var mark=Brand.Agent(name,22);mark.Margin=new Thickness(0,0,12,0);head.Children.Add(mark);
+        head.Children.Add(Label(name,17,true));stack.Children.Add(head);
+        var target=new ComboBox{ItemsSource=windows,IsSynchronizedWithCurrentItem=false,Margin=new Thickness(0,12,0,0)};
         AutomationProperties.SetName(target,T("Choose a window","اختر نافذة"));
-        target.Text=T("Choose a window","اختر نافذة");
-        head.Children.Add(target);stack.Children.Add(head);
-        var fields=new ComboBox{Padding=new Thickness(7),FontSize=14,Visibility=Visibility.Collapsed,Margin=new Thickness(0,5,0,0)};
+        stack.Children.Add(target);
+        var fields=new ComboBox{Visibility=Visibility.Collapsed,Margin=new Thickness(0,8,0,0)};
         AutomationProperties.SetName(fields,T("Select a field","اختر حقلاً"));stack.Children.Add(fields);
-        var prompt=new TextBox{Padding=new Thickness(8),MaxLength=500,FontSize=15,TextWrapping=TextWrapping.Wrap,
-            Margin=new Thickness(0,8,0,6),MaxHeight=90,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        var prompt=new TextBox{MaxLength=500,TextWrapping=TextWrapping.Wrap,Tag=T("Draft or question","مسودة أو سؤال"),
+            Margin=new Thickness(0,8,0,6),MinHeight=66,MaxHeight=110,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         var help=T("Choose a window. Type a draft or question here, or use Win + H.","اختر نافذة. اكتب مسودة أو سؤالاً هنا أو استخدم Win + H.");
-        AutomationProperties.SetName(prompt,help);prompt.ToolTip=help;stack.Children.Add(prompt);
+        AutomationProperties.SetName(prompt,help);stack.Children.Add(prompt);
         var row=new WrapPanel();stack.Children.Add(row);
-        var result=Label(help,14);result.Margin=new Thickness(0,6,0,0);stack.Children.Add(result);
+        var result=Live(help,14);result.Margin=new Thickness(0,8,0,0);stack.Children.Add(result);
         CancellationTokenSource? active=null;
         void Stop()=>active?.Cancel();
         stopLocal+=Stop;
-        var stop=ActionButton(T("Stop","إيقاف"),Stop);
+        var stop=Make(T("Stop","إيقاف"),Stop,"Stop");
         stop.IsEnabled=false;
         var actions=new List<Button>();
         target.SelectionChanged+=(_,_)=>{fields.ItemsSource=null;fields.Visibility=Visibility.Collapsed;result.Text=help;};

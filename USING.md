@@ -6,20 +6,40 @@ Start with [the 3.0 workspace and free-chat guide](OMVIA-3.md). See [Omvia 2.0](
 
 ## Install the standalone release
 
-For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.2-x64.exe**. The installer includes the Windows worker, local Python bridge and both private runtimes. It installs under your Windows account and adds a Start menu shortcut. Open **Omvia**, run **Check installation**, then choose **Connect** for one assistant or **Connect all** for every ready client. Both replace recognized development registrations. Sign in to your chosen client and restart it. The setup window can be closed while agents work.
+For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.3-x64.exe**. The installer includes the Windows worker, local Python bridge and both private runtimes. It installs under your Windows account and adds a Start menu shortcut. Open **Omvia**, run **Check installation**, then choose **Connect** for one assistant or **Connect all** for every ready client. Both replace recognized development registrations. Sign in to your chosen client and restart it. The setup window can be closed while agents work.
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
+## Milestone 11 finding your way
+
+| Start here | Use it for |
+| --- | --- |
+| **Quick task** on the dashboard or tray | Open the island at the top center. Type a task and press Enter, or select the Omvia loop to choose a window first. Choose **Watch & suggest**, check the steps, then **Review plan**. |
+| **Open workspace** | The same task with room for the assistant, app search, budgets and saved steps. |
+| **Compact view** and **Workspace** | Switch between the two. Draft, target and proposal stay in memory. |
+
+### Dynamic Island
+
+Drag the loop to move the island. Release it near the work area edges or center to snap. Select the loop for options or press Alt+Down from the input. Ctrl+M collapses the island to the rotating loop or restores the bar. The empty bar also collapses after 15 seconds of inactivity when the pointer is away, provided there is no open menu, proposal, listening or running task. Click the loop to reopen. Use the microphone button to start or end listening.
+
+**Watch when I open this island** is off by default. Choose a window and enable the checkbox to watch its supported control names locally in the current workspace session. Watch uses neither screenshots nor a remote assistant. It does not start the microphone or approve actions. Edge lighting and the Watching label indicate observation. Minimize pauses Watch. Reopening rechecks the same target. Stop, a changed target, or closing the workspace clears this permission. Use Stop or Esc to interrupt. The animated edge light and slow orbit follow the Windows animation setting and Omvia’s Reduce motion preference.
+
+Enter in the draft only asks for a local proposal. It never approves or runs one. In the floating window Esc stops all work, and **More** holds **Controls**, **Next step**, **Suggest steps** and **Draw over app**. **Stop** stays visible during activity. **Stop all** is also available from the tray. The ivory pearl in the Omvia loop is lit while a request is open. **Settings → Reduce motion** turns animation off.
+
+### التنقل
+
+اختر **مهمة سريعة** لمهمة واحدة في نافذة صغيرة، أو **مساحة العمل** لكل الأدوات. يطلب Enter اقتراحًا محليًا فقط ولا يوافق على أي خطوة. يوقف Esc كل العمل في النافذة الصغيرة، ويبقى **إيقاف الكل** ظاهرًا دائمًا. تضيء اللؤلؤة العاجية عند وجود طلب مفتوح.
+
 ## Milestone 10 everyday tasks
 
-Check for **3.0.0 Beta 2 · M10** beside the workspace heading. Beta 1 packages can have identical names across older milestones. Use the Beta 2 checksum list from the same verified build. A separately exported extension has its own copy of the worker.
+Check for **3.0.0 Beta 3 · M11** at the bottom of the workspace navigation. The label hides in a narrow window. Beta 1 packages can have identical names across older milestones. Use the Beta 3 checksum list from the same verified build. A separately exported extension has its own copy of the worker.
 
 1. Open the workspace. Choose **Practice** or select an open window. Verify its title.
 2. In **Draft or task**, type `Write “Spring” in Title` including both quotation marks. Choose **Watch & suggest**. This reads supported labels locally and prepares a proposal without using a copy budget, a model or the clipboard.
 3. Check the field and value. Choose **Review plan** and decide on each step. Inspect the actual result. Button dispatch alone cannot confirm the outcome.
 4. **Back to task** scrolls to the window picker. It does not refresh, approve or repeat anything. After denial or uncertainty, stop. If a window changed, check earlier edits. Start a fresh task only for work you know remains.
 
-For a literal draft, use **Watch**, select the exact field, type only the text and choose **Do selected action**. The top shortcuts lead to the assistant, installed app search, budgets and reusable slots. Remember remains optional.
+For a literal draft, use **Watch**, select the exact field, type only the text and choose **Do selected action**. The side navigation leads to the assistant, installed app search, budgets and reusable slots. Remember remains optional.
 
 ### أول مهمة محلية
 
@@ -61,7 +81,7 @@ Use **Review plan** only after checking each value. Approve each step on screen.
 
 During review, **Interrupt**, “stop” or a recognized replacement stops all Omvia work. A replacement can leave an unsent draft. Check for partial changes, Watch again and request a fresh suggestion for remaining work only. “Change that” requires one unambiguous fill. Name a field explicitly for a new task. There is no spoken approval, automatic continuation or retry. Recognition can miss a phrase. Use **Stop all** or the emergency shortcut when unsure.
 
-**Compact view** shares the draft and status. Use **Controls**, **Next step** or **Suggest steps** there. **Assistant preferences → Short answers without control names** shortens local answers. Choose **Save preferences** to remember it. Spoken progress is optional and uses fixed phrases and counts. Manual **Read status aloud** may include visible names. Avoid using it around others.
+**Compact view** shares the draft and status. Use **Controls**, **Next step** or **Suggest steps** under **More** there. **Assistant preferences → Short answers without control names** shortens local answers. Choose **Save preferences** to remember it. Spoken progress is optional and uses fixed phrases and counts. Manual **Read status aloud** may include visible names. Avoid using it around others.
 
 For temporary ink, Watch a fully visible supported window, then choose **Draw over app**. The window comes forward and listening ends. Use **Pen** or **Highlighter**, **Undo**, **Clear** and **Done**. Esc dismisses the layer. Drawing reserves the desktop, intercepts pointer input over the app and discards the current plan. A detected move, loss of focus or changed control map ends drawing. Nothing is exported. Watch again to resume planning. **Teach** still opens a separate blank board.
 
@@ -84,7 +104,7 @@ Press **F11** on the Omvia home screen to enter or leave full screen. **Esc** al
 
 ## Milestone 5 assistant
 
-Open **Workspace** and choose **Practice**, then **Watch**. Select the Title field and enter a harmless draft. **Compact view** floats above other windows. Drag its rim to move it. **Workspace** returns to the full editor with the same in-memory draft. Use F9 in either window, or choose F10 or F11 in **Assistant preferences**. F8 still dictates one phrase.
+Open **Workspace** and choose **Practice**, then **Watch**. Select the Title field and enter a harmless draft. **Compact view** floats above other windows. Drag its logo to move it. **Workspace** returns to the full editor with the same in-memory draft. Use F9 in either window, or choose F10 or F11 in **Assistant preferences**. F8 still dictates one phrase.
 
 **Listen on / off** starts local Windows recognition for this session. Check the microphone indicator. Choose **Do selected action** to bring up a review. While it is pending, try one of these phrases.
 
@@ -128,7 +148,7 @@ For ordinary web chats, install Omvia first. Open **Chrome / Edge folder** in Om
 
 ## Run it from the source folder
 
-- Double-click **Show both cursors.cmd** to run two real cursor tests in disposable windows. Starting this shortcut authorizes those two fixed greetings only. Keep your mouse still while watching. The cyan Drop belongs to Codex and the orange one to Claude.
+- Double-click **Show both cursors.cmd** to run two real cursor tests in disposable windows. Starting this shortcut authorizes those two fixed greetings only. Keep your mouse still while watching. Both tests run solo, so each cursor is olive. While two agents work together, GPT/Codex turns blue and Claude turns orange. The remaining agent returns to olive when the other pauses or finishes. The glow stays still and the trail disappears when motion is reduced. App-only markers are visual cues during the approved check and never move the Windows pointer.
 - In a new Codex or Claude Code session, ask “Use omvia to show your desktop demo.” A floating panel asks for **Allow once**. Choose **Deny** to decline. After approval the panel shrinks. The round control switches between **Pause** and **Resume**. The coral square always means **Stop**. To prevent an accidental restart when approaching Pause, the mouse cannot trigger Resume in the first half second after a pause.
 - For a Notepad draft, open a blank file with a unique title and ask “Use omvia to type Hello into my empty Notepad document Scratch.txt.” Check the title and text before allowing. No save or submit is performed.
 - For pointer actions, keep the relevant point visible. The assistant needs the exact process, unique title fragment and physical pixel coordinates measured from the outer top-left corner of that window. The panel previews the point before permission. Decline if the point looks wrong.

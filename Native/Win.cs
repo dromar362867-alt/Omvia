@@ -35,6 +35,8 @@ static class Win {
     [DllImport("user32.dll")] static extern bool EnumWindows(Visitor fn,nint data);
     public static nint Handle(Window w)=>new WindowInteropHelper(w).Handle;
     public static void Transparent(Window w){var h=Handle(w);SetStyle(h,-20,GetStyle(h,-20)|0x20|0x08000000|0x80);}
+    // Without a system menu style, Windows draws no close button through a transparent frame.
+    public static void HideCaptionButtons(Window w){var h=Handle(w);SetStyle(h,-16,GetStyle(h,-16)&~0x80000);SetWindowPos(h,0,0,0,0,0,0x37);}
     [DllImport("user32.dll")] static extern nint MonitorFromPoint(Pt point,uint flags);
     [StructLayout(LayoutKind.Sequential)] struct MonitorInfo {public int Size;public Box Bounds,Work;public uint Flags;}
     [DllImport("user32.dll",EntryPoint="GetMonitorInfoW")] static extern bool GetMonitorInfo(nint monitor,ref MonitorInfo info);

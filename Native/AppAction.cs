@@ -88,6 +88,17 @@ sealed class AppTarget {
     readonly nint child,parent;
     readonly int command;
     public readonly string Caption;
+    readonly Box initial;
+    public bool VisibleMarker(out Pt point){
+        point=default;
+        if(IsIconic(window)||!IsWindowVisible(window)||Pid(window)!=pid)return false;
+        if(modern!=null&&Bounds(window)!=initial)return false;
+        if(modern==null&&GetAncestor(child,2)!=window)return false;
+        var box=modern==null?Bounds(child):modern.MarkerBounds;
+        if(box is not Box b||b.Right<=b.Left||b.Bottom<=b.Top)return false;
+        point=new Pt(b.Left+(b.Right-b.Left)/2,b.Top+(b.Bottom-b.Top)/2);
+        return GetAncestor(WindowFromPoint(point),2)==window;
+    }
     public AppTarget(Request r,nint h){
         request=r;
         window=h;
@@ -101,6 +112,7 @@ sealed class AppTarget {
             throw new Exception("Window changed or caption too long.");
         Safety.Window(pid,Caption);
         CheckWindow();
+        if(!IsIconic(h))try{initial=Bounds(h);}catch(Exception){/* Skip unavailable marker. */}
         modern=ModernTarget.TryBind(r,h);
         if(modern!=null)return;
         root=AutomationElement.FromHandle(h);
@@ -230,7 +242,27 @@ partial class Session {
         status.Text=Prefs.T("Checking","جارٍ الفحص");
         panel.Advance(firstStep+1);
         // Allow time to pause or amend before dispatch.
-        await Task.Delay(1400+policy.ExtraDelay(),token);
+        // Decorative only. Never move the pointer, restore a window or route input.
+        var clock=Stopwatch.StartNew();
+        var display=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(16)};
+        display.Tick+=(_,_)=>{
+            try{
+                if(paused||token.IsCancellationRequested||!targetApp.VisibleMarker(out var end)){
+                    if(halo.IsVisible)halo.Hide();
+                    return;
+                }
+                double t=Prefs.Animate?Math.Min(1,clock.Elapsed.TotalMilliseconds/680):1;
+                double distance=1-t*t*(3-2*t);
+                var point=new Pt(end.X-(int)(122*distance),end.Y+(int)(44*distance+14*Math.Sin(t*Math.PI)));
+                if(GetAncestor(WindowFromPoint(point),2)!=lease.Window)point=end;
+                halo.SetPair(panel.Paired);
+                halo.Paint(point);
+                if(t>=1)display.Interval=TimeSpan.FromMilliseconds(64);
+            }catch(Exception){display.Stop();halo.Hide();}
+        };
+        display.Start();
+        try{await Task.Delay(1400+policy.ExtraDelay(),token);}
+        finally{display.Stop();halo.Hide();}
         while(true){
             if(paused){
                 await play!.Task.WaitAsync(token);

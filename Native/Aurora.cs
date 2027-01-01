@@ -15,10 +15,62 @@ sealed class Aurora : IDisposable {
     [DllImport("user32.dll")] static extern uint GetDpiForWindow(nint h);
     readonly List<Window> edges=new();
     readonly Color[] colors;
+    public Aurora(){
+        colors=new[]{Color.FromRgb(137,155,93),Color.FromRgb(214,223,175),
+            Color.FromRgb(248,246,219),Color.FromRgb(162,181,116)};
+    }
+    // Unroll the monitor perimeter clockwise, starting at the side nearest the island.
+    // The two fronts meet on the opposite side. No window covers the center.
+    public void Observe(Win.Pt origin,nint island){
+        Show(origin,island);
+        if(!Prefs.Animate)return;
+        var info=new Info{size=Marshal.SizeOf<Info>()};
+        if(!GetMonitorInfo(MonitorFromPoint(origin,2),ref info))throw new InvalidOperationException();
+        var s=info.screen;
+        double w=s.Right-s.Left,h=s.Bottom-s.Top,p=2*(w+h);
+        double x=Math.Clamp(origin.X-s.Left,0,w),y=Math.Clamp(origin.Y-s.Top,0,h);
+        double nearest=Math.Min(Math.Min(x,w-x),Math.Min(y,h-y));
+        double start=nearest==y?x:nearest==w-x?w+y:nearest==h-y?w+h+w-x:p-y;
+        double[] offset={0,w,w+h,w+h+w};
+        for(int side=0;side<4;side++){
+
+            bool horizontal=side%2==0;
+            double length=horizontal?w:h;
+            double anchor=start-offset[side];
+            if(anchor>length/2+p/2)anchor-=p;
+            if(anchor<length/2-p/2)anchor+=p;
+            if(side>=2)anchor=length-anchor;
+
+            // A feathered front, delayed by the shortest perimeter distance in either direction.
+            // The gradient is applied outside the existing inward fade, preserving its soft edge.
+            var front=new LinearGradientBrush{StartPoint=new Point(0,0),
+                EndPoint=horizontal?new Point(1,0):new Point(0,1)};
+            for(int k=0;k<=32;k++){
+                double at=k/32d;
+                double delta=Math.Abs(at*length-anchor);
+                double distance=Math.Clamp(Math.Min(delta,p-delta)/(p/2),0,1);
+                var stop=new GradientStop(Colors.Transparent,at);
+                front.GradientStops.Add(stop);
+                var reveal=new ColorAnimation(Colors.Transparent,Colors.White,TimeSpan.FromMilliseconds(180)){
+                    BeginTime=TimeSpan.FromMilliseconds(1040*(1-Math.Pow(1-distance,.72))),
+                    EasingFunction=new SineEase{EasingMode=EasingMode.EaseInOut}};
+                Timeline.SetDesiredFrameRate(reveal,30);
+                stop.BeginAnimation(GradientStop.ColorProperty,reveal);
+            }
+            edges[side].OpacityMask=front;
+        }
+    }
+    public void Intensity(bool busy){
+        foreach(var edge in edges){
+            double value=busy?1:.68;
+            if(Prefs.Animate)edge.BeginAnimation(UIElement.OpacityProperty,new DoubleAnimation(value,TimeSpan.FromMilliseconds(280)));
+            else edge.Opacity=value;
+        }
+    }
     public Aurora(string name){
-        colors=name=="Codex"
-            ? new[]{Color.FromRgb(66,245,228),Color.FromRgb(60,158,255),Color.FromRgb(149,103,255),Color.FromRgb(102,234,255)}
-            : new[]{Color.FromRgb(255,206,98),Color.FromRgb(255,119,65),Color.FromRgb(255,94,144),Color.FromRgb(255,179,81)};
+        // Physical pointer requests are exclusive, so their edge light is always olive.
+        var own=DropMark.Tint(name);
+        colors=new[]{own,Color.FromRgb(197,201,176),own,Color.FromRgb(248,248,245)};
     }
     public void Show(Win.Pt point,nint target){
         if(edges.Count>0)return;

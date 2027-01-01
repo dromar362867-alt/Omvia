@@ -43,6 +43,7 @@ sealed class Conversation : IDisposable
         _notice = notice;
     }
 
+    public Action<int>? Level { get; set; }
     public bool Listening => _engine is not null;
 
     public bool Start(bool requireName)
@@ -67,6 +68,9 @@ sealed class Conversation : IDisposable
             engine = new SpeechRecognitionEngine(recognizer);
             engine.LoadGrammar(new DictationGrammar());
             engine.SetInputToDefaultAudioDevice();
+            engine.AudioLevelUpdated += (_, e) => _dispatcher.InvokeAsync(() => {
+                if (generation == _generation && Listening) Level?.Invoke(e.AudioLevel);
+            });
             engine.SpeechRecognized += (_, e) =>
             {
                 var words = e.Result.Text;

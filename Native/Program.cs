@@ -214,10 +214,11 @@ partial class Session {
     }
     void OpenDemo(){
         demo=new Window{Title="Omvia  •  Test pad",Width=680,Height=310,WindowStartupLocation=WindowStartupLocation.CenterScreen,
-            Background=new SolidColorBrush(Color.FromRgb(236,241,249)),ResizeMode=ResizeMode.NoResize};
+            ResizeMode=ResizeMode.NoResize};
+        Brand.Dress(demo,false);
         var content=new StackPanel{Margin=new Thickness(26)};
         content.Children.Add(Ui.Text(Prefs.T("Test pad","لوحة تجريبية"),24,Ui.Dark));
-        content.Children.Add(Ui.Text(Prefs.T("Temporary text only     /     Move to pause   /   Esc to stop","نص مؤقت فقط     /     حرّك المؤشر للتوقف مؤقتًا     /     Esc للإيقاف"),15,Brushes.SlateGray));
+        content.Children.Add(Ui.Text(Prefs.T("Temporary text only     /     Move to pause   /   Esc to stop","نص مؤقت فقط     /     حرّك المؤشر للتوقف مؤقتًا     /     Esc للإيقاف"),15,new SolidColorBrush(Color.FromRgb(74,80,60))));
         field=new TextBox{Margin=new Thickness(0,20,0,0),Height=137,Padding=new Thickness(14),FontSize=22,FontFamily=new FontFamily("Consolas"),IsUndoEnabled=false};
         field.PreviewMouseLeftButtonDown+=(_,_)=>{if(armed)clicked=true;};
         content.Children.Add(field);demo.Content=content;demo.Show();demo.UpdateLayout();

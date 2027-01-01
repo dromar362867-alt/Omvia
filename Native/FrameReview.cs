@@ -63,23 +63,31 @@ sealed class FrameReview:Window {
     }
     public Task<bool> ReviewText(string text,string agent){
         var decision=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var body=new DockPanel{Margin=new Thickness(24)};
+        var body=new DockPanel{Margin=new Thickness(28,24,28,20)};
         var hint=Ui.Text(T("Check for mistakes and private data. Your assistant and provider may retain this text.",
-            "تحقق من الأخطاء والبيانات الخاصة. قد يحتفظ المساعد ومزود الخدمة بهذا النص."),18,Brushes.LightCyan);
-        hint.TextWrapping=TextWrapping.Wrap;
+            "تحقق من الأخطاء والبيانات الخاصة. قد يحتفظ المساعد ومزود الخدمة بهذا النص."),17);
+        hint.TextWrapping=TextWrapping.Wrap;hint.Margin=new Thickness(0,0,0,16);
         DockPanel.SetDock(hint,Dock.Top);body.Children.Add(hint);
-        var row=new WrapPanel();
+        var row=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right};
         DockPanel.SetDock(row,Dock.Bottom);body.Children.Add(row);
-        var cancel=new Button{Content=T("Cancel","إلغاء"),Padding=new Thickness(14)};
-        var share=new Button{Content=T("Share text with ","مشاركة النص مع ")+agent,Padding=new Thickness(14),Background=Brushes.PaleTurquoise};
+        var cancel=Styled(T("Cancel","إلغاء"),"Quiet");
+        var share=Styled(T("Share text with ","مشاركة النص مع ")+agent,"Primary");
         row.Children.Add(cancel);row.Children.Add(share);
-        var output=Ui.Text(text,18);output.TextWrapping=TextWrapping.Wrap;
-        body.Children.Add(new ScrollViewer{Content=output,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        var output=Ui.Text(text,16,Brand.Mist);output.TextWrapping=TextWrapping.Wrap;output.FontWeight=FontWeights.Normal;
+        output.VerticalAlignment=VerticalAlignment.Top;
+        var sheet=new Pane{Padding=new Thickness(20,16,14,16),
+            Child=new ScrollViewer{Content=output,VerticalScrollBarVisibility=ScrollBarVisibility.Auto}};
+        // Opaque, so nothing behind the window can affect what is being approved.
+        sheet.SetResourceReference(Border.BackgroundProperty,"Card");body.Children.Add(sheet);
         Content=body;
         cancel.Click+=(_,_)=>Close();
         Closed+=(_,_)=>decision.TrySetResult(false);
         share.Click+=(_,_)=>decision.TrySetResult(true);
         return decision.Task;
+    }
+    static Button Styled(string text,string style){
+        var button=new Button{Content=text,Margin=new Thickness(8,16,0,0)};
+        button.SetResourceReference(StyleProperty,style);return button;
     }
     public FrameReview(BitmapSource frame,string agent,bool local=false,bool ocr=false){
         frameWidth=frame.PixelWidth;frameHeight=frame.PixelHeight;
@@ -87,9 +95,9 @@ sealed class FrameReview:Window {
         WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Width=Math.Min(940,SystemParameters.WorkArea.Width*.92);
         Height=Math.Min(690,SystemParameters.WorkArea.Height*.9);
-        Topmost=true;Background=Ui.Dark;
+        Topmost=true;Brand.Dress(this,true);
         FlowDirection=Current.Arabic?FlowDirection.RightToLeft:FlowDirection.LeftToRight;
-        var layout=new DockPanel{Margin=new Thickness(22)};
+        var layout=new DockPanel{Margin=new Thickness(28,20,28,20)};
         Content=layout;
         var label=Ui.Text(ocr?T("Select text to recognize locally","حدد النص للتعرف المحلي"):local?T("Drag to select the area to compare","اسحب لتحديد المنطقة المراد مقارنتها")
             :T("Drag to select only what "+agent+" needs","حدد فقط الجزء المطلوب لـ "+agent),21);
@@ -98,24 +106,24 @@ sealed class FrameReview:Window {
                 "لقطة ثانية بعد التأكيد بثانية. تتم مشاركة عدد التغييرات فقط. ألغِ إذا كانت فارغة أو غير صحيحة.")
             :T("Nothing shared yet. Exclude messages, passwords and private data. Cancel if the image is blank or incorrect.",
             "لم تتم المشاركة. استبعد الرسائل وكلمات المرور والبيانات الخاصة. ألغِ إذا كانت الصورة فارغة أو غير صحيحة.");
-        var hint=Ui.Text(intro,14,Brushes.LightCyan);
+        var hint=Ui.Text(intro,14,Brand.Mist);hint.FontWeight=FontWeights.Normal;
         hint.TextWrapping=TextWrapping.Wrap;hint.Margin=new Thickness(0,8,0,16);
         DockPanel.SetDock(hint,Dock.Top);layout.Children.Add(hint);
         var row=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right};
         DockPanel.SetDock(row,Dock.Bottom);layout.Children.Add(row);
-        Button Add(string text){
-            var b=new Button{Content=text,Padding=new Thickness(14,9,14,9),Margin=new Thickness(6,14,0,0),FontSize=15};
-            row.Children.Add(b);return b;
+        Button Add(string text,string style="Quiet"){
+            var b=Styled(text,style);row.Children.Add(b);return b;
         }
         var cancel=Add(T("Cancel","إلغاء"));
         var bottom=Add(T("Bottom strip","أسفل النافذة"));
         var reset=Add(T("Select again","تحديد آخر"));
-        var share=Add(ocr?T("Read locally","قراءة محلية"):local?T("Compare locally","مقارنة محلية"):T("Share crop with ","مشاركة مع ")+agent);
-        share.Background=Brushes.PaleTurquoise;
+        var share=Add(ocr?T("Read locally","قراءة محلية"):local?T("Compare locally","مقارنة محلية"):T("Share crop with ","مشاركة مع ")+agent,"Primary");
         reset.IsEnabled=share.IsEnabled=false;
         int w=frame.PixelWidth,h=frame.PixelHeight;
         var canvas=new Canvas{Width=w,Height=h,Cursor=Cursors.Cross,Background=new ImageBrush(frame)};
-        var box=new Rectangle{Stroke=Brushes.Cyan,StrokeThickness=3,Fill=new SolidColorBrush(Color.FromArgb(42,0,230,250))};
+        // Ivory over a dark outline stays visible on any screenshot.
+        var box=new Rectangle{Stroke=Brand.Ivory,StrokeThickness=3,Fill=new SolidColorBrush(Color.FromArgb(58,197,201,176)),
+            Effect=new System.Windows.Media.Effects.DropShadowEffect{ShadowDepth=0,BlurRadius=5,Opacity=1}};
         canvas.Children.Add(box);
         var view=new Viewbox{FlowDirection=FlowDirection.LeftToRight,Child=canvas};
         layout.Children.Add(view);
@@ -146,7 +154,7 @@ sealed class FrameReview:Window {
             chosen=r;origin=null;
             var preview=new Canvas{Width=r.Width,Height=r.Height,Cursor=Cursors.Cross,
                 Background=new ImageBrush(new CroppedBitmap(frame,r))};
-            var cover=new Rectangle{Fill=Brushes.Black,Stroke=Brushes.Cyan,StrokeThickness=1};
+            var cover=new Rectangle{Fill=Brushes.Black,Stroke=Brand.Sage,StrokeThickness=1};
             preview.Children.Add(cover);view.Child=preview;
             Int32Rect mask=default;
             void Cover(Point a,Point b){

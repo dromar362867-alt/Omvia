@@ -1,4 +1,4 @@
-Omvia 3.0.0-beta.2  |  Windows x64
+Omvia 3.0.0-beta.3  |  Windows x64
 System.Speech 10.0.0 (Microsoft, MIT) · See .NET license and Speech-Notices.txt under Licenses.
 
 Omvia is an independent project. Its app controls, approval

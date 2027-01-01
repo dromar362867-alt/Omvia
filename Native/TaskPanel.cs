@@ -14,7 +14,7 @@ sealed partial class GlassPanel {
         "Pause"=>"إيقاف مؤقت","Checklist"=>"الخطوات","Watch app"=>"مشاهدة","Edit instructions"=>"تعديل التعليمات",
         "Send & stop"=>"أرسل وأوقف","Back"=>"رجوع","Stop all"=>"إيقاف الكل","Collapse panel"=>"طي اللوحة",
         "Now"=>"الآن","Next"=>"التالي","Done"=>"تم","Paused"=>"متوقف","Stopped"=>"توقف","Failed"=>"فشل",_=>s};
-    public readonly CheckBox Repeat=new(){Visibility=Visibility.Collapsed,Foreground=Brushes.White,Margin=new Thickness(2,9,2,4),
+    public readonly CheckBox Repeat=new(){Visibility=Visibility.Collapsed,Foreground=Brand.Ivory,Margin=new Thickness(2,9,2,4),
         Content=Prefs.T("Allow the next identical move here once within 20 s · Stop revokes","اسمح بالحركة نفسها هنا مرة خلال ٢٠ ثانية · أوقف للإلغاء")};
     readonly long began=Environment.TickCount64;
     readonly TextBlock clock=Ui.Text("0:00",12);
@@ -27,15 +27,15 @@ sealed partial class GlassPanel {
         if(appSlot!=0){dock?.Fold(false);return;}
         if(IsVisible){WindowState=WindowState.Normal;Topmost=true;}
     }
-    readonly Button expand=Control("Checklist",82,Tint(25,255,255,255),Brushes.White);
-    readonly Button guide=Control("Edit instructions",34,Tint(45,255,255,255),Brushes.White,
+    readonly Button expand=Control("Checklist",82,Tint(20,197,201,176),Brand.Ivory);
+    readonly Button guide=Control("Edit instructions",34,Tint(34,197,201,176),Brand.Ivory,
         "M1 10 L10 1 L13 4 L4 13 L0 14 Z M8 3 L11 6");
-    readonly Button send=Control("Send & stop",116,Brushes.White,Ui.Dark);
-    readonly Button back=Control("Back",62,Tint(28,255,255,255),Brushes.White);
+    readonly Button send=Control("Send & stop",116,Brand.Ivory,Brand.Ink);
+    readonly Button back=Control("Back",62,Tint(20,197,201,176),Brand.Ivory);
     readonly StackPanel items=new();
     readonly ScrollViewer list=new(){MaxHeight=178,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
     System.Speech.Recognition.SpeechRecognitionEngine? listener;
-    readonly Button mic=Control("Dictate",88,Tint(45,255,255,255),Brushes.White);
+    readonly Button mic=Control("Dictate",88,Tint(34,197,201,176),Brand.Ivory);
     void StopVoice(){
         var engine=listener;listener=null;
         mic.Content=Prefs.T("Dictate","إملاء");
@@ -75,7 +75,7 @@ sealed partial class GlassPanel {
     readonly TextBox draft=new(){MaxLength=1000,TextWrapping=TextWrapping.Wrap,AcceptsReturn=true,
         VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MinHeight=60,MaxHeight=100,
         Padding=new Thickness(9,6,9,6),BorderThickness=new Thickness(0),FontSize=15,
-        Foreground=Brushes.White,CaretBrush=Brushes.White,Background=Tint(110,19,24,43)};
+        Foreground=Brand.Ivory,CaretBrush=Brand.Ivory,Background=Tint(190,10,11,9)};
     readonly TextBlock help=Ui.Text("Ctrl + Enter to send",13);
     readonly TextBlock hint=Ui.Text("",12);
     readonly List<int> registered=new();
@@ -92,7 +92,7 @@ sealed partial class GlassPanel {
     public event Action<string>? Submit;
     public int StepNumber=>current+1;
 
-    readonly TextBlock caution=Ui.Text("",13.5,Tint(255,255,224,165));
+    readonly TextBlock caution=Ui.Text("",13.5,Brand.Amber);
     public void Warn(string reason){
         if(reason=="")return;
         caution.Text="⚠  "+(!Prefs.Current.Arabic?reason:reason switch{
@@ -137,13 +137,13 @@ sealed partial class GlassPanel {
         line.Children.Add(help);
         editor.Margin=new Thickness(0,11,0,0);
         var field=new Grid();
-        var prompt=Ui.Text(Prefs.T("What should "+agent+" do differently?","ما الذي تريد تغييره؟"),15,Tint(195,240,245,255));
+        var prompt=Ui.Text(Prefs.T("What should "+agent+" do differently?","ما الذي تريد تغييره؟"),15,Brand.Mist);
         prompt.Margin=new Thickness(12,9,8,0);
         prompt.VerticalAlignment=VerticalAlignment.Top;
         prompt.FontWeight=FontWeights.Normal;
         prompt.IsHitTestVisible=false;
         draft.TextChanged+=(_,_)=>prompt.Visibility=draft.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
-        var well=new Border{CornerRadius=new CornerRadius(10),Background=draft.Background,Child=draft};
+        var well=new Border{CornerRadius=new CornerRadius(12),BorderThickness=new Thickness(1),BorderBrush=Tint(90,197,201,176),Background=draft.Background,Child=draft};
         draft.Background=Brushes.Transparent;
         field.Children.Add(well);field.Children.Add(prompt);
         editor.Children.Add(field);editor.Children.Add(line);
@@ -234,13 +234,15 @@ sealed partial class GlassPanel {
         if(unavailable!="")hint.Text+="   ·   Unavailable "+unavailable;
         if(!expanded)return;
         items.Children.Clear();
-        var accent=waiting?Color.FromRgb(255,201,124):agent is "Codex" or "Local 1"?Color.FromRgb(142,246,251):Color.FromRgb(255,194,116);
-        var mint=Color.FromRgb(157,247,204);
-        var separator=new Border{Height=1,Background=Tint(56,255,255,255),Margin=new Thickness(0,0,0,5)};
+        // Ivory is now, sage is done, amber is paused, coral failed. Each state also has its own word or tick.
+        static Color Of(Brush brush)=>((SolidColorBrush)brush).Color;
+        var accent=Of(waiting?Brand.Amber:Brand.Ivory);
+        var sage=Of(Brand.Sage);
+        var separator=new Border{Height=1,Background=Tint(48,197,201,176),Margin=new Thickness(0,0,0,5)};
         items.Children.Add(separator);
         for(int i=0;i<steps.Length;i++){
             bool done=i<current||i==current&&final=="Done",now=i==current&&!done;
-            var color=done?mint:now?final=="Failed"?Colors.LightSalmon:accent:Color.FromRgb(219,222,234);
+            var color=done?sage:now?final=="Failed"?Of(Brand.Coral):accent:Of(Brand.Mist);
             var ink=new SolidColorBrush(color);
             var line=new DockPanel{Margin=new Thickness(10,4,11,4)};
             var mark=Ui.Text(done?"✓":(i+1).ToString(),13,done?Ui.Dark:ink);
@@ -253,18 +255,18 @@ sealed partial class GlassPanel {
                 var tag=Ui.Text(Local(final??(waiting?"Paused":live?"Now":"Next")),13,ink);
                 DockPanel.SetDock(tag,Dock.Right);line.Children.Add(tag);
             }
-            var text=Ui.Text(steps[i],14.5,i>current?Tint(232,221,226,238):Brushes.White);
+            var text=Ui.Text(steps[i],14.5,i>current?Brand.Mist:Brand.Ivory);
             text.FontWeight=now?FontWeights.SemiBold:FontWeights.Normal;
             text.TextTrimming=TextTrimming.CharacterEllipsis;
             text.Margin=new Thickness(0,0,8,0);
             text.ToolTip=steps[i];
             line.Children.Add(text);
             var box=new Border{CornerRadius=new CornerRadius(11),Child=line,BorderThickness=new Thickness(1),
-                Background=now?Tint(40,color.R,color.G,color.B):Brushes.Transparent,
-                BorderBrush=now?Tint(88,color.R,color.G,color.B):Brushes.Transparent};
+                Background=now?Tint(24,color.R,color.G,color.B):Brushes.Transparent,
+                BorderBrush=now?Tint(72,color.R,color.G,color.B):Brushes.Transparent};
             if(i<steps.Length-1){
                 var stem=new Border{Width=1.3,Height=10,HorizontalAlignment=HorizontalAlignment.Left,
-                    Margin=new Thickness(22,-5,0,-5),Background=done?new SolidColorBrush(mint):Tint(122,225,229,244)};
+                    Margin=new Thickness(22,-5,0,-5),Background=done?Brand.Sage:Tint(110,185,189,166)};
                 items.Children.Add(box);items.Children.Add(stem);
             }else items.Children.Add(box);
             if(now)Dispatcher.BeginInvoke(()=>box.BringIntoView());

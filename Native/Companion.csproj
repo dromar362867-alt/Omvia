@@ -9,11 +9,11 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>3.0.0-beta.2</Version>
-    <FileVersion>3.0.0.2</FileVersion>
+    <Version>3.0.0-beta.3</Version>
+    <FileVersion>3.0.0.3</FileVersion>
     <Product>Omvia</Product>
     <Description>Approval controls for desktop and app actions</Description>
-    <ApplicationIcon>../Brand-V3/Omvia.ico</ApplicationIcon>
+    <ApplicationIcon>../Brand-M11/Omvia.ico</ApplicationIcon>
     <AssemblyName>Omvia</AssemblyName>
   </PropertyGroup>
   <!-- A global RuntimeFrameworkVersion also overrides the Windows OCR reference pack.
@@ -28,5 +28,9 @@
     <PackageReference Include="System.Speech" Version="10.0.0" />
     <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
   </ItemGroup>
-  <ItemGroup><Resource Include="../Brand-V3/Omvia-symbol.png" Link="Omvia-symbol.png" /></ItemGroup>
+  <ItemGroup>
+    <Resource Include="../Brand-M11/idle.png" Link="idle.png" />
+    <Resource Include="../Brand-M11/active.png" Link="active.png" />
+    <Resource Include="../Brand-M11/wordmark-middle-B.png" Link="wordmark-middle-B.png" />
+  </ItemGroup>
 </Project>

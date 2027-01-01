@@ -18,29 +18,31 @@ sealed partial class SetupWindow {
         if(teaching!=null){teaching.WindowState=WindowState.Normal;teaching.Activate();return;}
         var host=teaching=new Window{Owner=owner,Title=T("Omvia · Teaching board","أومفيا · لوحة الشرح"),
             Width=Math.Min(900,SystemParameters.WorkArea.Width),Height=Math.Min(650,SystemParameters.WorkArea.Height),
-            MinWidth=420,MinHeight=320,Background=Background,FontFamily=FontFamily,FlowDirection=FlowDirection,
+            MinWidth=420,MinHeight=320,FlowDirection=FlowDirection,
             WindowStartupLocation=WindowStartupLocation.CenterOwner};
-        var board=new InkCanvas{Background=paper,ClipToBounds=true,DefaultDrawingAttributes=new DrawingAttributes{
-            Color=((SolidColorBrush)ink).Color,Width=4,Height=4,FitToCurve=true}};
+        Brand.Dress(host,Dark);
+        var board=new InkCanvas{ClipToBounds=true,DefaultDrawingAttributes=new DrawingAttributes{
+            Color=((SolidColorBrush)host.FindResource("Ink")).Color,Width=4,Height=4,FitToCurve=true}};
+        board.SetResourceReference(InkCanvas.BackgroundProperty,"Well");
         AutomationProperties.SetName(board,T("Teaching board","لوحة الشرح"));
         // InkCanvas accepts clipboard content by default.
         CommandManager.AddPreviewCanExecuteHandler(board,(_,e)=>{
             if(e.Command==ApplicationCommands.Paste){e.CanExecute=false;e.Handled=true;}
         });
-        var dot=new Ellipse{Width=32,Height=32,Fill=Brushes.Red,Stroke=ink,StrokeThickness=3,Visibility=Visibility.Collapsed};
+        var dot=new Ellipse{Width=32,Height=32,Fill=Brushes.Red,StrokeThickness=3,Visibility=Visibility.Collapsed};
+        dot.SetResourceReference(Shape.StrokeProperty,"Ink");
         var overlay=new Canvas{IsHitTestVisible=false,ClipToBounds=true};overlay.Children.Add(dot);
         // Keep drawing coordinates unmirrored in Arabic.
         var surface=new Grid{FlowDirection=FlowDirection.LeftToRight};
         surface.Children.Add(board);surface.Children.Add(overlay);
 
-        var status=Label("",13);status.Margin=new Thickness(2,8,0,0);
+        var status=Live("",13);status.Margin=new Thickness(2,10,0,0);
         Button pen=null!,pointer=null!;
         void Mode(bool draw){
             // The inverted mode is the stylus eraser end, which must not edit in pointer mode.
             board.EditingMode=board.EditingModeInverted=draw?InkCanvasEditingMode.Ink:InkCanvasEditingMode.None;
             dot.Visibility=Visibility.Collapsed;
-            pen.Background=draw?ink:chip;pen.Foreground=draw?paper:ink;
-            pointer.Background=draw?chip:ink;pointer.Foreground=draw?ink:paper;
+            Pick(pen,draw);Pick(pointer,!draw);
             status.Text=draw?T("Pen on · Nothing is saved · Esc to close","القلم مفعّل · لا يُحفظ شيء · Esc للإغلاق"):
                 T("Pointer on · Drawing is off · Esc to close","المؤشر مفعّل · الرسم متوقف · Esc للإغلاق");
         }
@@ -58,15 +60,21 @@ sealed partial class SetupWindow {
         tools.Children.Add(ActionButton(T("Undo","تراجع"),()=>{if(board.Strokes.Count>0)board.Strokes.RemoveAt(board.Strokes.Count-1);}));
         tools.Children.Add(ActionButton(T("Clear","مسح"),()=>board.Strokes.Clear()));
 
-        var layout=new DockPanel{Margin=new Thickness(20,12,20,12)};
-        var heading=Label(T("Teaching board","لوحة الشرح"),23,true);
+        var layout=new DockPanel{Margin=new Thickness(28,20,28,16)};
+        var heading=Label(T("Teaching board","لوحة الشرح"),28,true);
         DockPanel.SetDock(heading,Dock.Top);DockPanel.SetDock(tools,Dock.Top);DockPanel.SetDock(status,Dock.Bottom);
         layout.Children.Add(heading);layout.Children.Add(tools);layout.Children.Add(status);
-        layout.Children.Add(new Border{Background=card,CornerRadius=new CornerRadius(18),Padding=new Thickness(12),Child=surface});
+        var frame=Surface(surface);frame.Margin=new Thickness(0);frame.Padding=new Thickness(12);layout.Children.Add(frame);
         host.Content=layout;
         host.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;host.Close();}};
         host.Closed+=(_,_)=>teaching=null;
         Mode(true);host.Show();
+    }
+
+    // The chosen tool is shown by fill and weight, and announced to screen readers.
+    static void Pick(Button tool,bool on){
+        tool.SetResourceReference(StyleProperty,on?"Primary":"Quiet");
+        AutomationProperties.SetItemStatus(tool,on?T("Selected","محدد"):"");
     }
 
     Window? drawing;
@@ -92,7 +100,7 @@ sealed partial class SetupWindow {
         var glass=new SolidColorBrush(Color.FromArgb(1,0,0,0));
         var host=drawing=new Window{Owner=owner,Title=T("Omvia · Draw","أومفيا · رسم"),WindowStyle=WindowStyle.None,
             AllowsTransparency=true,Background=glass,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,Topmost=true,
-            WindowStartupLocation=WindowStartupLocation.Manual,FontFamily=FontFamily};
+            WindowStartupLocation=WindowStartupLocation.Manual,FontFamily=Brand.Face};
         bool ending=false,drifted=false;
         void End(bool drift=false){
             if(ending)return;
@@ -110,12 +118,10 @@ sealed partial class SetupWindow {
         void Mode(bool highlight){
             board.DefaultDrawingAttributes=new DrawingAttributes{Color=highlight?Colors.Yellow:Colors.Red,
                 IsHighlighter=highlight,Width=highlight?20:4,Height=highlight?20:4,FitToCurve=true};
-            pen.Background=highlight?chip:ink;pen.Foreground=highlight?ink:paper;
-            marker.Background=highlight?ink:chip;marker.Foreground=highlight?paper:ink;
+            Pick(pen,!highlight);Pick(marker,highlight);
         }
         var tools=new WrapPanel();
-        var stop=ActionButton(T("Stop all","إيقاف الكل"),()=>{try{stopped();}finally{End();}});
-        stop.Background=Brushes.Firebrick;stop.Foreground=Brushes.White;
+        var stop=Make(T("Stop all","إيقاف الكل"),()=>{try{stopped();}finally{End();}},"Stop");
         tools.Children.Add(stop);
         tools.Children.Add(pen=ActionButton(T("Pen","قلم"),()=>Mode(false)));
         tools.Children.Add(marker=ActionButton(T("Highlighter","تمييز"),()=>Mode(true)));
@@ -125,9 +131,11 @@ sealed partial class SetupWindow {
         tools.Children.Add(status);
         var surface=new Grid{Background=glass};
         surface.Children.Add(board);
-        surface.Children.Add(new Border{Background=card,CornerRadius=new CornerRadius(14),Padding=new Thickness(10,5,10,5),
+        var tray=new Border{CornerRadius=new CornerRadius(20),BorderThickness=new Thickness(1),Padding=new Thickness(14,8,8,8),
             Margin=new Thickness(16),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Top,
-            FlowDirection=FlowDirection,Child=tools});
+            FlowDirection=FlowDirection,Child=tools};
+        // This window is layered, so nothing blurs the app below. Keep the tools on the nearly opaque charcoal.
+        OnInk(tray);tray.SetResourceReference(Border.BackgroundProperty,"Float");surface.Children.Add(tray);
         host.Content=surface;Mode(false);
 
         void Place(){

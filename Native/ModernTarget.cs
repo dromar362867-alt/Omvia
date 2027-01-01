@@ -57,6 +57,7 @@ sealed class ModernTarget {
         if(matches.Length!=1)throw new Exception($"Expected one named control, found {matches.Length}.");
         return matches.GetElement(0);
     }
+    public Box? MarkerBounds {get;}
     ModernTarget(IUIAutomation2 client,Request r,nint h,IUIAutomationElement owner,IUIAutomationElement control){
         ui=client;request=r;window=h;pid=Pid(h);root=owner;element=control;
         framework=control.CurrentFrameworkId;
@@ -76,6 +77,11 @@ sealed class ModernTarget {
             Scope=page.IsFile?"Local page · "+page.LocalPath:page.GetLeftPart(UriPartial.Authority);
         }
         Validate();
+        // Optional presentation data only. Keep provider calls on the binding worker.
+        if(!IsIconic(h))try{
+            var rect=control.CurrentBoundingRectangle;
+            MarkerBounds=new Box(rect.left,rect.top,rect.right,rect.bottom);
+        }catch(System.Runtime.InteropServices.COMException){}
     }
     string DocumentUrl(IUIAutomationElement doc)=>
         (doc.GetCurrentPattern(Value) as IUIAutomationValuePattern)?.CurrentValue??"";

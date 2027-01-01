@@ -16,7 +16,7 @@ def export():
     destination.mkdir(parents=True, exist_ok=True)
     manifest = dict(manifest_version="0.3", name="omvia", display_name="Omvia",
         description="Approve each local Windows action in the Omvia panel.",
-        version="3.0.0-beta.2", author={"name":"Omvia"}, icon="Omvia-symbol.png",
+        version="3.0.0-beta.3", author={"name":"Omvia"}, icon="Omvia-symbol.png",
         compatibility={"platforms":["win32"]}, tools_generated=True,
         server=dict(type="binary", entry_point="runtime/python.exe",
             mcp_config=dict(command="${__dirname}/runtime/python.exe",

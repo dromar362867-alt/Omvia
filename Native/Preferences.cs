@@ -67,6 +67,15 @@ static class Signals {
     }
     static string Name(int slot,string verb)=>@"Local\Omvia.2."+slot+"."+verb;
     public static EventWaitHandle Listen(int slot,string verb)=>new(false,EventResetMode.AutoReset,Name(slot,verb));
+    // Read only. A request keeps its stop handle open only while it is active.
+    public static bool Active(){
+        for(int i=0;i<=2;i++){
+            try{
+                if(EventWaitHandle.TryOpenExisting(Name(i,"stop"),out var handle)){handle.Dispose();return true;}
+            }catch(UnauthorizedAccessException){}
+        }
+        return false;
+    }
     public static int Broadcast(string verb){
         int count=verb=="stop"&&StopTeams()?1:0;
         for(int i=0;i<=2;i++){

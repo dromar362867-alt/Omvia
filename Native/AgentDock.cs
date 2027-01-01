@@ -26,8 +26,8 @@ sealed class AgentDock:Window {
         ShowActivated=false;ShowInTaskbar=false;Topmost=true;
         WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;
         AllowsTransparency=true;Background=Brushes.Transparent;
-        FontFamily=new FontFamily("Segoe UI Variable Text, Segoe UI");
-        Width=Math.Min(480,SystemParameters.WorkArea.Width);
+        FontFamily=Brand.Face;Brand.Paint(this,true);
+        Width=Math.Min(520,SystemParameters.WorkArea.Width);
         SizeToContent=SizeToContent.Height;
         Left=SystemParameters.WorkArea.Right-Width-8;
         Top=SystemParameters.WorkArea.Top+12;
@@ -50,17 +50,16 @@ sealed class AgentDock:Window {
             Cursor=Cursors.SizeAll,ToolTip="Drag to move"};
         var dots=new System.Windows.Shapes.Path{
             Data=Geometry.Parse("M1,2h0.1 M7,2h0.1 M1,7h0.1 M7,7h0.1 M1,12h0.1 M7,12h0.1"),
-            Stroke=Brushes.White,Opacity=.7,StrokeThickness=2.5,
+            Stroke=Brand.Mist,StrokeThickness=2.5,
             StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round,
             VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(4,0,11,0)};
         grip.Children.Add(dots);
-        grip.Children.Add(new Image{Width=24,Height=24,Margin=new Thickness(0,0,6,0),
-            Source=new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Omvia-symbol.png"))});
-        heading.Foreground=Brushes.White;
-        heading.Opacity=.9;
+        // The dock exists only while an agent has a request open, so its loop is always lit.
+        grip.Children.Add(new Loop(28){Margin=new Thickness(0,0,8,0),Active=true});
+        heading.Foreground=Brand.Ivory;
         grip.Children.Add(heading);
         stopHint=Ui.Text(Prefs.T("Esc · Stop all","Esc · إيقاف الكل"),12);
-        stopHint.Foreground=Brushes.White;
+        stopHint.Foreground=Brand.Coral;
         stopHint.Margin=new Thickness(16,0,0,0);
         stopHint.VerticalAlignment=VerticalAlignment.Center;
         grip.Children.Add(stopHint);
@@ -103,11 +102,15 @@ sealed class AgentDock:Window {
         fold.ToolTip=value?Prefs.T("Expand panel","توسيع اللوحة"):Prefs.T("Collapse panel","طي اللوحة");
         AutomationProperties.SetName(fold,(string)fold.ToolTip);
         rows.Visibility=value?Visibility.Collapsed:Visibility.Visible;
-        Width=Math.Min(value?338:480,SystemParameters.WorkArea.Width);
+        Width=Math.Min(value?338:520,SystemParameters.WorkArea.Width);
         heading.Text=Prefs.Current.Arabic?$"Omvia  ·  {stops.Count} مساعد":stops.Count==1?"Omvia  ·  1 agent":$"Omvia  ·  {stops.Count} agents";
     }
     public void Progress(){
         if(compact)heading.Text=string.Join("   ·   ",stops.Keys.Select(p=>p.Summary));
+    }
+    public void SyncCursors(){
+        bool pair=stops.Keys.Count(x=>x.Moving)>1;
+        foreach(var row in stops.Keys)row.PairCursor(pair&&row.Moving);
     }
     public void Add(GlassPanel panel,FrameworkElement item,Action stop){
         stops.Add(panel,stop);
@@ -118,7 +121,7 @@ sealed class AgentDock:Window {
     }
     public void Remove(GlassPanel panel,FrameworkElement item){
         RemoveProp(Win.Handle(this),AutomationProperties.GetAutomationId(item));
-        stops.Remove(panel);
+        stops.Remove(panel);SyncCursors();
         rows.Children.Remove(item);
         Fold(compact);
         if(stops.Count==0)Hide();
@@ -128,14 +131,27 @@ sealed class AgentDock:Window {
 sealed partial class GlassPanel {
     static AgentDock? dock;
     GroupBox? entry;
+    readonly Border cursorMark=new(){Width=24,Height=24,Margin=new Thickness(0,0,10,0)};
+    public bool Paired {get;private set;}
+    public bool Moving {get;private set;}
+    void UpdateCursor(bool running){
+        if(!Attached)return;
+        Moving=running;dock!.SyncCursors();
+    }
+    public void PairCursor(bool pair){
+        if(Paired==pair&&cursorMark.Child!=null)return;
+        Paired=pair;
+        cursorMark.Child=DropMark.Create(DropMark.Tint(agent,pair),24);
+    }
     readonly Button watch=Small("Watch app","↗");
     int teamLane;
     public bool Coordinated=>teamLane!=0;
     public string Summary=>$"{agent}{(teamLane==0?"":" "+teamLane)} {current+1}/{steps.Length}  {clock.Text}";
     public bool Attached=>entry?.Parent!=null;
     internal static Button Small(string name,string glyph){
-        var b=Control(name,27,Tint(name=="Watch app"?(byte)50:(byte)20,255,255,255),Brushes.White);
-        b.FontSize=16;b.Height=27;b.Focusable=true;
+        bool stop=name=="Stop all";
+        var b=Control(name,30,stop?Tint(255,51,32,27):Tint(name=="Watch app"?(byte)40:(byte)16,197,201,176),stop?Brand.Coral:Brand.Ivory);
+        b.FontSize=16;b.Height=30;b.Focusable=true;
         b.Margin=new Thickness(4,0,0,0);b.Content=glyph;
         return b;
     }
@@ -161,20 +177,19 @@ sealed partial class GlassPanel {
         }
         watch.Content=new System.Windows.Shapes.Path{
             Data=Geometry.Parse("M1,7 Q8,-3 15,7 Q8,17 1,7 Z M10.2,7 A2.2,2.2 0 1 1 5.8,7 A2.2,2.2 0 1 1 10.2,7"),
-            Stroke=Brushes.White,StrokeThickness=1.4,StrokeLineJoin=PenLineJoin.Round,
+            Stroke=Brand.Ivory,StrokeThickness=1.4,StrokeLineJoin=PenLineJoin.Round,
             Stretch=Stretch.Uniform,Width=17,Height=14};
         watch.ToolTip=Prefs.T("Watch "+app+" live","مشاهدة "+app);
         expand.ToolTip=Prefs.T("Show steps","عرض الخطوات");
         var identity=new DockPanel();
-        var mark=DropMark.Create(agent,24);
-        mark.Margin=new Thickness(0,0,10,0);
-        identity.Children.Add(mark);
+        PairCursor(false);
+        identity.Children.Add(cursorMark);
         var names=new StackPanel();
         var display=app.ToLowerInvariant() switch{"chrome"=>"Chrome","msedge"=>"Edge",_=>app};
         var title=new DockPanel();
         var name=lane==0?agent:$"{agent} {lane}";
         title.Children.Add(Ui.Text(name,14.5));
-        title.Children.Add(new Border{Width=1,Height=13,Background=Tint(115,255,255,255),
+        title.Children.Add(new Border{Width=1,Height=13,Background=Tint(115,197,201,176),
             Margin=new Thickness(7,0,7,0),VerticalAlignment=VerticalAlignment.Center});
         var label=Ui.Text(display,14);
         label.FontWeight=FontWeights.Normal;
@@ -182,7 +197,7 @@ sealed partial class GlassPanel {
         label.ToolTip=app;
         title.Children.Add(label);
         names.Children.Add(title);
-        var state=Ui.Text("",12.5,Tint(226,245,248,255));
+        var state=Ui.Text("",12.5,Brand.Mist);
         state.FontWeight=FontWeights.Normal;
         state.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Text"){Source=Status});
         state.TextTrimming=TextTrimming.CharacterEllipsis;
@@ -193,7 +208,7 @@ sealed partial class GlassPanel {
         controls.Children.Add(identity);
         body.Children.Insert(0,controls);
         Detail.FontSize=13;
-        Detail.Foreground=Brushes.White;
+        Detail.Foreground=Brand.Ivory;
         Detail.Margin=new Thickness(34,5,2,0);
         details.MaxHeight=124;
         hint.FontSize=12;
@@ -201,7 +216,7 @@ sealed partial class GlassPanel {
             VisualTree=new FrameworkElementFactory(typeof(ContentPresenter))};
         entry=new GroupBox{Template=template,
             Content=new Border{Padding=new Thickness(0,10,0,10),BorderThickness=new Thickness(0,1,0,0),
-                BorderBrush=Tint(55,255,255,255),Child=body}};
+                BorderBrush=Tint(48,197,201,176),Child=body}};
         AutomationProperties.SetAutomationId(entry,"Worker-"+source);
         AutomationProperties.SetName(entry,name+" · "+app);
     }

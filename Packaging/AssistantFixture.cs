@@ -125,6 +125,64 @@ sealed partial class SetupWindow {
             Console.WriteLine("Synthetic correction cancelled Practice review, invalidated Watch and staged only the new draft.");
         }finally{if(!pad.HasExited)pad.CloseMainWindow();}
     }
+    [DllImport("user32.dll",EntryPoint="GetWindowLongW")] static extern int EdgeStyle(nint h,int index);
+    void TestIsland(){
+        var path=Path.GetFullPath("Packaging/work/app/engine/OmviaPractice.exe");
+        using var pad=Process.Start(new ProcessStartInfo(path){UseShellExecute=false})!;
+        try{
+            AwaitUI(()=>{pad.Refresh();return pad.MainWindowHandle!=0;},"Island Practice");
+            var h=pad.MainWindowHandle;
+            AssertUI(Win.Pid(h)==pad.Id&&pad.MainModule?.FileName==path&&SetWindowText(h,"Practice "+Guid.NewGuid().ToString("N")),"Practice identity");
+            Prefs.Current=new Prefs{Theme=2};
+            ApplyTheme();
+            OpenStudio(()=>[h],()=>[],true);
+            var host=studio!;
+            var island=host.OwnedWindows.OfType<Island>().Single();
+            var editor=ChildrenOf<TextBox>(island).Single();
+            AssertUI(!ChildrenOf<ComboBox>(island).Any(x=>x.IsVisible)&&editor.IsVisible&&Edges().Length==0,"Minimal idle bar");
+            var work=Win.WorkAt(island.Center);
+            var center=(work.Left+work.Right)/2;
+            AssertUI(Math.Abs(island.Center.X-center)<=2&&Win.Bounds(Win.Handle(island)).Top-work.Top<60,"Initial upper center");
+            island.Anchor=new(center+6,work.Top+3);
+            island.Place(true);
+            AssertUI(Math.Abs(island.Center.X-center)<=2,"Magnetic center");
+            Click("Island options");
+            var picker=ChildrenOf<ComboBox>(island).Single();
+            var toggle=ChildrenOf<CheckBox>(island).Single();
+            Window[] Edges()=>Application.Current.Windows.Cast<Window>().Where(x=>x.Title=="Omvia Aurora"&&x.IsVisible).ToArray();
+            void Click(string label){
+                island.UpdateLayout();
+                var b=ChildrenOf<Button>(island).Single(x=>Equals(x.Content,label)||AutomationProperties.GetName(x)==label);
+                AssertUI(b.IsVisible&&b.IsEnabled,"Island "+label);
+                b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                island.UpdateLayout();
+            }
+            void Arm(){
+                AssertUI(toggle.IsVisible&&toggle.IsEnabled&&toggle.IsChecked==false,"Opt-in only");
+                toggle.IsChecked=true;toggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                AwaitUI(()=>editor.IsEnabled&&Edges().Length==4,"Live Watch");
+                AssertUI(Edges().All(x=>(EdgeStyle(Win.Handle(x),-20)&0x8000020)==0x8000020),"Non-activating click-through");
+            }
+            island.UpdateLayout();
+
+            editor.SetCurrentValue(TextBox.TextProperty,"Quick draft");
+            picker.SelectedIndex=0;
+            AssertUI(editor.Text=="Quick draft"&&Edges().Length==0,"Selection alone must not watch");
+            Arm();
+            Click("Minimize");
+            AwaitUI(()=>island.Span<=61&&!editor.IsVisible&&Edges().Length==0,"Collapse stops observation");
+            Click("Island options");
+            AwaitUI(()=>editor.IsEnabled&&island.Span>400&&Edges().Length==4,"Reopen observes the same window");
+            Click("Stop");
+            AssertUI(Edges().Length==0&&!toggle.IsChecked.GetValueOrDefault(),"Stop revokes permission");
+            Click("Island options");
+            Arm();
+            AssertUI(SetWindowText(h,"Practice changed "+Guid.NewGuid().ToString("N")),"Rename Practice");
+            AwaitUI(()=>Edges().Length==0&&toggle.IsChecked==false,"Target changed");
+            host.Close();
+            Console.WriteLine("Island consent, click-through aurora, collapse, reopen, Stop and target loss passed.");
+        }finally{if(!pad.HasExited)pad.CloseMainWindow();}
+    }
     void TestReplan(){
         string path=Path.GetFullPath("Packaging/work/app/engine/OmviaPractice.exe");
         using var pad=Process.Start(new ProcessStartInfo(path,"--rounds"){UseShellExecute=false})!;
@@ -266,6 +324,13 @@ sealed partial class SetupWindow {
             draft.Text="Replacement";draft.IsEnabled=false;
             bar.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
             AssertUI(editor.Text=="Replacement"&&!editor.IsEnabled,"Replacement");
+            void Reveal(Window panel){
+                var menu=ChildrenOf<Button>(panel).Single(x=>AutomationProperties.GetName(x)==(ar?"خيارات الجزيرة":"Island options"));
+                AssertUI(menu.IsVisible&&menu.IsEnabled,"Island options");
+                menu.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                panel.UpdateLayout();
+            }
+            Reveal(bar);
             Press(bar,"Interrupt","مقاطعة");Press(bar,"Stop all","إيقاف الكل");
             AssertUI(stops==1&&interrupts==1,"Controls");
             Press(bar,"Teach","تعليم");
@@ -337,13 +402,28 @@ sealed partial class SetupWindow {
                 using var stream=File.Create(Path.Combine(AppContext.BaseDirectory,ar?"ar.png":"en.png"));
                 encoder.Save(stream);
             }
+            Reveal(floating);
             Press(floating,"Workspace","مساحة العمل");
             AssertUI(workspace.OwnedWindows.Count==0,"Restore should not reopen");
             AssertUI(ChildrenOf<TextBox>(workspace).Any(x=>x.Text=="Practice edit"),"Saved draft");
             workspace.Close();
+            home.OpenStudio(()=>[],()=>["Sample Windows App"],true);
+            var directHost=home.studio!;
+            var directQuick=directHost.OwnedWindows.Cast<Window>().Single();
+            directQuick.UpdateLayout();
+            AssertUI(directQuick.IsVisible&&!directHost.IsVisible,"Quick launch visibility");
+            ChildrenOf<TextBox>(directQuick).Single().SetCurrentValue(TextBox.TextProperty,"Quick draft");
+            Reveal(directQuick);
+            Press(directQuick,"Workspace","مساحة العمل");
+            directHost.UpdateLayout();
+            AssertUI(directHost.IsVisible&&directHost.OwnedWindows.Count==0&&
+                ChildrenOf<TextBox>(directHost).Any(x=>x.Text=="Quick draft"),"Quick launch draft");
+            directHost.Close();
+            Console.WriteLine("Quick launch and workspace handoff passed "+(ar?"AR":"EN"));
             Console.WriteLine("Dashboard full screen, installed search, glass, draft, stop and teaching passed "+(ar?"AR":"EN"));
         }
-        if(args.Contains("--correction")){home.TestCorrection();home.TestReplan();}
+        if(args.Contains("--island"))home.TestIsland();
+        if(args.Contains("--correction")){home.TestCorrection();home.TestReplan();home.TestIsland();}
         owner.Close();home.Close();app.Shutdown();
         return 0;
     }

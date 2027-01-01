@@ -4,7 +4,7 @@ import zipfile
 
 root=Path(__file__).resolve().parents[1]
 app=root/"Packaging/work/app"
-with zipfile.ZipFile(root/"release/Omvia-Portable-3.0.0-beta.2-x64.zip","w",zipfile.ZIP_DEFLATED,compresslevel=2) as z:
+with zipfile.ZipFile(root/"release/Omvia-Portable-3.0.0-beta.3-x64.zip","w",zipfile.ZIP_DEFLATED,compresslevel=2) as z:
     for line in (app/"manifest.sha256").read_text(encoding="utf8").splitlines():
         _,rel=line.split("  ",1)
         z.write(app/rel,rel)

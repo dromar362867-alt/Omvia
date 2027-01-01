@@ -73,8 +73,16 @@ static class VisualCheck {
                 using var file=File.Create(fileName);enc.Save(file);
             }
             Render("Agent panel.png");
+            if(claude.Paired||DropMark.Tint("Claude")!=DropMark.Olive||DropMark.Tint("Codex")!=DropMark.Olive)
+                throw new Exception("Solo cursor must be olive");
+            codex.Running(false);
+            if(!codex.Paired||!claude.Paired||DropMark.Tint("Codex",true)!=Color.FromRgb(74,159,255)||
+                DropMark.Tint("Claude",true)!=Color.FromRgb(255,145,61))throw new Exception("Paired cursor colours");
+            await Task.Delay(100);
+            Render("Agent pair.png");
             codex.ToggleList();
             claude.Running(true);
+            if(codex.Paired||claude.Paired)throw new Exception("Pause must restore solo colour");
             await Task.Delay(150);
             Render("Checks/bin/Agent checklist.png");
             codex.Detach();claude.Detach();

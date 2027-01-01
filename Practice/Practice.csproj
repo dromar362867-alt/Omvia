@@ -6,9 +6,12 @@
     <Nullable>enable</Nullable>
     <AssemblyName>OmviaPractice</AssemblyName>
     <ApplicationManifest>../Native/app.manifest</ApplicationManifest>
-    <ApplicationIcon>../Brand-V3/Omvia.ico</ApplicationIcon>
-    <Version>3.0.0-beta.2</Version>
-    <FileVersion>3.0.0.2</FileVersion>
+    <ApplicationIcon>../Brand-M11/Omvia.ico</ApplicationIcon>
+    <Version>3.0.0-beta.3</Version>
+    <FileVersion>3.0.0.3</FileVersion>
   </PropertyGroup>
-  <ItemGroup><Resource Include="../Brand-V3/Omvia-symbol.png" Link="Omvia-symbol.png" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Native/Art.cs" Link="Art.cs" />
+    <Resource Include="../Brand-M11/idle.png" Link="idle.png" />
+  </ItemGroup>
 </Project>
