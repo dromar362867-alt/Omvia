@@ -342,6 +342,7 @@ partial class Session {
             }
             if(test)Arm();
             await Approval();
+            if(policy.ExtraDelay()>0)await Task.Delay(policy.ExtraDelay(),cancel.Token);
             Guard();
             halo.Hide();
             aurora.Show(dest,target);

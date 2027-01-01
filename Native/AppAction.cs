@@ -230,7 +230,7 @@ partial class Session {
         status.Text=Prefs.T("Checking","جارٍ الفحص");
         panel.Advance(firstStep+1);
         // Allow time to pause or amend before dispatch.
-        await Task.Delay(1400,token);
+        await Task.Delay(1400+policy.ExtraDelay(),token);
         while(true){
             if(paused){
                 await play!.Task.WaitAsync(token);

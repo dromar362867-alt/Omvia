@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <StartupObject>SetupWindow</StartupObject>
+    <OutputType>Exe</OutputType>
+    <DisableWinExeOutputInference>true</DisableWinExeOutputInference>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)AssistantFixture.cs" />
+  </ItemGroup>
+</Project>

@@ -15,13 +15,14 @@ sealed partial class SetupWindow {
     Window? studio;
     Action? stopStudio;
     static string StudioName=>T("Open workspace","مساحة العمل");
-    void OpenStudio(){
+    void OpenStudio()=>OpenStudio(Win.VisibleWindows);
+    void OpenStudio(Func<List<nint>> sourcesForWatch){
         if(studio!=null){studio.WindowState=WindowState.Normal;studio.Activate();return;}
         var host=studio=new Window{Owner=this,Title=T("Omvia · Workspace","أومفيا · مساحة العمل"),
             Width=Math.Min(720,SystemParameters.WorkArea.Width),Height=Math.Min(800,SystemParameters.WorkArea.Height),
             Background=Background,FontFamily=FontFamily,FlowDirection=FlowDirection,WindowStartupLocation=WindowStartupLocation.CenterScreen};
         var page=new StackPanel{Margin=new Thickness(23,12,23,10)};
-        host.Content=new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        var shell=new DockPanel();host.Content=shell;
         var heading=new DockPanel();
         heading.Children.Add(new Image{Source=new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Omvia-symbol.png")),Width=40,Margin=new Thickness(0,0,10,0)});
         heading.Children.Add(Label(T("Omvia workspace","مساحة عمل أومفيا"),23,true));page.Children.Add(heading);
@@ -34,6 +35,9 @@ sealed partial class SetupWindow {
         WrapPanel Row(StackPanel group){
             var row=new WrapPanel{Margin=new Thickness(0,6,0,0)};group.Children.Add(row);return row;
         }
+        var assist=Section(T("Assistant","المساعد"),T("Choose Listen on / off to start. Say “stop” to interrupt, or “correct” and a new draft. Say “Omvia” first if the name option is on. Stop always works without the name. Voice cannot approve. Watch again after interrupting.",
+            "اختر تشغيل / إيقاف الاستماع للبدء. قل «توقف» للمقاطعة، أو «صحح» ثم المسودة الجديدة. ابدأ بكلمة «أومفيا» إذا كان خيار الاسم مفعّلًا. الصوت لا ينفّذ أي إجراء؛ اختر راقب مجددًا بعد المقاطعة."));
+        var micState=Label("",14,true);
         var watch=Section(T("1   Watch","١   راقب"),T("Choose one open window. Only common control names are listed. No screenshots.","اختر نافذة مفتوحة. تُعرض أسماء العناصر الشائعة فقط دون صور."));
         var windows=new ComboBox{Padding=new Thickness(7),FontSize=14,Margin=new Thickness(0,6,0,0)};
         AutomationProperties.SetName(windows,T("Choose a window","اختر نافذة"));watch.Children.Add(windows);
@@ -65,14 +69,79 @@ sealed partial class SetupWindow {
         reply.FlowDirection=FlowDirection.LeftToRight;reply.AcceptsReturn=true;
         var run=Row(chat);
         var status=Label(T("Ready · Nothing shared","جاهز · لم تتم مشاركة شيء"),14,true);
-        status.Margin=new Thickness(0,10,0,6);page.Children.Add(status);
+        status.Margin=new Thickness(0,10,0,6);var strip=new DockPanel{Margin=new Thickness(18,6,18,6)};
+        DockPanel.SetDock(strip,Dock.Bottom);shell.Children.Add(strip);
+        strip.Children.Add(micState);
+        var emergency=ActionButton(StopAll,()=>Signal("stop"),true);
+        DockPanel.SetDock(emergency,Dock.Right);strip.Children.Add(emergency);
+        status.Margin=new Thickness(12,0,12,0);status.MaxHeight=80;status.TextTrimming=TextTrimming.CharacterEllipsis;
+        strip.Children.Add(status);
+        shell.Children.Add(new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
         var bottom=Row(page);
         TaskCard? cardNow=null;
         CancellationTokenSource? current=null;
         SpeechRecognitionEngine? mic=null;
         SpeechSynthesizer? speech=null;
+        Conversation voice=null!;
+        Window? compact=null;
+        string? stopNote=null;
+        void ShowMic(){
+            var text=mic!=null?T("● Dictating","● إملاء"):voice.Listening?T("● Listening","● الاستماع يعمل"):T("○ Microphone off","○ الميكروفون متوقف");
+            micState.Text=text;
+            if(compact?.FindName("MicState") is TextBlock small)small.Text=text;
+        }
+        void Quiet(){try{speech?.SpeakAsyncCancelAll();}catch(Exception){}}
+        bool VoiceBusy(){
+            if(!voice.Listening){voice.Stop();return false;}
+            status.Text=T("Turn listening off first.","أوقف الاستماع أولًا.");return true;
+        }
+        void Progress(string text){
+            if(!Prefs.Current.SpeakProgress)return;
+            Quiet();try{voice.Say(text);}catch(Exception){}
+        }
+        void Listen(){
+            if(voice.Listening){voice.Stop();status.Text=T("Microphone off","الميكروفون متوقف");}
+            else{
+                StopMic();Quiet();
+                status.Text=voice.Start(Prefs.Current.RequireName)
+                    ?T("Listening · Say “stop” or “correct” and a draft · Esc to end","الاستماع يعمل · قل «توقف» أو «صحح» ثم المسودة · Esc للإنهاء")
+                    :T("Listening is unavailable. Use Interrupt or type a draft.","الاستماع غير متاح. استخدم مقاطعة أو اكتب مسودة.");
+            }
+            ShowMic();
+        }
+        void Interrupt(string? correction){
+            var words=correction?.Trim();
+            bool staged=words is {Length:>0 and <=600};
+            // Set first: cancelling may run the stopped task's catch block synchronously.
+            stopNote=staged?T("Stopped. Review the corrected draft and any partial changes, then choose Watch again.","تم الإيقاف. راجع المسودة المصححة وأي تغييرات جزئية، ثم اختر راقب مجددًا.")
+                :T("Stopped. Check for partial changes, then choose Watch again.","تم الإيقاف. تحقق من أي تغييرات جزئية، ثم اختر راقب مجددًا.");
+            Signal("stop");Reset();
+            if(staged)prompt.Text=words!;
+            status.Text=stopNote;
+        }
+        void Teach(){
+            if(current!=null){status.Text=T("Stop the current action before teaching.","أوقف الإجراء الحالي قبل التعليم.");return;}
+            StopMic();voice.Stop();Quiet();ShowMic();OpenTeaching(host);
+        }
+        void ToggleCompact(){
+            if(compact!=null){
+                compact.Close();
+                if(host.WindowState==WindowState.Minimized)host.WindowState=WindowState.Normal;
+                host.Activate();return;
+            }
+            var small=compact=Floating(host,prompt,status,Listen,()=>Interrupt(null),()=>Signal("stop"),Teach,ToggleCompact);
+            small.PreviewKeyDown+=Keys;
+            small.Closed+=(_,_)=>{compact=null;StopMic();voice.Stop();ShowMic();};
+            ShowMic();small.Show();small.Activate();
+        }
+        void Keys(object sender,KeyEventArgs e){
+            if(e.Key==Key.Escape&&!e.Handled){e.Handled=true;Signal("stop");}
+            if(e.Key==Key.F8&&!e.IsRepeat&&current==null){e.Handled=true;Dictate();}
+            var key=e.Key==Key.System?e.SystemKey:e.Key; // WPF reports F10 as a system key.
+            if(key==Key.F9+Prefs.Current.Shortcut&&!e.IsRepeat&&Keyboard.Modifiers==ModifierKeys.None){e.Handled=true;ToggleCompact();}
+        }
         void StopMic(){
-            var old=mic;mic=null;
+            var old=mic;mic=null;ShowMic();
             try{old?.RecognizeAsyncCancel();old?.Dispose();}catch(Exception){}
         }
         var monitor=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
@@ -98,22 +167,23 @@ sealed partial class SetupWindow {
         follow.Unchecked+=(_,_)=>monitor.Stop();
         void Stop(){
             follow.IsChecked=false;monitor.Stop();
-            current?.Cancel();StopMic();
-            try{speech?.SpeakAsyncCancelAll();}catch(Exception){}
+            current?.Cancel();StopMic();voice.Stop();Quiet();ShowMic();
         }
+        voice=new Conversation(Dispatcher,Interrupt,text=>{status.Text=text;ShowMic();});
+        ShowMic();
+        void Silence(){StopMic();voice.Stop();Quiet();ShowMic();}
+        host.StateChanged+=(_,_)=>{if(host.WindowState==WindowState.Minimized)Silence();};
+        host.IsVisibleChanged+=(_,_)=>{if(!host.IsVisible)Silence();};
         stopStudio=Stop;
-        host.Closed+=(_,_)=>{Stop();speech?.Dispose();stopStudio=null;studio=null;};
-        host.PreviewKeyDown+=(_,e)=>{
-            if(e.Key==Key.Escape)Stop();
-            if(e.Key==Key.F8&&!e.IsRepeat&&current==null){e.Handled=true;Dictate();}
-        };
+        host.Closed+=(_,_)=>{compact?.Close();Stop();voice.Dispose();speech?.Dispose();stopStudio=null;studio=null;};
+        host.PreviewKeyDown+=Keys;
         void Reset(){
             follow.IsChecked=false;cardNow=null;fields.ItemsSource=null;fields.Visibility=Visibility.Collapsed;reply.Clear();
         }
         void Refresh(){
             Reset();
             var list=new List<LocalTarget>();
-            foreach(var h in Win.VisibleWindows())try{list.Add(LocalTarget.Read(h));}catch(Exception){}
+            foreach(var h in sourcesForWatch())try{list.Add(LocalTarget.Read(h));}catch(Exception){}
             windows.ItemsSource=list;
             status.Text=T("Select a window, then choose Watch.","حدد نافذة ثم اختر راقب.");
         }
@@ -128,6 +198,7 @@ sealed partial class SetupWindow {
         }
         void Dictate(){
             if(mic!=null){StopMic();status.Text=T("Microphone off","الميكروفون متوقف");return;}
+            if(VoiceBusy())return;
             try{
                 speech?.SpeakAsyncCancelAll();
                 var engine=mic=new SpeechRecognitionEngine();
@@ -139,14 +210,15 @@ sealed partial class SetupWindow {
                     if(!string.IsNullOrWhiteSpace(words)&&words.Length<=600)prompt.Text=words;
                     status.Text=string.IsNullOrWhiteSpace(words)?T("No speech captured.","لم يتم التعرف على كلام."):T("Review the words before continuing.","راجع الكلمات قبل المتابعة.");
                 });
-                engine.RecognizeAsync(RecognizeMode.Single);
+                engine.RecognizeAsync(RecognizeMode.Single);ShowMic();
                 status.Text=T("Listening for one phrase · Esc to stop","الاستماع لعبارة واحدة · Esc للإيقاف");
             }catch(Exception){StopMic();status.Text=T("Type or use Win + H in the task box.","اكتب أو استخدم Win + H.");}
         }
         async Task Run(string verb){
             if(current!=null)return;
             if(verb=="mic"){Dictate();return;}
-            StopMic();
+            StopMic();stopNote=null;
+            bool acting=verb is "direct" or "plan",succeeded=false;
             using var life=current=new CancellationTokenSource(TimeSpan.FromMinutes(6));
             var token=life.Token;
             foreach(var b in controls)b.IsEnabled=false;
@@ -162,12 +234,13 @@ sealed partial class SetupWindow {
                         await Task.Delay(100,token);practice.Refresh();
                         if(practice.MainWindowHandle!=0)break;
                     }
+                    token.ThrowIfCancellationRequested();
                     Refresh();
                     windows.SelectedItem=windows.Items.Cast<LocalTarget>().FirstOrDefault(w=>w.ProcessId==practice.Id);
                     status.Text=T("Choose Watch, then try a draft in Title or Draft.","اختر راقب ثم جرّب كتابة مسودة.");
                     return;
                 }
-                if(verb=="speak"){speech??=new SpeechSynthesizer();speech.SpeakAsyncCancelAll();speech.SpeakAsync(status.Text);return;}
+                if(verb=="speak"){if(VoiceBusy())return;speech??=new SpeechSynthesizer();speech.SpeakAsyncCancelAll();speech.SpeakAsync(status.Text);return;}
                 if(verb=="paste"){
                     reply.Clear();
                     var pasted=Clipboard.GetText();
@@ -178,11 +251,14 @@ sealed partial class SetupWindow {
                 }
                 if(verb is "calculator" or "notepad" or "whatsapp"){
                     var launch=await LocalAgent.Run(new("Local 1","open",verb),token);
+                    token.ThrowIfCancellationRequested();
                     status.Text=launch.GetProperty("message").GetString();return;
                 }
                 if(windows.SelectedItem is not LocalTarget target){status.Text=T("Select a window first.","اختر نافذة أولًا.");return;}
                 status.Text=T("Checking the window…","التحقق من النافذة…");
+                if(acting)Progress(T("Checking","جارٍ التحقق"));
                 var labels=await Task.Run(()=>ControlMap.Read(target),token).WaitAsync(TimeSpan.FromSeconds(10),token);
+                token.ThrowIfCancellationRequested();
                 if(verb=="watch"){
                     var resume=follow.IsChecked;Reset();
                     if(labels.Length==0){status.Text=T("No supported labels. Try a different window.","لم نجد أسماء مدعومة. جرّب نافذة أخرى.");return;}
@@ -198,12 +274,16 @@ sealed partial class SetupWindow {
                     var words=prompt.Text.Trim();
                     var task=verb=="copy"?card.ChatPrompt(words):card.Prompt(words);
                     if(verb=="copy"){
-                        if(MessageBox.Show(host,task,T("Copy this exact prompt?","نسخ هذا الطلب؟"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){
+                        var answer=MessageBox.Show(host,task,T("Copy this exact prompt?","نسخ هذا الطلب؟"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No);
+                        token.ThrowIfCancellationRequested();
+                        if(answer==MessageBoxResult.Yes){
                             Clipboard.SetText(task);status.Text=T("Paste in Claude or ChatGPT. Copy the reply, then choose Paste reply here.","ألصق الطلب في Claude أو ChatGPT. انسخ الرد ثم اختر لصق الرد هنا.");
                         }else status.Text=T("Nothing copied.","لم يُنسخ شيء.");
                     }else{
                         await LocalAgent.CheckModel(token);
-                        reply.Text=await LocalAgent.Ask(task,null,token);
+                        var suggestion=await LocalAgent.Ask(task,null,token);
+                        token.ThrowIfCancellationRequested();
+                        reply.Text=suggestion;
                         status.Text=T("Local suggestion ready. Check it before review.","اقتراح محلي جاهز. راجعه أولًا.");
                     }
                     return;
@@ -216,7 +296,8 @@ sealed partial class SetupWindow {
                     bool button=label.StartsWith("Button · ",StringComparison.Ordinal);
                     var control=label[(button?9:8)..];
                     if(verb=="guide"){
-                        hidden=true;host.Hide();Hide();
+                        // Never listen while both indicators are hidden.
+                        voice.Stop();hidden=true;compact?.Hide();host.Hide();Hide();
                         await Task.Delay(300,token);
                         var point=await Task.Run(()=>target.Point(control,button),token).WaitAsync(TimeSpan.FromSeconds(6),token);
                         action=new("Local 1","guide",target.App,target.Caption,point.X,point.Y);
@@ -228,16 +309,19 @@ sealed partial class SetupWindow {
                     }
                 }
                 token.ThrowIfCancellationRequested();target.Check();
-                if(verb=="plan"||verb=="direct")Reset();
+                if(acting)Reset();
                 status.Text=T("Review each request on the Omvia panel.","راجع كل طلب في لوحة أومفيا.");
+                if(acting)Progress(T("Ready for review","جاهز للمراجعة"));
                 var response=await LocalAgent.Run(action,token);
+                token.ThrowIfCancellationRequested();
+                succeeded=response.GetProperty("ok").GetBoolean();
                 status.Text=response.GetProperty("message").GetString();
-                if(verb=="plan"&&response.GetProperty("ok").GetBoolean())
+                if(verb=="plan"&&succeeded)
                     status.Text+=T(" Check the result. Choose Watch for a fresh card before continuing.",
                         " تحقق من النتيجة واختر راقب للحصول على بطاقة جديدة قبل المتابعة.");
                 if(response.TryGetProperty("guidance",out var revised)&&revised.GetString() is string text)prompt.Text=text;
-                if(!response.GetProperty("ok").GetBoolean())Reset();
-            }catch(OperationCanceledException){status.Text=T("Stopped. Check for partial changes.","تم الإيقاف. تحقق من أي تغييرات.");}
+                if(!succeeded)Reset();
+            }catch(Exception e) when(e is OperationCanceledException||token.IsCancellationRequested){status.Text=stopNote??T("Stopped. Check for partial changes.","تم الإيقاف. تحقق من أي تغييرات.");}
             catch(Exception){
                 status.Text=verb switch{
                     "paste"=>T("Could not read the clipboard. Try Paste reply again.","تعذرت قراءة الحافظة. اختر لصق الرد مجددًا."),
@@ -245,18 +329,48 @@ sealed partial class SetupWindow {
                     "model"=>T("Local planning requires Ollama with gemma3:4b and a task.","التخطيط المحلي يتطلب Ollama و gemma3:4b ومهمة."),
                     _=>T("Check the window and input. Stop if the result is unclear.","افحص النافذة والنص. توقف إذا كانت النتيجة غير واضحة.")};
             }finally{
-                if(hidden&&studio==host){Show();host.Show();host.Activate();}
+                if(hidden&&studio==host){Show();host.Show();host.Activate();compact?.Show();}
+                if(acting&&studio==host){
+                    if(!succeeded)Reset();
+                    voice.Stop();ShowMic();
+                    if(!token.IsCancellationRequested&&host.IsVisible&&host.WindowState!=WindowState.Minimized)Progress(succeeded?T("Finished","انتهى"):T("Failed","لم يكتمل"));
+                }
                 current=null;foreach(var b in controls)b.IsEnabled=true;
                 follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=true;
             }
         }
+        var talk=Row(assist);
+        talk.Children.Add(ActionButton(T("Listen on / off","تشغيل / إيقاف الاستماع"),Listen,true));
+        talk.Children.Add(ActionButton(T("Interrupt","مقاطعة"),()=>Interrupt(null),false));
+        talk.Children.Add(ActionButton(T("Compact view","عرض مصغّر"),ToggleCompact,false));
+        talk.Children.Add(ActionButton(T("Teach","تعليم"),Teach,false));
+        var options=new StackPanel();
+        assist.Children.Add(new Expander{Header=T("Assistant preferences","تفضيلات المساعد"),Content=options,Foreground=ink,FontSize=14,Margin=new Thickness(0,8,0,0)});
+        ComboBox Choice(string name,int index,params string[] items){
+            var box=new ComboBox{ItemsSource=items,SelectedIndex=index,Padding=new Thickness(7),FontSize=14,Margin=new Thickness(0,4,0,0)};
+            AutomationProperties.SetName(box,name);options.Children.Add(Label(name,13));options.Children.Add(box);return box;
+        }
+        CheckBox Option(string name,bool on){
+            var box=new CheckBox{Content=name,IsChecked=on,Foreground=ink,Margin=new Thickness(0,8,0,0)};options.Children.Add(box);return box;
+        }
+        var pace=Choice(T("Pace","السرعة"),Prefs.Current.Pace,T("Standard","عادية"),T("Steady","متأنية"),T("Slow","بطيئة"));
+        var shortcut=Choice(T("Compact view shortcut","اختصار العرض المصغّر"),Prefs.Current.Shortcut,"F9","F10","F11");
+        var named=Option(T("Require “Omvia” before corrections","اشتراط «أومفيا» قبل التصحيح"),Prefs.Current.RequireName);
+        var spoken=Option(T("Speak generic progress only","نطق حالة التقدم العامة فقط"),Prefs.Current.SpeakProgress);
+        Row(options).Children.Add(ActionButton(T("Save preferences","حفظ التفضيلات"),()=>{
+            if(current!=null)return;
+            Silence();
+            try{
+                Prefs.Save(Prefs.Current with{Pace=pace.SelectedIndex,Shortcut=shortcut.SelectedIndex,RequireName=named.IsChecked==true,SpeakProgress=spoken.IsChecked==true});
+                status.Text=T("Preferences saved. Listening is off.","تم حفظ التفضيلات. الاستماع متوقف.");
+            }catch(Exception){status.Text=T("Could not save preferences. Try again.","تعذر حفظ التفضيلات. حاول مجددًا.");}
+        },false));
         Add(sources,T("Watch","راقب"),"watch",true);Add(sources,T("Practice","تجربة"),"practice");Add(sources,T("Refresh windows","تحديث النوافذ"),"refresh");
         Add(sources,T("Open Notepad","افتح المفكرة"),"notepad");Add(sources,T("Calculator","الحاسبة"),"calculator");Add(sources,"WhatsApp","whatsapp");
         Add(guide,T("Guide me","أرشدني"),"guide",true);
         Add(direct,T("Do selected action","نفّذ الإجراء المحدد"),"direct",true);Add(direct,T("Dictate · F8","إملاء · F8"),"mic");
         Add(send,T("Copy for free chat","نسخ للمحادثة المجانية"),"copy");Add(send,T("Plan locally · Ollama","خطة محلية · Ollama"),"model");
         Add(run,T("Paste reply","لصق الرد"),"paste");Add(run,T("Review plan","مراجعة الخطة"),"plan",true);
-        bottom.Children.Add(ActionButton(StopAll,()=>Signal("stop"),true));
         Add(bottom,T("Read status aloud","قراءة الحالة"),"speak");
         Refresh();host.Show();
     }

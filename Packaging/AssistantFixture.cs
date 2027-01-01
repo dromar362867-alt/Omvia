@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.IO;
+using System.Diagnostics;
+using System.Reflection;
+using System.Threading;
+using System.Runtime.InteropServices;
+using System.Windows.Automation;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Ink;
+using System.Windows.Input;
+using System.Windows.Threading;
+
+sealed partial class SetupWindow {
+    static IEnumerable<T> ChildrenOf<T>(DependencyObject root){
+        if(root is T item)yield return item;
+        for(int i=0;i<VisualTreeHelper.GetChildrenCount(root);i++)
+            foreach(var child in ChildrenOf<T>(VisualTreeHelper.GetChild(root,i)))yield return child;
+    }
+    static void AssertUI(bool ok,string name){if(!ok)throw new Exception(name);}
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern bool SetWindowText(nint h,string title);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern nint FindWindow(string? type,string title);
+    static void AwaitUI(Func<bool> ready,string reason){
+        var clock=Stopwatch.StartNew();
+        while(!ready()){
+            if(clock.ElapsedMilliseconds>15000)throw new Exception(reason);
+            Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+            Thread.Sleep(40);
+        }
+    }
+    void TestCorrection(){
+        // A real workspace interruption uses Stop all. Refuse to run alongside any active worker.
+        foreach(string key in new[]{@"Local\Omvia.Team.Stop.4",@"Local\Omvia.2.0.stop",@"Local\Omvia.2.1.stop",@"Local\Omvia.2.2.stop"})
+            if(EventWaitHandle.TryOpenExisting(key,out var signal)){signal.Dispose();throw new Exception("Worker active");}
+        var path=Path.GetFullPath("Packaging/work/app/engine/OmviaPractice.exe");
+        using var pad=Process.Start(new ProcessStartInfo(path){UseShellExecute=false})!;
+        try{
+            AwaitUI(()=>{pad.Refresh();return pad.MainWindowHandle!=0;},"Practice");
+            var h=pad.MainWindowHandle;
+            string title="Practice "+Guid.NewGuid().ToString("N");
+            AssertUI(Win.Pid(h)==pad.Id&&pad.MainModule?.FileName==path&&SetWindowText(h,title),"Fixture identity");
+            Prefs.Current=new Prefs{RequireName=true};
+            ApplyTheme();
+            OpenStudio(()=>[h]);
+            var w=studio!;
+            w.UpdateLayout();
+            void Click(string label)=>ChildrenOf<Button>(w).Single(b=>Equals(b.Content,label)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var picker=ChildrenOf<ComboBox>(w).Single(b=>AutomationProperties.GetName(b)=="Choose a window");
+            picker.SelectedIndex=0;
+            AssertUI(picker.SelectedItem is LocalTarget t&&t.Handle==h&&t.Caption==title,"Target");
+            Click("Watch");
+            var editor=ChildrenOf<TextBox>(w).Single(x=>x.MaxLength==600);
+            AwaitUI(()=>editor.IsEnabled,"Watch timeout");
+            var fields=ChildrenOf<ComboBox>(w).Single(b=>AutomationProperties.GetName(b)=="Visible controls");
+            fields.SelectedItem="Field · Title";
+            AssertUI(fields.SelectedIndex>=0,"No synthetic field");
+            editor.Text="Initial";
+            Click("Do selected action");
+            AwaitUI(()=>{
+                nint panel=FindWindow(null,"Omvia · Agents");
+                if(panel==0||editor.IsEnabled||!Win.IsWindowVisible(panel))return false;
+                using var process=Process.GetProcessById((int)Win.Pid(panel));
+                AssertUI(process.MainModule?.FileName==Environment.ProcessPath,"Unexpected panel");
+                return AutomationElement.FromHandle(panel).FindAll(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Text))
+                    .Cast<AutomationElement>().Any(e=>e.Current.Name.Contains(title));
+            },"No review");
+            var host=stopStudio!.Target!;
+            const BindingFlags flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance;
+            var voice=host.GetType().GetFields(flags).Select(f=>f.GetValue(host)).OfType<Conversation>().Single();
+            AssertUI(!voice.Listening,"Unexpected listening");
+            var epoch=typeof(Conversation).GetField("_generation",flags)!.GetValue(voice);
+            void Feed(string words)=>typeof(Conversation).GetMethod("Hear",flags)!.Invoke(voice,[epoch,words,1f,true]);
+            Feed("approve");Feed("correct without prefix");
+            AssertUI(!editor.IsEnabled&&editor.Text=="Initial","Approval or missing prefix");
+            Feed("Omvia correct replacement");Feed("Omvia correct stale");
+            AwaitUI(()=>editor.IsEnabled,"Cancellation timeout");
+            AssertUI(editor.Text=="replacement"&&fields.Items.Count==0,"Correction or invalidation");
+            var root=AutomationElement.FromHandle(h);
+            var field=root.FindFirst(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.NameProperty,"Title"),
+                new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Edit)));
+            AssertUI(((ValuePattern)field.GetCurrentPattern(ValuePattern.Pattern)).Current.Value=="","Unapproved edit");
+            w.Close();
+            Console.WriteLine("Synthetic correction cancelled Practice review, invalidated Watch and staged only the new draft.");
+        }finally{if(!pad.HasExited)pad.CloseMainWindow();}
+    }
+    [STAThread] public static int Main(string[] args){
+        if(args is ["--worker"] or ["--app-hub"])return Program.Main(args);
+        var temp=Directory.CreateTempSubdirectory("Assistant-");
+        Environment.SetEnvironmentVariable("LOCALAPPDATA",temp.FullName);
+        AssertUI(Prefs.Dir==Path.Combine(temp.FullName,"Omvia"),"Isolation");
+        var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+        var home=new SetupWindow(false);
+        var owner=new Window{Title="Practice",Width=360,Height=200};
+        owner.Show();
+        new System.Windows.Interop.WindowInteropHelper(home).EnsureHandle();
+        foreach(bool ar in new[]{false,true}){
+            Prefs.Current=new Prefs{Arabic=ar,Theme=ar?2:1};
+            home.ApplyTheme();
+            int stops=0,interrupts=0;
+            var draft=new TextBox{Text="Practice"};
+            var state=new TextBlock{Text="Ready"};
+            var bar=Floating(owner,draft,state,()=>throw new Exception("Mic"),()=>interrupts++,
+                ()=>stops++,()=>home.OpenTeaching(owner),()=>{});
+            bar.Show();bar.UpdateLayout();
+            void Press(Window host,string en,string arabic){
+                var button=ChildrenOf<Button>(host).Single(b=>Equals(b.Content,ar?arabic:en));
+                AssertUI(button.IsVisible&&button.IsEnabled,en);
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
+            AssertUI(bar.FindName("MicState") is TextBlock&&bar.Topmost&&
+                (bar.FlowDirection==FlowDirection.RightToLeft)==ar,"Header");
+            var editor=ChildrenOf<TextBox>(bar).Single();
+            AssertUI(editor.Text=="Practice","Initial draft");
+            editor.SetCurrentValue(TextBox.TextProperty,"Edited");
+            AssertUI(draft.Text=="Edited","Edit");
+            draft.Text="Replacement";draft.IsEnabled=false;
+            bar.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+            AssertUI(editor.Text=="Replacement"&&!editor.IsEnabled,"Replacement");
+            Press(bar,"Interrupt","مقاطعة");Press(bar,"Stop all","إيقاف الكل");
+            AssertUI(stops==1&&interrupts==1,"Controls");
+            Press(bar,"Teach","تعليم");
+            var board=home.teaching!;
+            board.UpdateLayout();
+            var canvas=ChildrenOf<InkCanvas>(board).Single();
+            void Draw()=>canvas.Strokes.Add(new Stroke(new StylusPointCollection{new StylusPoint(10,10),new StylusPoint(80,90)}));
+            Draw();Draw();Press(board,"Undo","تراجع");
+            AssertUI(canvas.Strokes.Count==1,"Undo");
+            Press(board,"Pointer","مؤشر");AssertUI(canvas.EditingMode==InkCanvasEditingMode.None,"Pointer");
+            Press(board,"Pen","قلم");AssertUI(canvas.EditingMode==InkCanvasEditingMode.Ink,"Pen");
+            Press(board,"Clear","مسح");AssertUI(canvas.Strokes.Count==0,"Clear");
+            board.Close();bar.Close();
+            home.OpenStudio(()=>[]);
+            var workspace=home.studio!;
+            workspace.UpdateLayout();
+            Press(workspace,"Compact view","عرض مصغّر");
+            var floating=workspace.OwnedWindows.Cast<Window>().Single();
+            floating.UpdateLayout();
+            var input=ChildrenOf<TextBox>(floating).Single();
+            input.SetCurrentValue(TextBox.TextProperty,"Practice edit");
+            if(args.Contains("--render")||args.Contains("--correction")){
+                // Render only the synthetic WPF tree, never the desktop.
+                floating.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+                var view=(FrameworkElement)PresentationSource.FromVisual(floating).RootVisual;
+                var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(view.ActualWidth),
+                    (int)Math.Ceiling(view.ActualHeight),96,96,PixelFormats.Pbgra32);
+                bitmap.Render(view);
+                var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                using var stream=File.Create(Path.Combine(AppContext.BaseDirectory,ar?"ar.png":"en.png"));
+                encoder.Save(stream);
+            }
+            Press(floating,"Workspace","مساحة العمل");
+            AssertUI(workspace.OwnedWindows.Count==0,"Restore should not reopen");
+            AssertUI(ChildrenOf<TextBox>(workspace).Any(x=>x.Text=="Practice edit"),"Saved draft");
+            workspace.Close();
+            Console.WriteLine("Glass, draft, stop and teaching passed "+(ar?"AR":"EN"));
+        }
+        if(args.Contains("--correction"))home.TestCorrection();
+        owner.Close();home.Close();app.Shutdown();
+        return 0;
+    }
+}

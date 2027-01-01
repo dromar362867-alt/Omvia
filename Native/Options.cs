@@ -51,7 +51,7 @@ sealed partial class SetupWindow {
                     if(start.IsChecked==true)run.SetValue("Omvia",command);else run.DeleteValue("Omvia",false);
                 }catch(Exception){MessageBox.Show(this,T("Startup setting unavailable.","إعداد التشغيل غير متاح."));return;}
             }
-            Save(p with{TextOnly=textOnly.IsChecked==true,Profile=profile.SelectedIndex,Theme=theme.SelectedIndex,Glass=glass.IsChecked==true,Reduce=reduce.IsChecked==true,
+            Save(Prefs.Current with{TextOnly=textOnly.IsChecked==true,Profile=profile.SelectedIndex,Theme=theme.SelectedIndex,Glass=glass.IsChecked==true,Reduce=reduce.IsChecked==true,
                 Key=keys[key.SelectedIndex],Codex=cyan.Text,Claude=orange.Text});
         }),(T("Welcome tour","جولة ترحيبية"),()=>Render(0)),(StopAll,()=>Signal("stop")));
     }

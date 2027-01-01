@@ -17,6 +17,11 @@ sealed record Prefs {
     public bool TextOnly {get;init;}
     public bool Reduce {get;init;}
     public bool Glass {get;init;}=true;
+    public bool RequireName {get;init;}
+    public bool SpeakProgress {get;init;}
+    public int Shortcut {get;init;}
+    public int Pace {get;init;}
+    public int ExtraDelay()=>Pace switch{1=>1000,2=>2500,_=>0};
     public int Theme {get;init;}
     public int Profile {get;init;}=1;
     public int Days {get;init;}=7;
@@ -28,7 +33,7 @@ sealed record Prefs {
     public static Prefs Read(){
         try{
             var p=JsonSerializer.Deserialize<Prefs>(File.ReadAllText(FileName))!;
-            if(p.Profile is >=0 and <=2&&p.Theme is >=0 and <=2&&p.Days is 0 or 1 or 7 or 30&&
+            if(p.Pace is >=0 and <=2&&p.Shortcut is >=0 and <=2&&p.Profile is >=0 and <=2&&p.Theme is >=0 and <=2&&p.Days is 0 or 1 or 7 or 30&&
                ValidColor(p.Codex)&&ValidColor(p.Claude)&&p.Key is {Length:1}&&"ABCDEFGHJKMNOQSTUVWXYZ".Contains(p.Key))return p;
         }catch(FileNotFoundException){return new();}
         catch(DirectoryNotFoundException){return new();}

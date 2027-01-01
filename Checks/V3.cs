@@ -57,6 +57,16 @@ static partial class AppChecks {
                     Require(client.ReviewOnly(),"Watch skipped review");
                     client.Press("Allow once");client.Expect(true,"Field");
                     Console.WriteLine("Text-only protection and reviewed control map passed.");
+                    Prefs.Save(Prefs.Current with{Pace=2});
+                    using(var interrupted=new Worker("Pasted")){
+                        interrupted.StartPlan();interrupted.AwaitStep("Title");interrupted.Press("Allow once");
+                        Thread.Sleep(1800);
+                        Require(Conversation.Parse("Omvia correct Practice",true,out var draft)&&draft=="Practice","Correction");
+                        interrupted.Press("Stop");interrupted.Expect(false,"Stop pressed");
+                        pad.Dispatcher.Invoke(()=>Require(first.Text==""&&second.Text=="","Late dispatch"));
+                        Console.WriteLine("Slow pace held both fields clear through interruption at 1.8 seconds.");
+                    }
+                    Prefs.Save(Prefs.Current with{Pace=0});
                     using var x=new Worker("Pasted");
                     x.StartPlan();x.AwaitStep("Title");x.Press("Allow once");
                     x.AwaitStep("Draft");x.Press("Deny");x.Expect(false,"Denied");
