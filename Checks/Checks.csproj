@@ -7,7 +7,7 @@
     <ApplicationManifest>../Native/app.manifest</ApplicationManifest>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Native/Conversation.cs;../Native/Dialogue.cs;../Native/FrameReview.cs;../Native/RegionAnalysis.cs;../Native/Safety.cs;../Native/LocalAgent.cs;../Native/TaskCard.cs;../Native/IntentPlanner.cs;../Native/Grant.cs;../Native/Activity.cs;../Native/Preferences.cs;../Native/CrashLog.cs;../Native/Win.cs;../Native/Targets.cs;../Native/Halo.cs;../Native/GlassPanel.cs;../Native/AgentDock.cs;../Native/TaskPanel.cs;../Native/Motion.cs" />
+    <Compile Include="../Native/Conversation.cs;../Native/Dialogue.cs;../Native/FrameReview.cs;../Native/RegionAnalysis.cs;../Native/Safety.cs;../Native/LocalAgent.cs;../Native/TaskCard.cs;../Native/Planning.cs;../Native/IntentPlanner.cs;../Native/Grant.cs;../Native/Activity.cs;../Native/Preferences.cs;../Native/CrashLog.cs;../Native/Win.cs;../Native/Targets.cs;../Native/Halo.cs;../Native/GlassPanel.cs;../Native/AgentDock.cs;../Native/TaskPanel.cs;../Native/Motion.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Speech" Version="10.0.0" />

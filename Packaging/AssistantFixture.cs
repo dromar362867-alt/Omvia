@@ -89,6 +89,17 @@ sealed partial class SetupWindow {
             Click("Suggest steps");
             AwaitUI(()=>editor.IsEnabled,"Suggest timeout");
             AssertUI(answer.Text.StartsWith("OMVIA ")&&answer.Text.Contains("Spring")&&answer.Text.Contains("Blue"),"Offline plan");
+            var oldPlan=answer.Text;
+            Click("Keep steps");AwaitUI(()=>editor.IsEnabled,"Keep");
+            AssertUI(answer.Text=="","Keep invalidation");
+            var fresh=ChildrenOf<TextBox>(w).Single(x=>x.MaxLength==483);
+            fresh.Text="June|Sky";
+            Click("Propose again");AwaitUI(()=>editor.IsEnabled,"Workflow");
+            AssertUI(answer.Text.Contains("June")&&answer.Text.Contains("Sky")&&!answer.Text.Contains("Spring")&&
+                oldPlan.Split('\n')[0]!=answer.Text.Split('\n')[0]&&fresh.Text=="","Fresh workflow");
+            ChildrenOf<ComboBox>(w).Single(x=>AutomationProperties.GetName(x)=="Claude").SelectedIndex=1;
+            AssertUI(answer.Text=="","Budget edit");
+            Console.WriteLine("Reusable steps, fresh card and budget invalidation passed.");
             editor.Text="Initial";
             AssertUI(answer.Text==""&&fields.Items.Count>0,"Task edit invalidation");
             Click("Do selected action");

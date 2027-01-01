@@ -27,6 +27,14 @@ Treat the displayed agent name and text as claims, not proof of identity. Web pa
 
 Watch uses a limited list of common labels, never field contents. Review any prompt before copying. The clipboard may be retained by other applications or clipboard sync. An approved image crop may reveal private content. Connected image requests can be disabled in Settings. The adaptive watcher checks supported labels locally and stops on changes. It cannot detect every change inside a window. Check the destination before each approval. Opening an application can restore previous work. Direct launches use seven fixed app keys. The Windows applications folder and Show desktop each need a separate approval. Show desktop minimizes windows and can reveal private icons. Local search never passes app listings, paths, arguments or search text to a client. Additional Windows matches require manual launch. Check restored content before selecting a new target.
 
+## M9 planning and reuse
+
+Plan by budget defaults to local only. Available physical memory selects a single installed text model, gemma3:1b from 3 GiB or gemma3:4b from 6 GiB. These are estimates. Trust the loopback service only on your own secured machine. The service can retain inputs and model metadata is self-reported. Check the exact prompt before consenting. No download, automatic retry, provider switch or voice permission. External budgets count confirmed manual copies only in this workspace. They cannot enforce account limits. Clipboard history and sync may expose copied text.
+
+Keep steps captures supported field names and a restricted final button only. Remember explicitly replaces one slot after confirmation. Current-user Windows DPAPI protects the local file under the preferences directory. This does not protect against programs running as you. Portable copies remain account-bound. Forget removes the file and session slot, without erasing backups or previous clipboard contents. Recall never grants consent. Reuse requires an exact unique match and fresh values. Check the window even if the names match.
+
+Paired teams exchange a readiness flag before initial work. Neither side starts edits if initial review fails. After release they are independent and may partially complete. Stop all ends both. No atomic rollback. Expanded task, note and search labels are still subject to the same Watch review and worker checks.
+
 ## Local dialogue and ink in M8
 
 Listening is opt-in and can continue after successful actions. Check the indicator and turn it off when finished. Nearby speakers may change a draft or interrupt every worker. The optional name is a phrase filter, never authentication. Questions and requests cannot authorize a step. An active revision cancels work. Inspect any delivered input before starting over. The recognizer can miss commands. Use the emergency stop.

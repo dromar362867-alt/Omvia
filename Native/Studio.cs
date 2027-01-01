@@ -110,6 +110,30 @@ sealed partial class SetupWindow {
         preview.Visibility=Visibility.Collapsed;
         chat.Children.Add(preview);
         var run=Row(chat);
+        var budget=Section(T("Flexible planning","التخطيط المرن"),
+            T("Try Suggest steps first. For other tasks, reserve up to 5 prompt copies per assistant here. Higher balance goes first. No account access. Local mode needs 3 GiB free for Gemma 1B or 6 for 4B.",
+              "جرّب اقتراح الخطوات أولًا. للمهام الأخرى حدّد حتى ٥ نسخ لكل مساعد. الأولوية للرصيد الأكبر. لا وصول للحساب. الوضع المحلي يحتاج ٣ جيجابايت لنموذج Gemma 1B أو ٦ لنموذج 4B."));
+        var choices=Row(budget);
+        ComboBox Number(WrapPanel row,string name,int first,int count){
+            row.Children.Add(Label(name,14));
+            var box=new ComboBox{ItemsSource=Enumerable.Range(first,count),SelectedIndex=0,Width=58,Margin=new Thickness(6,0,14,0)};
+            AutomationProperties.SetName(box,name);row.Children.Add(box);return box;
+        }
+        var claude=Number(choices,"Claude",0,6);
+        var codex=Number(choices,"Codex",0,6);
+        var local=new CheckBox{Content=T("Local only · Gemma","محلي فقط · Gemma"),IsChecked=true,Foreground=ink,VerticalAlignment=VerticalAlignment.Center};
+        choices.Children.Add(local);
+        var route=Row(budget);
+        var library=Section(T("Reusable steps","خطوات قابلة لإعادة الاستخدام"),
+            T("Keep a proposal in a slot for this session. Remember saves just these control names under your Windows account. Recall replaces the session slot. Forget clears both.",
+              "احتفظ بالمقترح في خانة للجلسة. تذكّر يحفظ أسماء العناصر فقط بحساب Windows. الاستعادة تستبدل خانة الجلسة والنسيان يمسح النسختين."));
+        var slots=Row(library);
+        var slot=Number(slots,T("Slot","خانة"),1,3);
+        var workflows=new Workflow?[3];
+        var summary=Label("",14,true);library.Children.Add(summary);
+        library.Children.Add(Label(T("New values in field order, separated by | without spaces around it","قيم جديدة بترتيب الحقول، افصلها بعلامة | دون مسافات حولها"),13));
+        var values=Input(library,T("Fresh values","قيم جديدة"),483);
+        var reuse=Row(library);
         var status=Label(T("Ready · Nothing shared","جاهز · لم تتم مشاركة شيء"),14,true);
         status.Margin=new Thickness(0,10,0,6);var strip=new DockPanel{Margin=new Thickness(18,6,18,6)};
         DockPanel.SetDock(strip,Dock.Bottom);shell.Children.Add(strip);
@@ -288,11 +312,21 @@ sealed partial class SetupWindow {
             windows.ItemsSource=list;
             status.Text=T("Select a window, then choose Watch.","حدد نافذة ثم اختر راقب.");
         }
-        windows.SelectionChanged+=(_,_)=>{Reset();prompt.Clear();};
-        prompt.TextChanged+=(_,_)=>{
+        windows.SelectionChanged+=(_,_)=>{Reset();prompt.Clear();values.Clear();};
+        void Invalidate(){
             if(cardNow!=null)cardNow=new(cardNow.Target,cardNow.Labels);
             reply.Clear();
-        };
+        }
+        void ShowSlot(){
+            summary.Text=workflows[slot.SelectedIndex] is {} flow?string.Join(" → ",flow.Labels):T("Empty session slot","خانة جلسة فارغة");
+        }
+        ShowSlot();
+        slot.SelectionChanged+=(_,_)=>{values.Clear();Invalidate();ShowSlot();};
+        values.TextChanged+=(_,_)=>Invalidate();
+        claude.SelectionChanged+=(_,_)=>{if(current==null)Invalidate();};
+        codex.SelectionChanged+=(_,_)=>{if(current==null)Invalidate();};
+        local.Click+=(_,_)=>Invalidate();
+        prompt.TextChanged+=(_,_)=>Invalidate();
 
         void Add(WrapPanel row,string title,string verb,bool primary=false){
             var button=ActionButton(title,()=>_=Run(verb),primary);row.Children.Add(button);controls.Add(button);
@@ -336,9 +370,34 @@ sealed partial class SetupWindow {
             using var life=current=new CancellationTokenSource(TimeSpan.FromMinutes(6));
             var token=life.Token;
             foreach(var b in controls)b.IsEnabled=false;
-            search.IsEnabled=apps.IsEnabled=follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=false;
+            budget.IsEnabled=library.IsEnabled=search.IsEnabled=apps.IsEnabled=follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=false;
             bool hidden=false;
             try{
+                int index=slot.SelectedIndex;
+                if(verb is "remember" or "recall" or "forget"){
+                    Silence();Invalidate();values.Clear();
+                    if(verb=="remember"){
+                        var flow=workflows[index]??throw new FormatException();
+                        if(MessageBox.Show(host,string.Join("\n",flow.Labels),
+                            T($"Save or replace slot {index+1} on disk?",$"حفظ أو استبدال الخانة {index+1} على القرص؟"),
+                            MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){
+                            status.Text=T("Nothing saved.","لم يتم الحفظ.");return;
+                        }
+                        token.ThrowIfCancellationRequested();
+                        flow.Remember(index+1);
+                    }else if(verb=="recall"){
+                        workflows[index]=null;ShowSlot();
+                        workflows[index]=Workflow.Recall(index+1);
+                    }else{
+                        workflows[index]=null;ShowSlot();Workflow.Forget(index+1);
+                    }
+                    ShowSlot();
+                    status.Text=verb switch{
+                        "remember"=>T("Saved control names only.","حُفظت أسماء العناصر فقط."),
+                        "recall"=>T("Loaded names. Check them and enter fresh values.","راجع الأسماء المستعادة وأدخل قيمًا جديدة."),
+                        _=>T("Slot cleared.","تم مسح الخانة.")};
+                    return;
+                }
                 if(verb=="refresh"){Refresh();return;}
                 if(verb=="practice"){
                     using var practice=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
@@ -424,6 +483,19 @@ sealed partial class SetupWindow {
                         " "+string.Join(" → ",steps.Take(verb=="next"?1:steps.Length).Select(x=>x.Control)));
                     return;
                 }
+                if(verb=="keep"){
+                    workflows[index]=Workflow.Capture(card,reply.Text);
+                    values.Clear();Invalidate();ShowSlot();
+                    status.Text=T("Steps kept for this session only.","الخطوات محفوظة لهذه الجلسة فقط.");return;
+                }
+                if(verb=="reuse"){
+                    var flow=workflows[index]??throw new FormatException();
+                    string fresh=values.Text;
+                    prompt.Clear();values.Clear();Invalidate();
+                    reply.Text=flow.Bind(cardNow!,fresh);
+                    run.BringIntoView();
+                    status.Text=T("Fresh proposal. Check every step.","مقترح جديد. راجع كل خطوة.");return;
+                }
                 if(verb=="suggest"){
                     reply.Clear();
                     try{
@@ -433,7 +505,22 @@ sealed partial class SetupWindow {
                     }catch(InvalidOperationException error){Reset();Silence();status.Text=error.Message;}
                     return;
                 }
+                string provider="";
+                if(verb=="route"){
+                    bool offline=local.IsChecked==true;
+                    long ram=offline?(long)new Microsoft.VisualBasic.Devices.ComputerInfo().AvailablePhysicalMemory:0;
+                    provider=PlannerRoute.Choose(offline,ram,claude.SelectedIndex,codex.SelectedIndex);
+                    if(provider==""){
+                        Invalidate();
+                        status.Text=offline?T("Too little free memory. Stopped.","الذاكرة المتاحة غير كافية. تم الإيقاف."):
+                            T("Both copy budgets are zero. Stopped.","رصيد النسخ صفر للمساعدين. تم الإيقاف.");return;
+                    }
+                    verb=offline?"model":"copy";
+                }
                 if(verb is "copy" or "model"){
+                    Silence();
+                    Invalidate();card=cardNow!;
+                    var balance=provider=="Claude"?claude:codex;
                     async Task<bool> StillCurrent(){
                         var latest=await Task.Run(()=>ControlMap.Capture(target),token).WaitAsync(TimeSpan.FromSeconds(10),token);
                         token.ThrowIfCancellationRequested();
@@ -441,19 +528,30 @@ sealed partial class SetupWindow {
                         Reset();status.Text=Changed();return false;
                     }
                     var words=prompt.Text.Trim();
+                    if(provider!="")Safety.Recognized(words);
                     var task=verb=="copy"?card.ChatPrompt(words):card.Prompt(words);
                     if(verb=="copy"){
-                        var answer=MessageBox.Show(host,task,T("Copy this exact prompt?","نسخ هذا الطلب؟"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No);
+                        var answer=MessageBox.Show(host,task,provider+" "+T("Copy this exact prompt?","نسخ هذا الطلب؟"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No);
                         token.ThrowIfCancellationRequested();
                         if(answer==MessageBoxResult.Yes){
                             if(!await StillCurrent())return;
-                            Clipboard.SetText(task);status.Text=T("Paste in Claude or ChatGPT. Copy the reply, then choose Paste reply here.","ألصق الطلب في Claude أو ChatGPT. انسخ الرد ثم اختر لصق الرد هنا.");
+                            Clipboard.SetText(task);
+                            if(provider!="")balance.SelectedIndex--;
+                            status.Text=provider!=""?T($"Paste once in {provider}. Check the reply here.",$"ألصق مرة في {provider}. راجع الرد هنا."):T("Paste in Claude or ChatGPT. Copy the reply, then choose Paste reply here.","ألصق الطلب في Claude أو ChatGPT. انسخ الرد ثم اختر لصق الرد هنا.");
                         }else status.Text=T("Nothing copied.","لم يُنسخ شيء.");
                     }else{
-                        await LocalAgent.CheckModel(token);
-                        var suggestion=await LocalAgent.Ask(task,null,token);
+                        var model=provider==""?"gemma3:4b":provider;
+                        if(MessageBox.Show(host,task,model+" · "+T("Send to local Gemma?","إرسال إلى Gemma المحلي؟"),
+                            MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes){
+                            status.Text=T("Nothing sent.","لم يُرسل شيء.");return;
+                        }
+                        token.ThrowIfCancellationRequested();
+                        await LocalAgent.CheckModel(token,model);
+                        if(!await StillCurrent())return;
+                        var suggestion=await LocalAgent.Ask(task,null,token,model);
                         token.ThrowIfCancellationRequested();
                         if(!await StillCurrent())return;
+                        card.DecodeReply(suggestion);
                         reply.Text=suggestion;
                         status.Text=T("Local suggestion ready. Check it before review.","اقتراح محلي جاهز. راجعه أولًا.");
                     }
@@ -508,11 +606,13 @@ sealed partial class SetupWindow {
             catch(Exception){
                 Reset();
                 status.Text=verb switch{
+                    "remember" or "recall" or "forget"=>T("Storage unavailable or empty. Check the slot before continuing.","التخزين غير متاح أو فارغ. تحقق من الخانة."),
+                    "keep" or "reuse"=>T("Check the proposal, slot, exact controls and fresh values. Watch again.","تحقق من المقترح والخانة والعناصر والقيم الجديدة وراقب مجددًا."),
                     "draw"=>T("Drawing unavailable. Keep the window fully visible and still, finish other actions and Watch again.","تعذر الرسم. أبقِ النافذة ظاهرة وثابتة وأنهِ المهام ثم راقب مجددًا."),
                     "paste"=>T("Could not read the clipboard. Try Paste reply again.","تعذرت قراءة الحافظة. اختر لصق الرد مجددًا."),
                     "plan"=>T("Check the OMVIA line, IDs and steps, with no extra text. Inspect any partial changes.","تحقق من سطر OMVIA والأرقام والخطوات دون نص إضافي، ومن أي تغييرات جزئية."),
                     "calculator" or "notepad" or "whatsapp" or "apps" or "desktop" or "open"=>T("Could not confirm the request. Check the desktop, then choose Refresh windows.","تعذر تأكيد الطلب. تحقق من سطح المكتب ثم اختر تحديث النوافذ."),
-                    "model"=>T("Local planning requires Ollama with gemma3:4b and a task.","التخطيط المحلي يتطلب Ollama و gemma3:4b ومهمة."),
+                    "model"=>T("Check the task and selected local Ollama model. Stopped.","راجع المهمة ونموذج Ollama المحلي المحدد. تم الإيقاف."),
                     _=>T("Check the window and input. Stop if the result is unclear.","افحص النافذة والنص. توقف إذا كانت النتيجة غير واضحة.")};
             }finally{
                 if(hidden&&studio==host){Show();host.Show();host.Activate();compact?.Show();}
@@ -524,7 +624,7 @@ sealed partial class SetupWindow {
                     if(!token.IsCancellationRequested&&host.IsVisible&&host.WindowState!=WindowState.Minimized)Progress(succeeded?T("Finished","انتهى"):T("Failed","لم يكتمل"));
                 }
                 current=null;foreach(var b in controls)b.IsEnabled=true;
-                search.IsEnabled=apps.IsEnabled=follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=true;
+                budget.IsEnabled=library.IsEnabled=search.IsEnabled=apps.IsEnabled=follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=true;
             }
         }
         var talk=Row(assist);
@@ -576,6 +676,10 @@ sealed partial class SetupWindow {
         Add(send,T("Suggest steps","اقترح خطوات"),"suggest",true);
         Add(send,T("Copy for free chat","نسخ للمحادثة المجانية"),"copy");Add(send,T("Plan locally · Ollama","خطة محلية · Ollama"),"model");
         Add(run,T("Paste reply","لصق الرد"),"paste");Add(run,T("Review plan","مراجعة الخطة"),"plan",true);
+        Add(route,T("Plan by budget","خطط حسب الرصيد"),"route",true);
+        Add(slots,T("Keep steps","احتفظ بالخطوات"),"keep");
+        Add(slots,T("Remember","تذكّر"),"remember");Add(slots,T("Recall","استعادة"),"recall");Add(slots,T("Forget","نسيان"),"forget");
+        Add(reuse,T("Propose again","اقترح مجددًا"),"reuse",true);
         Add(bottom,T("Read status aloud","قراءة الحالة"),"speak");
         Refresh();host.Show();_=LoadApps();
     }

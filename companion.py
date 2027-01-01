@@ -266,7 +266,7 @@ def _fills(actions: list[dict]) -> int:
     return sum(a["Action"]=="fill" for a in actions)
 
 
-async def _run_goal(window: dict, plans: list[list[dict]], out: dict, worker: Desktop | None = None, delegate=False, **scope) -> str:
+async def _run_goal(window: dict, plans: list[list[dict]], out: dict, worker: Desktop | None = None, delegate=False, ready=None, **scope) -> str:
     """Watch once, then run each plan on the same worker. Update the counts in out and return the stop reason.
     A given worker is already pinned by assign, which replaces preflight. scope goes on its watch and plan requests."""
     desktop = worker or engine
@@ -325,6 +325,8 @@ async def _run_goal(window: dict, plans: list[list[dict]], out: dict, worker: De
             actions = pending.pop(0)
             if any(("Field · " if a["Action"]=="fill" else "Button · ")+a["Control"] not in seen.labels for a in actions):
                 return "control_missing"
+            if ready is not None and not out["rounds"] and not await ready():
+                return "peer_unready"
             action, fields = "plan", dict(Sequence=actions, Snapshot=seen.snapshot, **scope)
             if delegate and not pending:
                 fields['Delegate'] = True
@@ -389,8 +391,10 @@ async def _assign(worker: Desktop, pages: list[list[dict]], lane: int, budget: i
 @server.tool(structured_output=False)
 async def app_team(targets: Annotated[list[TeamTarget], Field(min_length=2, max_length=2)],
                    steps: Annotated[list[TeamStep], Field(min_length=2, max_length=24)],
-                   handoff: bool = False) -> str:
-    """Two different windows, one lane each, run together. Lane N uses targets[N-1]. app_goal rules apply per lane. Each invoke ends a page, 1-3 pages of 1-4 steps. Budget caps lane steps. handoff runs lane 2 only after lane 1 finishes on a verified fill and shares only that count. Reports counts only. Goals stay unverified. Never retry."""
+                   handoff: bool = False, paired: bool = False) -> str:
+    """Two different windows, one lane each, run together. Lane N uses targets[N-1]. app_goal rules apply per lane. Each invoke ends a page, 1-3 pages of 1-4 steps. Budget caps lane steps. handoff runs lane 2 only after lane 1 finishes on a verified fill and shares only that count. paired instead requires both first maps reviewed and matching before independent actions. Counts only. Goals unverified. Never retry."""
+    if paired and handoff:
+        raise ToolError("Choose paired or handoff, not both.")
     import anyio
     if len(targets) != 2:
         raise ToolError("Use exactly two targets. Nothing started.")
@@ -418,10 +422,30 @@ async def app_team(targets: Annotated[list[TeamTarget], Field(min_length=2, max_
         if ids[0]==ids[1]:
             raise ToolError("Both lanes match the same window. Nothing started.")
 
+        # Only readiness crosses lanes. Each worker retains its own snapshot,
+        # rechecked natively after the wait. Never wait forever on a missing peer.
+        release = anyio.Event()
+        waiting = set()
+
         async def run_lane(i, **received):
+            async def ready():
+                waiting.add(i)
+                if len(waiting) == 2:
+                    release.set()
+                with anyio.move_on_after(60):
+                    await release.wait()
+                    return len(waiting) == 2
+                waiting.discard(i)
+                release.set()
+                return False
+
             out = outs[i]
-            out["stop"] = await _run_goal(dict(windows[i], **received), plans[i], out, workers[i],
-                                          Lane=i+1, Budget=targets[i].budget, delegate=handoff and i==0)
+            try:
+                out["stop"] = await _run_goal(dict(windows[i], **received), plans[i], out, workers[i],
+                                              Lane=i+1, Budget=targets[i].budget, delegate=handoff and i==0,
+                                              ready=ready if paired else None)
+            finally:
+                release.set()
             out.pop("instruction_from_popup", None)
 
         if handoff:

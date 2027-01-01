@@ -187,7 +187,9 @@ static partial class AppChecks {
                 Reject(new{targets=new[]{a with{budget=2},b},steps},"budget");
                 Reject(new{targets=new[]{a,b with{title_contains=primary[2..]}},steps},"same window");
                 Reject(new{targets=new[]{a,b},steps=new object[]{fill, new{lane=2,action="invoke",control="Send"}}},"blocked");
-                var request=new{targets=new[]{a,b},steps,handoff};
+                bool paired=Mode("--paired");
+                Reject(new{targets=new[]{a,b},steps,handoff=true,paired=true},"Choose paired");
+                var request=new{targets=new[]{a,b},steps,handoff,paired};
                 var team=Call("app_team",request);
                 void Act(int lane,string expected,string? command=null){
                     Require(!peer.HasExited&&Pid(other)==peer.Id&&Title(other)==token+"B","Lost peer");
@@ -195,7 +197,7 @@ static partial class AppChecks {
                     if(expected==values[1])Require(shown.Contains("2/3 actions used"),"Progress did not span pages");
                 }
                 void Peer(){
-                    Act(2,handoff?"Agent 1 verified 2":"Field · Notes");
+                    if(!paired)Act(2,handoff?"Agent 1 verified 2":"Field · Notes");
                     Act(2,"Peer draft");
                     Act(2,"Button · Next");
                 }
@@ -215,6 +217,15 @@ static partial class AppChecks {
                     return;
                 }
                 Act(1,"Button · Next");
+                if(paired){
+                    Act(2,"Field · Notes",withhold?"Deny":null);
+                    if(withhold){
+                        var blocked=Body(Finish(team));
+                        Require(blocked.GetProperty("lanes").EnumerateArray().All(x=>x.GetProperty("completed").GetInt32()==0)
+                            &&blocked.GetRawText().Contains("peer_unready"),blocked.GetRawText());
+                        Console.WriteLine(blocked.GetRawText());return;
+                    }
+                }
                 Act(1,values[0]);
                 if(!handoff){
                     Act(1,values[0],"Pause");

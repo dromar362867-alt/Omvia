@@ -35,9 +35,9 @@ internal static class IntentPlanner {
         $@"|(?:{Click})(?: (?:on|علي))? {Target})\z",RegexOptions.CultureInvariant,limit);
 
     static readonly string[][] concepts=new[]{
-        new[]{"title","subject","heading","headline","topic","عنوان","موضوع"},
+        new[]{"title","subject","heading","headline","topic","task title","task name","اسم المهمة","عنوان المهمة","عنوان","موضوع"},
         new[]{"notes","note","draft","description","details","body","ملاحظات","ملاحظة","مسودة","وصف","تفاصيل"},
-        new[]{"search","find","query","lookup","search query","search term","بحث","ابحث"},
+        new[]{"search","find","query","lookup","search query","search term","عبارة البحث","بحث","ابحث"},
         new[]{"comment","comments","remarks","تعليق","تعليقات"},
         new[]{"message","رسالة"},
         new[]{"preview","معاينة"},

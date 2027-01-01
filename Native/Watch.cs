@@ -16,10 +16,6 @@ record Observation(LocalTarget Window,string[] Labels,string[] Ids) {
 // Export only a small vocabulary of control names. Never read field contents,
 // document text or selected items for the connected assistant.
 static class ControlMap {
-    static readonly HashSet<string> fields=new(StringComparer.OrdinalIgnoreCase){
-        "title","subject","draft","notes","message","type a message","type a message here","search",
-        "search or start new chat","find","filter","description","comment","query","text",
-        "عنوان","العنوان","الموضوع","مسودة","ملاحظات","رسالة","اكتب رسالة","بحث","ابحث"};
     internal static string[] Read(LocalTarget window)=>Scan(window).Select(x=>x.Label).ToArray();
     internal static Observation Capture(LocalTarget window){
         var found=Scan(window);
@@ -44,7 +40,7 @@ static class ControlMap {
             var label=info.Name;
             if(string.IsNullOrWhiteSpace(label)||label.Length>40||label.Trim()!=label)continue;
             bool edit=info.ControlType==ControlType.Edit;
-            if(edit&&!fields.Contains(label))continue;
+            if(edit&&!Workflow.Fields.Contains(label))continue;
             try{
                 var item=new Request("Local 1",edit?"fill":"invoke",window.App,window.Caption,
                     Text:edit?"Sample":"",Control:label);

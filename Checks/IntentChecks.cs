@@ -22,6 +22,35 @@ static partial class AppChecks {
         var prompt=card.ChatPrompt(task);
         Require(!prompt.Contains(target.Caption),"Private title in free chat");
         Console.WriteLine($"Synthetic free-chat prompt {System.Text.Encoding.UTF8.GetByteCount(prompt)} UTF-8 bytes.");
+        const long gb=1024L*1024*1024;
+        Require(PlannerRoute.Choose(true,3*gb-1,4,5)==""&&PlannerRoute.Choose(true,3*gb,5,5)=="gemma3:1b"&&
+            PlannerRoute.Choose(true,6*gb,0,0)=="gemma3:4b"&&PlannerRoute.Choose(false,0,1,2)=="Codex"&&
+            PlannerRoute.Choose(false,0,1,1)=="Claude"&&PlannerRoute.Choose(false,0,0,0)=="","Budget routing");
+        var tasks=new TaskCard(target,["Field · Task name","Field · Details"]);
+        Require(Plan(tasks,"Set title to «Blue» then set notes to «Green»").Length==2,"Task form");
+        Require(Plan(new(target,["Field · عنوان المهمة"]),"اكتب «ربيع» في العنوان").Single().Text=="ربيع","Task title");
+        var flow=Workflow.Capture(card,IntentPlanner.Suggest(card,task));
+        var fresh=new TaskCard(target,["Field · Draft","Field · Title","Button · Preview"]);
+        Require(fresh.DecodeReply(flow.Bind(fresh,"Green|Yellow")).Sequence!.Select(x=>x.Text).SequenceEqual(["Green","Yellow",""]),"Fresh bindings");
+        void Refuse(Action action){
+            try{action();}catch(Exception e)when(e is FormatException or InvalidOperationException or System.Security.Cryptography.CryptographicException){return;}
+            throw new Exception("Unsafe workflow accepted");
+        }
+        foreach(var bad in new[]{"A","A|B|C","A|"," A|B","A|B\nC","A|sample@example.test","A|=1"})Refuse(()=>flow.Bind(card,bad));
+        Refuse(()=>flow.Bind(different,"A|B"));
+        Refuse(()=>flow.Bind(new(target,["Field · Draft","Field · Title","Field · title","Button · Preview"]),"A|B"));
+        Refuse(()=>new Workflow(["Button · Send"]).Remember(1));
+        string file=System.IO.Path.Combine(Prefs.Dir,"workflow-1.bin");
+        Require(!System.IO.File.Exists(file),"Implicit memory");
+        flow.Remember(1);
+        var saved=System.IO.File.ReadAllBytes(file);
+        Require(!System.Text.Encoding.UTF8.GetString(saved).Contains("Title")&&Workflow.Recall(1).Labels.SequenceEqual(flow.Labels),"Encrypted recall");
+        saved[^1]^=1;
+        System.IO.File.WriteAllBytes(file,saved);
+        Refuse(()=>Workflow.Recall(1));
+        Workflow.Forget(1);
+        Require(!System.IO.File.Exists(file),"Forget");
+        Console.WriteLine("Routing, task forms, exact workflow replay, DPAPI tamper rejection and removal passed.");
         int refusals=0;
         void Reject(TaskCard map,string text){
             try{IntentPlanner.Suggest(map,text);}
