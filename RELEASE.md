@@ -2,6 +2,10 @@
 
 **Prerelease for testing.** Start with the disposable demo. The Windows installer includes the .NET desktop runtime and Python bridge. No developer tools or administrator access are needed for normal per-user setup.
 
+**[Download Setup for Windows x64](https://github.com/dromar362867-alt/Omvia/releases/download/v2.0.2-beta.1/Omvia-Setup-2.0.2-beta.1-x64.exe)** · [27-second demo (MP4)](https://github.com/dromar362867-alt/Omvia/releases/download/v2.0.2-beta.1/Omvia-demo.mp4) · [Six-slide walkthrough (PDF)](https://github.com/dromar362867-alt/Omvia/releases/download/v2.0.2-beta.1/Omvia-carousel.pdf)
+
+This beta is unsigned. Compare the installer’s SHA-256 with a trusted copy of the [checksums](https://github.com/dromar362867-alt/Omvia/releases/download/v2.0.2-beta.1/SHA256SUMS-2.0.2-beta.1.txt) before running it.
+
 ## Downloads
 
 | File | Use |
@@ -10,6 +14,12 @@
 | Omvia-Portable-2.0.2-beta.1-x64.zip | Extract fully, then run Open Omvia.cmd |
 | Omvia-2.0.2-beta.1.mcpb | Optional standalone Claude Desktop extension. Use instead of the direct Claude Desktop connection |
 | SHA256SUMS-2.0.2-beta.1.txt | SHA-256 for all three downloads |
+
+## See the panel in action
+
+![Pause Claude, check a Codex draft, approve it once and send Claude a revised instruction.](https://raw.githubusercontent.com/dromar362867-alt/Omvia/main/docs/media/walkthrough.gif)
+
+The animation and presentation use Omvia’s Windows controls with a scripted example and sample data.
 
 ## What to try
 
