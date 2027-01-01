@@ -193,7 +193,7 @@ partial class Program {
                 if(session.SharedImage!=null)return new(true,message,image:session.SharedImage);
                 offset+=groups[index].Length;
             }
-            if(round!=null){
+            if(round is {Workspace:false}){
                 // Keep the same window lease through the final consent and re-read.
                 var share=new Request(request.Agent,"watch",actions[0].App,actions[0].Match,Continuation:true,Lane:request.Lane,Budget:request.Budget,Delegate:request.Delegate){ShareWindow=pinned};
                 lease.Done=beforePage+actions.Length;

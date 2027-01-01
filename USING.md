@@ -10,6 +10,14 @@ For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.1-x64.exe**. The
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
+## Milestone 7 offline suggestions
+
+Choose **Open workspace → Practice → Watch**. In **Draft or task**, type `Put "Spring" in Title and write "Blue" in Notes then click Preview`. Choose **Suggest steps**. In Practice the only matching notes field is **Draft**. Read the proposed order and quoted values. Choose **Review plan** only if the mapping is right. Check the app, exact control and text on each panel before choosing **Review** and **Allow once**. Verify the preview yourself.
+
+في نافذة التجربة اختر **راقب**، ثم اكتب `اكتب "ربيع" في العنوان ثم اضغط معاينة`. اختر **اقترح خطوات** وراجع النص والوجهة قبل اختيار **مراجعة الخطة**. وافق على كل خطوة على حدة. إذا تغيّرت النافذة، توقف وراجع ما تم قبل طلب اقتراح جديد.
+
+If multiple fields could fit, use the exact visible name. When the controls change, check what already happened and choose **Watch** again. Describe only the work still needed. If a field is occupied, leave it intact. On denial or uncertainty, stop. **Stop all** interrupts pending work. It cannot reverse an edit.
+
 ## Milestone 6 desktop and app search
 
 Press **F11** on the Omvia home screen to enter or leave full screen. **Esc** also exits full screen and can stop ongoing work. The workspace has its own compact shortcut. You can maximize either window with its title bar.

@@ -16,11 +16,9 @@ sealed record TaskCard(LocalTarget Target,string[] Labels){
     }
     public string ChatPrompt(string task){
         if(string.IsNullOrWhiteSpace(task)||task.Length>600||Labels.Length==0)throw new FormatException();
-        return "Reply with one plain code block and nothing else. Its first line is exactly:\nOMVIA "+Id+"\n"+
-            "Then write one step per line, using only needed IDs once, up to 4 steps.\n"+
-            "Field: its ID, one space, then one plain line of text up to 120 characters. Example: 1 draft text\n"+
-            "Button: its ID alone, only as the last line.\n"+
-            "No submission, private data or unsafe steps. If impossible, reply with only the first line.\n\nIDs:\n"+
+        return "One plain code block only. First line exactly:\nOMVIA "+Id+"\n"+
+            "Then 1-4 distinct IDs, one per line. Field: ID space literal text (max 120). Button: ID alone, last only. "+
+            "Use only listed controls. If ambiguous, impossible, private, unsafe or submitting, return first line only.\n"+
             string.Join("\n",Labels.Select((label,i)=>$"{i+1} {label}"))+"\n\nTask: "+task;
     }
     // Plain replies only become JSON here; Decode stays the single validator.

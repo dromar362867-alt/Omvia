@@ -64,7 +64,13 @@ sealed partial class SetupWindow {
             var fields=ChildrenOf<ComboBox>(w).Single(b=>AutomationProperties.GetName(b)=="Visible controls");
             fields.SelectedItem="Field · Title";
             AssertUI(fields.SelectedIndex>=0,"No synthetic field");
+            var answer=ChildrenOf<TextBox>(w).Single(x=>x.MaxLength==4096);
+            editor.Text="Put \"Spring\" in title and write \"Blue\" in notes then click Preview";
+            Click("Suggest steps");
+            AwaitUI(()=>editor.IsEnabled,"Suggest timeout");
+            AssertUI(answer.Text.StartsWith("OMVIA ")&&answer.Text.Contains("Spring")&&answer.Text.Contains("Blue"),"Offline plan");
             editor.Text="Initial";
+            AssertUI(answer.Text==""&&fields.Items.Count>0,"Task edit invalidation");
             Click("Do selected action");
             AwaitUI(()=>{
                 nint panel=FindWindow(null,"Omvia · Agents");
@@ -92,6 +98,61 @@ sealed partial class SetupWindow {
             AssertUI(((ValuePattern)field.GetCurrentPattern(ValuePattern.Pattern)).Current.Value=="","Unapproved edit");
             w.Close();
             Console.WriteLine("Synthetic correction cancelled Practice review, invalidated Watch and staged only the new draft.");
+        }finally{if(!pad.HasExited)pad.CloseMainWindow();}
+    }
+    void TestReplan(){
+        string path=Path.GetFullPath("Packaging/work/app/engine/OmviaPractice.exe");
+        using var pad=Process.Start(new ProcessStartInfo(path,"--rounds"){UseShellExecute=false})!;
+        try{
+            AwaitUI(()=>{pad.Refresh();return pad.MainWindowHandle!=0;},"Practice rounds");
+            var h=pad.MainWindowHandle;
+            string title="Practice "+Guid.NewGuid().ToString("N");
+            AssertUI(Win.Pid(h)==pad.Id&&pad.MainModule?.FileName==path&&SetWindowText(h,title),"Fixture identity");
+            OpenStudio(()=>[h]);
+            var w=studio!;
+            w.UpdateLayout();
+            var editor=ChildrenOf<TextBox>(w).Single(x=>x.MaxLength==600);
+            var answer=ChildrenOf<TextBox>(w).Single(x=>x.MaxLength==4096);
+            ChildrenOf<ComboBox>(w).Single(b=>AutomationProperties.GetName(b)=="Choose a window").SelectedIndex=0;
+            editor.Text="Write \"Blue\" in notes";
+            void Click(string label)=>ChildrenOf<Button>(w).Single(b=>Equals(b.Content,label)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            AutomationElement? Named(AutomationElement root,string label)=>root.FindFirst(TreeScope.Descendants,
+                new AndCondition(new PropertyCondition(AutomationElement.NameProperty,label),new PropertyCondition(AutomationElement.ControlTypeProperty,label=="Notes"?ControlType.Edit:ControlType.Button)));
+            AutomationElement? Control(string label){
+                nint panel=FindWindow(null,"Omvia · Agents");
+                if(panel==0||editor.IsEnabled||!Win.IsWindowVisible(panel))return null;
+                using var proc=Process.GetProcessById((int)Win.Pid(panel));
+                AssertUI(proc.MainModule?.FileName==Environment.ProcessPath,"Panel path");
+                var row=AutomationElement.FromHandle(panel).FindFirst(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.AutomationIdProperty,"Worker-"+Environment.ProcessId));
+                if(row==null||!row.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Text))
+                    .Cast<AutomationElement>().Any(e=>e.Current.Name.Contains(title)))return null;
+                return Named(row,label);
+            }
+            void Invoke(AutomationElement element)=>((InvokePattern)element.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+            string Value()=>((ValuePattern)Named(AutomationElement.FromHandle(h),"Notes")!.GetCurrentPattern(ValuePattern.Pattern)).Current.Value;
+            string old="";
+            foreach(bool replace in new[]{true,false}){
+                Click("Watch");AwaitUI(()=>editor.IsEnabled,"Watch");
+                Click("Suggest steps");AwaitUI(()=>editor.IsEnabled,"Suggest");
+                AssertUI(answer.Text.Contains("Blue")&&answer.Text!=old&&Value()=="","Fresh review required");
+                old=answer.Text;
+                Click("Review plan");
+                AwaitUI(()=>Control("Review")!=null,"Review");
+                Invoke(Control("Review")!);
+                Thread.Sleep(1200);
+                AwaitUI(()=>Control("Allow once")?.Current.IsEnabled==true,"Allow");
+                Invoke(Control("Allow once")!);
+                if(replace){
+                    var before=ControlMap.Capture(LocalTarget.Read(h));
+                    Invoke(Named(AutomationElement.FromHandle(h),"Reset")!);
+                    AwaitUI(()=>!before.Same(ControlMap.Capture(before.Window)),"Replacement");
+                }
+                AwaitUI(()=>editor.IsEnabled,"Finish");
+                AssertUI(answer.Text==""&&Value()==(replace?"":"Blue"),"Stale refusal or new fill");
+            }
+            w.Close();
+            Console.WriteLine("Same-label replacement after approval blocked. Fresh offline suggestion and approval verified Blue.");
         }finally{if(!pad.HasExited)pad.CloseMainWindow();}
     }
     [STAThread] public static int Main(string[] args){
@@ -186,7 +247,7 @@ sealed partial class SetupWindow {
             workspace.Close();
             Console.WriteLine("Dashboard full screen, installed search, glass, draft, stop and teaching passed "+(ar?"AR":"EN"));
         }
-        if(args.Contains("--correction"))home.TestCorrection();
+        if(args.Contains("--correction")){home.TestCorrection();home.TestReplan();}
         owner.Close();home.Close();app.Shutdown();
         return 0;
     }

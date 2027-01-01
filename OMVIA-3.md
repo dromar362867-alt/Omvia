@@ -14,6 +14,14 @@ Use **F11** on the dashboard or maximize a window normally. **Open workspace** l
 
 Connected clients can request one **open_app** action with a fixed key. Choose `apps` for the Windows Applications folder or `desktop` to minimize windows. Each request requires desktop exclusivity and local approval. A successful receipt means Windows received the request. Verify the actual result before selecting a window. The client receives no list of installed apps.
 
+## Plan from the current window (Milestone 7)
+
+Start with [the bilingual Practice example](USING.md#milestone-7-offline-suggestions). **Suggest steps** uses the task and the currently watched controls locally. It needs no account, model, screenshots or copied text. Quote literal values with straight or curly double quotes or guillemets. Try `Set subject to "Spring"` in a new Practice window. With only Title available for that meaning, Omvia suggests Title. A window with Subject gets that exact match instead.
+
+The parser supports a limited English and Arabic vocabulary for up to four distinct steps. It can propose a final explicit Preview, Count or Refresh when Watch and policy permit it. It cannot infer an arbitrary interface from pixels, choose a recipient or plan unknown future pages. Check each proposed mapping. **Do selected action** still treats the box as literal text.
+
+For broader language, use **Copy for free chat** with one task and its approved generic labels. A single reply can cover this card. Nothing goes back to chat automatically. Editing the task clears the reply. Watching again issues a new card. Never reuse a stopped plan.
+
 ## Try the whole workflow for free
 
 1. Choose **Practice** once. It opens a disposable window with two text boxes. Leave it open and choose **Watch** in the workspace. You should see three controls.

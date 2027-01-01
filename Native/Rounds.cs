@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 // Deadline is Environment.TickCount64, which every process on this PC shares.
-record RoundState(Observation Before,int Number,long Deadline) {
+record RoundState(Observation Before,int Number,long Deadline,bool Workspace=false) {
     public const string Stale="Stale observation. Stop and inspect the window.";
     public void Check(nint handle){
         if(Environment.TickCount64>=Deadline||handle!=Before.Window.Handle)throw new Exception(Stale);
@@ -19,6 +19,18 @@ record RoundState(Observation Before,int Number,long Deadline) {
 
 // The worker keeps the observation; the assistant only ever holds its random ID.
 partial class Program {
+    // A workspace map stays on this machine. The same hub checks the entire
+    // plan, holds the window lease and revalidates before and after approval.
+    internal static async Task<JsonElement> ReviewWorkspace(Request action,Observation map,CancellationToken token){
+        token.ThrowIfCancellationRequested();
+        var plan=new Request(action.Agent,"plan",Sequence:action.Sequence??[action],Snapshot:"workspace");
+        var stop=new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var registration=token.Register(()=>stop.TrySetResult(null));
+        var result=await Forward(JsonSerializer.Serialize(plan),stop.Task,true,
+            new RoundState(map,1,Environment.TickCount64+RoundLifetime,Workspace:true));
+        return JsonSerializer.SerializeToElement(result);
+    }
+
     const int MaxRounds=3;
     const long RoundLifetime=120_000;
     sealed record HeldRound(string Id,string Agent,RoundState State);

@@ -39,7 +39,9 @@ The connected app_goal tool checks all proposed pages against static rules first
 
 The assistant receives counts, a stop reason and an unverified goal status. An instruction explicitly sent through the panel also returns to the assistant. The bridge discards the final continuation. Stopping or losing the client can leave edits in place. Inspect the window independently.
 
-Paste reply reads clipboard text only on request. A matching card ID binds a suggestion to the current workspace card, without authenticating its source. The local card compares supported labels and lacks the connected worker’s runtime identity checks. Review the window again if its contents could have changed.
+Paste reply reads clipboard text only on request. A matching card ID binds a suggestion to the current workspace card, without authenticating its source. Workspace Watch captures the window and supported control runtime IDs locally. Direct app actions and reviewed plans compare that map before dispatching to the shared hub. The hub rechecks it before each prompt and after approval, with a two-minute deadline from dispatch to the hub. No follow-up labels are shared. Content changes that keep the same IDs can go undetected. Recheck the actual destination at every step.
+
+Offline suggestions match typed requests to supported labels. They use the same untrusted Pasted review path as manual replies. Editing a task changes its card ID. A detected map change invalidates the plan. Stop on a refusal, denial or uncertain result. No automatic retry, voice approval or background model fallback. Inspect any partial edits before considering a new request.
 
 ## Milestone 3 safeguards
 

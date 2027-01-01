@@ -8,6 +8,7 @@ static partial class AppChecks {
         var dir=Directory.CreateTempSubdirectory("Omvia-M5");
         Environment.SetEnvironmentVariable("LOCALAPPDATA",dir.FullName);
         Require(Prefs.Dir==Path.Combine(dir.FullName,"Omvia"),"Isolated profile");
+        IntentChecks();
         Require(!Prefs.Current.SpeakProgress&&Prefs.Current.ExtraDelay()==0,"Quiet defaults");
         foreach(var s in new[]{"yes","approve","allow once","resume","repeat","retry","send","stop now",
                 "do not stop","تصديق","موافق","أومفيا نفذ","correct","correct a\nb","correct x\u202ey",
