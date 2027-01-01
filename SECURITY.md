@@ -27,6 +27,14 @@ Treat the displayed agent name and text as claims, not proof of identity. Web pa
 
 Watch uses a limited list of common labels, never field contents. Review any prompt before copying. The clipboard may be retained by other applications or clipboard sync. An approved image crop may reveal private content. Connected image requests can be disabled in Settings. The adaptive watcher checks supported labels locally and stops on changes. It cannot detect every change inside a window. Check the destination before each approval. Opening an application can restore previous work. Direct launches use seven fixed app keys. The Windows applications folder and Show desktop each need a separate approval. Show desktop minimizes windows and can reveal private icons. Local search never passes app listings, paths, arguments or search text to a client. Additional Windows matches require manual launch. Check restored content before selecting a new target.
 
+## Local dialogue and ink in M8
+
+Listening is opt-in and can continue after successful actions. Check the indicator and turn it off when finished. Nearby speakers may change a draft or interrupt every worker. The optional name is a phrase filter, never authentication. Questions and requests cannot authorize a step. An active revision cancels work. Inspect any delivered input before starting over. The recognizer can miss commands. Use the emergency stop.
+
+Conversation adds no transcript, audio files, screenshot stream or provider requests. The last successful control sequence and count are temporary Workspace state. Stop, failure, target change or closing Workspace clears that context. An unsent draft can remain visible after Stop. Saved preferences are separate. Automatic speech uses generic phrases and counts. Manual status readout can disclose visible labels.
+
+Drawing requires a fresh matching Watch and desktop exclusivity. The overlay uses pointer input for temporary ink only. Visibility sampling and periodic identity checks may miss small obstructions or changes between checks. Do not annotate private content. Stop if the window changes. Ink is discarded on close.
+
 ## Connected follow-up plans
 
 An opt-in Watch binds a single-use reference to the worker, assistant, window, process, caption, and runtime identities of up to twelve supported labels. A new ordinary request clears the reference. Each approved observation lasts up to 120 seconds. The hub checks the window and supported control identities before prompting and again before dispatch. It keeps the window reserved while you review the resulting labels. Declining the review ends the chain and withholds labels. Previously delivered actions remain in effect.

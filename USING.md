@@ -10,6 +10,27 @@ For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.1-x64.exe**. The
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
+## Milestone 8 local conversation
+
+Open **Workspace → Practice → Watch**. Keep the microphone off to try the examples by typing in **Ask locally** and pressing Enter. For voice, choose **Listen on / off** once and check the indicator. If you enabled the name option, start spoken turns with “Omvia” or “أومفيا”. Stop works without the name.
+
+| Try in English | جرّب بالعربية | What happens |
+| --- | --- | --- |
+| What do you see? | ماذا ترى؟ | Rechecks the selected window and lists supported controls. |
+| Write Spring in Title | اكتب ربيع في العنوان | Suggests one fill locally. Nothing is entered in Practice. |
+| Change that to Summer | غير ذلك إلى صيف | Replaces a single proposed fill with a new proposal and ID. |
+| What's the plan? | ما الخطة؟ | Shows the number and order of proposed controls. |
+| What's next? | ماذا بعد؟ | Names the first proposed control to review. |
+| What have you done? | ماذا أنجزت؟ | Reports completed actions and the last successful plan’s controls for this window. |
+
+Use **Review plan** only after checking each value. Approve each step on screen. Progress counts worker success, including button invocation. Check the actual app for the result. After success, ask about progress or use **Watch** again before proposing another action. These local phrases cover common tasks. Use [Suggest steps](#milestone-7-offline-suggestions) for a longer quoted task or one manually reviewed card in Claude or free ChatGPT. Chat replies stay subject to the same checks.
+
+During review, **Interrupt**, “stop” or a recognized replacement stops all Omvia work. A replacement can leave an unsent draft. Check for partial changes, Watch again and request a fresh suggestion for remaining work only. “Change that” requires one unambiguous fill. Name a field explicitly for a new task. There is no spoken approval, automatic continuation or retry. Recognition can miss a phrase. Use **Stop all** or the emergency shortcut when unsure.
+
+**Compact view** shares the draft and status. Use **Controls**, **Next step** or **Suggest steps** there. **Assistant preferences → Short answers without control names** shortens local answers. Choose **Save preferences** to remember it. Spoken progress is optional and uses fixed phrases and counts. Manual **Read status aloud** may include visible names. Avoid using it around others.
+
+For temporary ink, Watch a fully visible supported window, then choose **Draw over app**. The window comes forward and listening ends. Use **Pen** or **Highlighter**, **Undo**, **Clear** and **Done**. Esc dismisses the layer. Drawing reserves the desktop, intercepts pointer input over the app and discards the current plan. A detected move, loss of focus or changed control map ends drawing. Nothing is exported. Watch again to resume planning. **Teach** still opens a separate blank board.
+
 ## Milestone 7 offline suggestions
 
 Choose **Open workspace → Practice → Watch**. In **Draft or task**, type `Put "Spring" in Title and write "Blue" in Notes then click Preview`. Choose **Suggest steps**. In Practice the only matching notes field is **Draft**. Read the proposed order and quoted values. Choose **Review plan** only if the mapping is right. Check the app, exact control and text on each panel before choosing **Review** and **Allow once**. Verify the preview yourself.
@@ -41,7 +62,7 @@ Open **Workspace** and choose **Practice**, then **Watch**. Select the Title fie
 
 Inspect the actual window for partial changes. Choose **Watch** again and check the field and text before requesting a new action. Each step still needs its own on-screen approval. A correction never resumes work or changes the connected chat. **Interrupt** works without speech. For urgent stops use **Stop all**, Esc or your configured emergency shortcut. Recognition can miss words.
 
-Listening starts off. Closing compact view, minimizing the workspace, starting a guide or teaching session, or ending a direct action or plan turns it off. Save preferences to remember the shortcut, name requirement, pace and optional spoken updates. The name gates corrections only. Windows needs a matching installed recognizer and voice. If unavailable, use typing and the on-screen status.
+Listening starts off. Closing compact view, minimizing the workspace, starting a guide or teaching session, drawing over an app, stopping work or a failed plan turns it off. In M8 listening may stay on across successful actions while the workspace is visible. Toggle it off explicitly when finished. Save preferences to remember the shortcut, name requirement, pace and optional spoken updates. In M8 the name gates spoken questions, tasks and corrections. Windows needs a matching installed recognizer and voice. If unavailable, use typing and the on-screen status.
 
 Choose **Teach** for a blank local board. Sketch with **Pen**, switch to **Pointer** to point without adding strokes, or choose **Undo** or **Clear**. Esc closes the board. To highlight a real control use **Guide me** with the usual review.
 

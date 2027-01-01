@@ -2,6 +2,54 @@
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
+## Milestone 8 · Local conversation and drawing
+
+Local branch `omvia/m8` starts at clean M7 `e2539d6`. Implementation `268f144` was archived into `Packaging/work/m8/final`. These unsigned packages are for isolated verification only. The main release folder, installed app and real client settings are unchanged. See the [Practice walkthrough](USING.md#milestone-8-local-conversation) and [test procedure](Packaging/BUILD.md#milestone-8-verification).
+
+### Experience
+
+English and Arabic questions use the selected Watch map, current proposal and temporary progress. “Change that to Summer” can replace one proposed fill. During an active review a correction stops work and leaves at most a draft. Inspect partial changes, Watch again and review fresh steps. Each action needs consent. Speech cannot approve or automatically retry. Listening is off by default and can stay on after success. Explicitly saved preferences include short answers. No transcript or new chat tool.
+
+Compact view adds questions, suggestions and drawing shortcuts. **Draw over app** reserves the desktop, checks window identity and bounds and periodically compares supported control identities. Pen and highlighter strokes live in a temporary input layer. Drawing does not save or forward pixels or strokes.
+
+### Verification
+
+- Release Checks, Native and the separate Debug fixture built with warnings as errors. Synthetic callbacks covered both languages, name gating, repeated turns, uncertain and stale recognition, ignored approvals and interruption. The WPF fixture answered a screen question, revised a proposal with a fresh ID, described the plan and cancelled pending review without filling the field. English and Arabic compact renders were inspected. Full screen, installed search, maximized Practice and the blank board passed.
+- Initial progress testing exposed a race in the older stale-control fixture. An empty replacement alone could mask a successful write before Reset. The test now resolves Reset before consent, uses Slow in a disposable profile and requires a zero-completed stale receipt. A new suggestion and approval verified Blue in Notes. Progress reported one completed action. Overlay bounds matched Practice. Highlighter mode, desktop exclusion and dismissal on replacement passed.
+- The build passed crash log redaction, offline validation, bridge guards and 33 worker policy blocks. Both client labels passed discovery and rejection checks. The offline planner retained its 25 refusal cases.
+
+- Visual and V3 cases covered occupied drafts, slow interruption, stale targets, denied desktop, Windows apps and Paint launches, and separate paste and review. V2 preserved registrations with Claude Desktop running. Two supported windows passed with stable focus and pointer in 106 samples. Same-window conflict, a third slot and desktop overlap were blocked.
+- A scripted app_goal completed four actions across two rounds with two verified fills. The goal remained unverified. Request and receipt measured 361 and 99 bytes. Stale and denied runs stopped after round one. Parallel work measured 694 request and 601 receipt bytes over three calls. Handoff, withheld labels, independent lanes, lane cancellation and Stop all passed.
+- Chrome and Edge passed minimized Watch, readback and one button delivery on local pages. Chrome logged missing extension registry paths and Edge a pipe conflict. Browser menu isolation and Unicode transport passed.
+- Isolated installer smoke passed upgrade from pinned 2.1, manifest checks, extension initialization, migration, reinstall, rollback, return and removal. Portable isolation and export passed. A fresh Unicode path verified 2,461 files and private runtimes in settings, demo and Practice without clients or developer PATH, then uninstalled. All 22 serial cases exited zero with separate profiles and nine idle seconds between cases.
+
+### Usage and protocol size
+
+Two scoped Claude Code assignments wrote code before both ended at the five-hour usage limit. No further provider requests or paid fallback. Codex integrated, reviewed, corrected and tested the changes. CLI totals exclude Codex and do not establish charges or remaining allowance.
+
+| Assignment | Input | Cache creation | Cache read | Output | Seconds | CLI estimate USD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dialogue | 10 | 43,396 | 90,882 | 13,959 | 119.974 | 0.6445644 |
+| Drawing | 10 | 40,855 | 87,924 | 11,524 | 98.779 | 0.5749448 |
+| Total | 20 | 84,251 | 178,806 | 25,483 | 218.753 | 1.2195092 |
+
+Durations sum individual runs. The same synthetic manual chat prompt measured 415 UTF-8 bytes. Discovery measured 16 tools, 12,797 bytes and 1,374 instruction bytes. These protocol sizes exclude framing. Local dialogue sends no provider requests.
+
+### Package evidence
+
+Both private frameworks were 10.0.16. All 2,461 manifest hashes, three package hashes and both archive CRC checks passed. Both archives contained the tested bridge and excluded the checked fixture, source and log filenames. Bundled Security.txt and Guide.html match the implementation archive. The subsequent M8 documentation updates are in the repository.
+
+| Local artifact | SHA-256 |
+| --- | --- |
+| Setup | `62f0cfdd6a4cfefd1b436bcbf288093648e8c30bd3494de469b86911d1a8caa7` |
+| Portable | `1cfde2515cc948f9cbdb620780517dfa48580ca221ecff03a24ca83533b4ca04` |
+| Claude Desktop extension | `21744db8c7611c8db6cbebbf1eba27882c26e05d7498306d5c8ecabaef269a3a` |
+
+### Limits
+
+Local rules cover specific phrases and up to twelve supported labels. Recognition may miss speech. Visibility sampling can miss small obstructions and control identities can survive content changes. Button invocation still requires visual confirmation. Physical pen input, mixed-DPI displays, live microphone and speakers, free or connected chat behavior, real apps and normal user installation remain unverified. No live model task, personal chat, recording, sending, contact selection, publishing or push.
+
+
 ## Milestone 7 · Intelligent desktop agent
 
 Local development branch `omvia/m7` starts at clean M6 `7f6c756`. Implementation `4d36fd1` was staged in `Packaging/work/m7/final`. Keep this unsigned build internal. The main release folder and user installations are unchanged. See [Practice](USING.md#milestone-7-offline-suggestions) and [verification](Packaging/BUILD.md#milestone-7-verification).

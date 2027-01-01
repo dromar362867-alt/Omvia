@@ -63,15 +63,19 @@ Review the labels before sharing, approve each action and review the exact label
 
 The connected worker accepts at most three plans of up to four actions, with one final permitted button per plan. The latest reference expires after two minutes and works only in the same worker and unchanged window. A denial can leave earlier edits in place. If sharing is declined, the receipt withholds labels and ends continuation. A new task requires a fresh approved Watch. Ordinary free chat needs a fresh Watch and card for each round. There is no automatic conversation transfer.
 
-## Conversational workspace (Milestone 5 development build)
+## Conversational workspace (Milestone 8 development build)
+
+[Try a bilingual conversation in Practice](USING.md#milestone-8-local-conversation). Ask about the watched controls, a proposed plan or completed actions. Revise a single proposed fill by referring to it as “that”. Typed and recognized phrases use local rules. They never start a review. After success, listening can continue while visible. Another action still needs a fresh Watch and review.
+
+**Draw over app** reserves the desktop for temporary pen or highlighter strokes over a visible watched window. It uses the window bounds and supported control identities. It does not capture pixels. Occlusion checks sample points and cannot detect every obstruction or content change. Dismiss the ink before interacting with the app. The floating editor adds shortcuts for drawing, suggestions and questions.
 
 The [assistant walkthrough](USING.md#milestone-5-assistant) covers the bilingual floating editor, Listen, corrections, teaching and preferences. The compact editor shares the live workspace draft. Returning to the workspace keeps edits in memory. There is no saved transcript or new bridge tool.
 
 ### Safety and privacy
 
-Listening requires an explicit click each session. The optional name is a correction prefix while listening is already active. It cannot wake the app. Windows speech runs locally. Nearby voices can interrupt work or change an unsent draft. A stop or correction stops **all** workers, including independent lanes. Neither action undoes delivered input. The workspace discards its current card and reply. Recheck the target and obtain a fresh review for every step. Never treat a spoken result as proof of success.
+Listening requires an explicit click each session. The optional name prefixes questions, tasks and corrections while listening is already active. It cannot wake the app. Windows speech runs locally. Nearby voices can interrupt work or change an unsent draft. A stop or correction stops **all** workers, including independent lanes. Neither action undoes delivered input. The workspace discards its current card and reply. Recheck the target and obtain a fresh review for every step. Never treat a spoken result as proof of success.
 
-Automatic speech is limited to generic checking, review and outcome cues for workspace direct actions and plans. The separate manual readout can speak the visible status. A low-confidence recognized command or a correction overlapping automatic speech or its one-second tail stops without replacing text. Unrecognized phrases can be missed. Use the visible emergency controls. The application does not record audio or save the board. Closing the board discards it. No app pixels are used for drawing.
+Automatic speech is limited to generic progress, question responses and counts. The separate manual readout can speak the visible status. A low-confidence recognized command or a correction overlapping automatic speech or its one-second tail stops without replacing text. Unrecognized phrases can be missed. Use the visible emergency controls. The application does not record audio or save the board. Closing the board discards it. Closing the app overlay also discards its strokes.
 
 Standard retains the existing dispatch timing. Steady adds one second and Slow adds 2.5 seconds after approval for field fills, button invocations and the desktop pointer path. These are cancellable waits. They do not extend permission, change validation, or alter tool payloads. A changed settings revision invalidates an outstanding approval.
 

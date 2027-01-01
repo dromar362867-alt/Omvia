@@ -37,6 +37,14 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
 
+## Milestone 8 verification
+
+Use the M7 procedure below with the M8 implementation archive under Packaging/work/m8/final. Copy the environment, pinned installer and compiler archive there. Use a separate profile per case and nine idle seconds between profiles. Run the installer cycle only after GUI cases finish.
+
+The separate Debug fixture exercises the actual recognition callback with synthetic phrases and no device. It checks a screen question, single-field proposal, contextual revision and plan question without dispatch. It interrupts a pending review, checks for an empty field and requires an explicit zero-completed stale receipt after control replacement. The disposable profile uses Slow pace and resolves the Reset button before consent to avoid racing the test itself. Only a fresh suggestion and permission can fill the replacement. The fixture checks progress, overlay bounds, highlighter mode, desktop exclusion and dismissal when Practice replaces controls.
+
+Run Checks with --assistant for bilingual parser, late callback, confidence and preference checks. Inspect only the rendered synthetic compact views. Do not use live microphone, chat or personal windows. Verify SHA256SUMS, manifest, ZIP integrity, private frameworks and exclusion of the Debug fixture.
+
 ## Milestone 7 verification
 
 Archive the implementation commit into a separate Packaging/work/m7/final tree. Follow the M6 staging instructions below with that path, including the pinned 2.1 installer, copied virtual environment, compiler archive and isolated output. Run the package build before the bridge checks. Use Python with `-X utf8`. Build the M5 Debug fixture separately in the staged copy. Never include that fixture in the package.
