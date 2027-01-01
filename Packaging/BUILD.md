@@ -4,7 +4,7 @@ The per-user EXE, portable ZIP, Claude Desktop MCPB and versioned checksum list 
 
 ## Build machine
 
-Use Windows x64, PowerShell 7, Windows tar, the .NET 10 SDK, uv and a clean uv-managed x64 CPython 3.12 environment. Beta 1 uses Python 3.12.16. Restore access to NuGet, npm and Python packages is required on the build machine. The smoke test additionally needs the Codex and Claude native CLI executables on PATH. End users only need the CLI for the client they choose to connect.
+Use Windows x64, PowerShell 7, Windows tar, the .NET 10 SDK, uv and a clean uv-managed x64 CPython 3.12 environment. Beta 2 uses Python 3.12.16. Restore access to NuGet, npm and Python packages is required on the build machine. The smoke test additionally needs the Codex and Claude native CLI executables on PATH. End users only need the CLI for the client they choose to connect.
 
 From the project root in PowerShell, close open worker sessions, then run
 
@@ -36,6 +36,15 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 ## Claude Desktop export
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
+
+## Milestone 10 verification
+
+Use the isolated tree Packaging/work/m10/verified. Archive implementation 9d1e8ca there and follow the M9 preparation instructions, including the pinned 2.1 baseline. Version 3.0.0-beta.2 is the first M10 build line. Keep older packages separate. Do not identify a Beta 1 milestone by its filename alone.
+
+1. Build the Debug fixture as shown below and run the package build without -Smoke. The staged app must exist before bridge testing.
+2. Run `.venv/Scripts/python.exe -X utf8 Packaging/test_release.py` in that copy. This compares the version from the project with release filenames, checksums, the extension manifest, credits, guide and crash reporter. It verifies staged hashes, archive CRCs and packaged worker and bridge bytes. Independently compare the checksums to V3-STATUS.md. Check worker and Practice file version 3.0.0.2 and both included framework versions 10.0.16.
+3. Repeat the M9 serial suite with separate disposable profiles, idle checks and nine seconds between cases. The updated correction fixture renders task-en.png and task-ar.png, checks navigation and a local Arabic proposal, replaces controls before planning and after permission, and requires a fresh proposal for the successful fill. Review these and the compact views from the fixture directory only.
+4. After GUI testing, run smoke.py, test_portable.py and test_fresh.py separately with the same isolation. Use the Beta 2 checksum list and leave the top-level release directory intact.
 
 ## Milestone 9 verification
 

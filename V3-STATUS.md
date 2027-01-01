@@ -1,6 +1,47 @@
-# Omvia 3.0 Beta 1 · Build and verification
+# Omvia 3.0 Beta 2 · Build and verification
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
+
+## Milestone 10 · Everyday tasks and release readiness
+
+Local branch `omvia/m10` began at clean M9 `93b1e2f`. The first implementation `091e85e` was superseded after reviewing the bilingual renders. The verified build uses `9d1e8ca`. Use only **Packaging/work/m10/verified/release** for this milestone. The top-level release folder is unchanged. Older entries below describe their own builds.
+
+### What changed
+
+[Watch & suggest](USING.md#milestone-10-everyday-tasks) combines two manual operations into one offline preview. The task and review appear before optional features. Shortcuts reach app search, conversation, budgets and reusable steps. Back to task scrolls without re-running anything. Failed reviews clear the plan and return to the task. The workspace, tray, installer, portable archive and extension identify Beta 2.
+
+### Interface dependencies for a future redesign
+
+| Surface | Current files in Native | Behavior to check after changes |
+| --- | --- | --- |
+| Dashboard, onboarding and settings | SetupWindow.cs, Home.cs, Options.cs, Arabic.cs | English and Arabic navigation, F11 and Esc, opt-in preferences and connection isolation |
+| Workspace and compact view | Studio.cs, Floating.cs, LocalPanel.cs | Studio owns proposal state as well as layout. Preserve invalidation on edits, target checks, budget defaults, typed corrections and shared draft state. |
+| Review and worker controls | GlassPanel.cs, TaskPanel.cs, AgentDock.cs | Keep target and action visible. Require consent per step. Preserve lane cancellation, emergency stop and desktop exclusion. |
+| Teaching and visual review | Teaching.cs, FrameReview.cs | Check bounds, occlusion, snapshot dismissal and preview consent. |
+
+The fixtures use visible labels, automation names, window titles and some control properties. Update selectors alongside redesigned controls and retain the checks for no edits before consent, stale requests, denial and interruption.
+
+### Independent verification
+
+Release Checks, Native and the separate Debug fixture built with warnings as errors. Tests covered synthetic recognition and correction, navigation in both languages, budget defaults, memory protection, editing a quick proposal and Arabic preview without dispatch. Replacing the control before a second shortcut refused the proposal. Replacing it after approval resulted in zero completed actions. A fresh proposal and approval filled the new field. Inspected synthetic workspace and compact renders in both languages.
+
+All 21 serial cases and three separate package cases exited zero with disposable profiles and nine idle seconds between cases. Both bridge labels exposed 16 tools. Discovery measured 12,935 UTF-8 bytes, instructions 1,374 and the sample free-chat prompt 415. The paired denial left both lanes at zero. The two-round scripted goal reported two verified fills and an unverified goal. Parallel requests and receipts totaled 694 and 601 bytes. Same-window, third-slot and desktop conflicts were blocked. Handoff, independent work, lane cancellation and Stop all passed. The running Claude Desktop check withheld registration.
+
+Chrome logged missing extension paths and Edge reported a pipe conflict. Both passed minimized Watch, field readback and single delivery. Setup verified pinned 2.1 upgrade, explicit migration, reinstall, rollback, return to Beta 2 and isolated uninstall. Portable and fresh-profile checks passed, including private runtime use in settings, demo and Practice.
+
+### Usage and limits
+
+One scoped Claude Code guide assignment exceeded the context limit before editing. Its CLI reported 2 input tokens, 548,702 cache creation tokens, zero cache reads, 137 output tokens and a USD 6.3931 estimate. This does not establish actual billing or subscription quota. No retry or paid fallback. Codex implemented and verified locally. Codex usage was not measured. No live provider inference tests, personal chat, microphone, user installation or publication. Real app compatibility, physical pen and mixed-DPI behavior remain unverified. Invoking a button does not establish goal completion.
+
+### Local unsigned packages
+
+All 2,461 staged hashes, three release checksums and both archive CRCs passed. Both included frameworks were 10.0.16. Worker and Practice file versions were 3.0.0.2. See [verification steps](Packaging/BUILD.md#milestone-10-verification).
+
+~~~text
+3f1c7a5df7cdd5f4e882eafc63d002ec63c31330665ef5c00d2cc6c349488227  Omvia-Setup-3.0.0-beta.2-x64.exe
+56f4c6605f3b40de59b80e278adbb6cfd25a261c482748428a095b703bf88be6  Omvia-Portable-3.0.0-beta.2-x64.zip
+b3fcb9c1cbd13118757405bc21a0e8a75e5213f24ef95b9567282b36b237eb14  Omvia-3.0.0-beta.2.mcpb
+~~~
 
 ## Milestone 9 · Advanced autonomy and efficiency
 
