@@ -1,12 +1,28 @@
-# Omvia 3.0 Beta 2 · Build and verification
+# Omvia 3.0 Beta 3 · Build and verification
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
 ## Milestone 11 · Native interface redesign
 
-Branch `omvia/m11`, uncommitted. Interface only. Safety rules, planning, consent and worker logic are unchanged. M10 packages do not contain this work.
+Local branch `omvia/m11` started at M10 `3b78e0d`. Implementation `796b67a` identifies as 3.0.0-beta.3. Use **Packaging/work/m11/verified/release** for M11. Earlier release folders are unchanged.
+
+### Local unsigned packages
+
+[Verification steps](Packaging/BUILD.md#milestone-11-verification) cover the isolated build. All 2,490 staged file hashes, three artifact checksums and both archive CRCs passed. Worker and Practice file versions are 3.0.0.3 with .NET and Windows Desktop 10.0.16.
+
+```text
+0c22edc212e47e5b623ea8d2ffa0d47751efba5ad538d4bac5fb7a332843f4a8  Omvia-Setup-3.0.0-beta.3-x64.exe
+a3f8eb588ca51656dbca2451da756300a78e180ab476715a6ca6d6649a44712f  Omvia-Portable-3.0.0-beta.3-x64.zip
+d13c0eb144b5a089f3739058c70214a5935edc259c9fd274de4e8d7b22f3821d  Omvia-3.0.0-beta.3.mcpb
+```
 
 ### M11 verification
+
+All 21 serial checks and three separate package checks exited zero with disposable profiles. Both bridges exposed 16 tools. Paired denial produced zero completed actions. Handoff, cancellation, Stop all, stale approvals, desktop exclusion and parallel focus and pointer stability passed. Chrome logged missing extension paths and Edge logged a pipe warning. Both passed minimized Watch, field readback and single delivery. The running Claude Desktop case withheld registration.
+
+Installer smoke covered 2.1 upgrade, migration, reinstall, rollback, return to Beta 3 and uninstall. The exported extension initialized. Portable and fresh Unicode-path checks passed, including private runtime use in settings, demo and Practice. No personal installation, live model testing or publication. M12 scope remains open.
+
+The isolated dock preview checked olive for a solo agent, blue for GPT/Codex and orange for Claude together, and a return to olive on pause. Both pointer fixtures invoked their approved control once and refused a changed target. The synthetic motion preview enabled animation only in its own process.
 
 The island pass rebuilt Native, Checks, Practice and the Debug fixture with warnings treated as errors. The assistant and correction runs passed including the Practice island case. The new case checks initial positioning, magnetic center, no Watch on selection alone, session opt-in, click-through edge windows, collapse and resume, Stop revocation and target loss. The fixture uses the logo button to reveal controls in English and Arabic. The host had Windows animations off. A separate preview fixture enabled motion locally for recording against a synthetic background. Physical microphone response, mixed-DPI dragging and live accessibility tools remain unverified.
 
@@ -14,13 +30,14 @@ After the neutral glass pass, Release builds, the Debug fixture, --assistant and
 
 Native, Checks and Practice Release builds and the Debug fixture passed with warnings treated as errors. Checks --assistant and the isolated --correction --render run passed. Both languages covered direct Quick task launch, draft handoff, navigation, Stop and teaching. Practice covered local proposals, corrections, stale approvals, budget invalidation and a newly approved replacement. Separate synthetic renders covered 520-pixel layouts and the active dashboard. No personal profiles or live audio were needed.
 
-The multi-size ICO and extension PNGs use the same idle artwork as the tray. Package staging references the new assets. Installer, portable, extension integration, live High Contrast and screen reader checks remain unverified for M11.
+The multi-size ICO and extension PNGs use the same idle artwork as the tray. Package staging references the new assets. Live High Contrast, screen reader use and real client interaction remain unverified.
 
 ### What changed
 
 - **Opening and dashboard.** A three-step welcome, then a dashboard led by Quick task and Open workspace. One side navigation, with Pause all and Stop all fixed at the bottom of every page.
 - **Quick task.** The Dynamic Island replaces the compact panel. The loop opens controls for target selection, local proposal and review. The island shares one session with the workspace. A session-only opt-in can resume local label observation for one revalidated target. Minimize pauses observation. Stop revokes permission. The microphone stays manual.
 - **Motion.** The island uses a rotating ribbon and an independently animated ivory core. The observation aurora travels along four non-activating, click-through monitor edges. Reduced motion keeps static indicators. The native window region narrows to the idle circle so its sides do not take input.
+- **Cursors.** Halo and the dock share a folded glass marker. A short-lived trail follows Omvia movement when animations are enabled. App-only checks may show a decorative marker over an exposed control after approval, without moving the system pointer or restoring a hidden window. The dock tracks concurrent activity and updates colors on pause and completion.
 - **Workspace.** Task and proposed steps come first. Assistant, app search, budgets and saved steps follow, reached from the side navigation. Status and Stop all stay visible while scrolling.
 - **Secondary surfaces.** Settings, activity, local agents, teaching, previews, confirmations, approval panels, the agent dock and Practice share one palette. Confirmations use an Omvia window where No is the default for Enter, Esc and closing.
 - **Brand.** The approved sheets in `Brand-M11` are embedded unmodified, then cropped and lifted off their black background at runtime. The pearl is lit only while something is active. Motion follows Reduce motion and the Windows animation setting.

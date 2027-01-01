@@ -4,7 +4,7 @@ The per-user EXE, portable ZIP, Claude Desktop MCPB and versioned checksum list 
 
 ## Build machine
 
-Use Windows x64, PowerShell 7, Windows tar, the .NET 10 SDK, uv and a clean uv-managed x64 CPython 3.12 environment. Beta 2 uses Python 3.12.16. Restore access to NuGet, npm and Python packages is required on the build machine. The smoke test additionally needs the Codex and Claude native CLI executables on PATH. End users only need the CLI for the client they choose to connect.
+Use Windows x64, PowerShell 7, Windows tar, the .NET 10 SDK, uv and a clean uv-managed x64 CPython 3.12 environment. Beta 3 uses Python 3.12.16. Restore access to NuGet, npm and Python packages is required on the build machine. The smoke test additionally needs the Codex and Claude native CLI executables on PATH. End users only need the CLI for the client they choose to connect.
 
 From the project root in PowerShell, close open worker sessions, then run
 
@@ -36,6 +36,12 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 ## Claude Desktop export
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
+
+## Milestone 11 verification
+
+The M11 build is 3.0.0-beta.3 from `796b67a`. Keep the verified copy in `Packaging/work/m11/verified` intact. For a repeat, export the implementation into a fresh isolated tree, then follow the M10 procedure below with the Beta 3 filenames and worker and Practice file version 3.0.0.3. Preserve Brand-M11 in the export and use the same pinned compiler, Python, frameworks and 2.1 rollback baseline.
+
+In the correction case check the Dynamic Island, Watch opt-in, click-through edges, minimize and resume, target loss and emergency stop. For the cursor checks, create Checks/bin in the disposable working directory and run Checks with --dock-preview, then with no arguments. Check solo olive, paired blue and orange, the return to olive on pause and refusal when a control changes. Respect Windows animation preferences during normal testing.
 
 ## Milestone 10 verification
 
