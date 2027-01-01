@@ -1,0 +1,97 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Pipes;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
+using Microsoft.Win32.SafeHandles;
+
+// Only app requests share the WPF dispatcher. No approval commands cross the
+// pipe. Closing a worker's connection cancels only that worker's request.
+partial class Program {
+    static readonly int desktopSession=Process.GetCurrentProcess().SessionId;
+    // Independent installs can coexist with a development checkout. Window
+    // and desktop reservations remain session-wide across all versions.
+    static readonly string PipeName="Omvia.Apps.2."+desktopSession+"."+
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(AppContext.BaseDirectory.ToUpperInvariant())))[..16];
+    const PipeOptions PipeFlags=PipeOptions.Asynchronous|PipeOptions.CurrentUserOnly;
+    [DllImport("kernel32.dll")] static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe,out int id);
+    [DllImport("kernel32.dll")] static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe,out int id);
+    static bool SameProgram(int pid){
+        using var p=Process.GetProcessById(pid);
+        return p.SessionId==desktopSession&&string.Equals(p.MainModule?.FileName,Environment.ProcessPath,StringComparison.OrdinalIgnoreCase);
+    }
+    static async Task<Result> Forward(string line,Task<string?>? input,bool linked){
+        using var client=new NamedPipeClientStream(".",PipeName,PipeDirection.InOut,PipeFlags);
+        try{await client.ConnectAsync(90);}
+        catch(TimeoutException){
+            using var launch=Process.Start(new ProcessStartInfo(Environment.ProcessPath!,"--app-hub"){
+                UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,
+                RedirectStandardOutput=true,RedirectStandardError=true});
+            await client.ConnectAsync(4500);
+        }
+        if(!GetNamedPipeServerProcessId(client.SafePipeHandle,out int pid)||!SameProgram(pid))
+            throw new Exception("Unknown app panel host.");
+        if(input?.IsCompleted==true)return new(false,"Assistant disconnected");
+        var writer=new StreamWriter(client){AutoFlush=true};
+        var reader=new StreamReader(client);
+        await writer.WriteLineAsync((linked?"1":"0")+line);
+        var reply=reader.ReadLineAsync();
+        if(input!=null&&await Task.WhenAny(reply,input)==input){
+            await writer.WriteLineAsync("cancel");
+        }
+        var response=await reply;
+        if(response==null)CrashLog.Write("panel-disconnected",null);
+        return response==null?new(false,"App panel disconnected. Check for partial changes."):
+            JsonSerializer.Deserialize<Result>(response)??new(false,"Invalid panel response.");
+    }
+    static int connections;
+    static long idleSince;
+    static async Task Serve(NamedPipeServerStream pipe){
+        connections++;
+        try{
+            if(!GetNamedPipeClientProcessId(pipe.SafePipeHandle,out int pid)||!SameProgram(pid))return;
+            var reader=new StreamReader(pipe);
+            var writer=new StreamWriter(pipe){AutoFlush=true};
+            var packet=await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            if(string.IsNullOrEmpty(packet))return;
+            var result=await Execute(packet[1..],false,packet[0]=='1',reader.ReadLineAsync(),pid);
+            await writer.WriteLineAsync(JsonSerializer.Serialize(result));
+        }catch(IOException){/* Peer closed its pipe. */}
+        catch(Exception ex){CrashLog.Write("panel-connection",ex);}
+        finally{
+            pipe.Dispose();
+            connections--;
+            idleSince=Environment.TickCount64;
+        }
+    }
+    static int RunHub(Application app){
+        using var single=new Mutex(false,@"Local\"+PipeName);
+        try{if(!single.WaitOne(0))return 0;}catch(AbandonedMutexException){}
+        using var shutdown=new CancellationTokenSource();
+        var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
+        timer.Tick+=(_,_)=>{
+            if(connections==0&&Environment.TickCount64-idleSince>6000)shutdown.Cancel();
+        };
+        app.Startup+=async (_,_)=>{
+            idleSince=Environment.TickCount64;
+            timer.Start();
+            try{
+                while(!shutdown.IsCancellationRequested){
+                    var pipe=new NamedPipeServerStream(PipeName,PipeDirection.InOut,-1,PipeTransmissionMode.Byte,PipeFlags);
+                    try{await pipe.WaitForConnectionAsync(shutdown.Token);}
+                    catch{pipe.Dispose();throw;}
+                    _=Serve(pipe);
+                }
+            }catch(OperationCanceledException){}
+            finally{timer.Stop();app.Shutdown();}
+        };
+        try{return app.Run();}
+        finally{single.ReleaseMutex();}
+    }
+}

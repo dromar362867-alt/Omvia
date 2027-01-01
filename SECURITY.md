@@ -1,0 +1,36 @@
+# Omvia 2.0 · Security rules and response playbook
+
+Omvia mediates requests sent to its Windows worker. A connected assistant may have separate shell, file, network or browser tools. Omvia cannot govern those tools or protect a PC already controlled by another program. Disable unrelated tools and use a standard Windows account for sensitive work.
+
+## Decide before approving
+
+| What Omvia shows | What to do |
+| --- | --- |
+| Allow once | Verify the assistant, app, title, control and text. Approve only one expected, low-impact step. |
+| Review | Read the amber warning. Expand the checklist, scroll through the complete details and use Watch to inspect the real window. Select Review, wait at least a second, then choose Allow once within 15 seconds. Deny if the purpose or effect is unclear. |
+| Blocked | Nothing can override a block in this request. Stop and independently verify the task. Do not rename the target, retry through pointer mode or use another assistant to get around it. |
+
+Treat the displayed agent name and text as claims, not proof of identity. Web pages, chat responses, documents and accessible control labels can be misleading. Never approve a request simply because the assistant, a website or a popup says it is necessary.
+
+## Enforced by the Windows worker
+
+- Balanced requires individual permission. Strict also requires Review for ordinary requests. Trusted Session offers a separate unchecked option only for the next identical pointer move in the same sequence within 20 seconds. This never authorizes typing, clicking or app actions. Stop cancels the sequence. The worker rechecks the request, window handle, process and start time, caption, bounds, settings revision and expiry. No permanent grants or fallback to desktop mode. The fixed local test pad only performs its own greeting.
+- Requests expire after 75 seconds of waiting. An accepted warning expires after 30 seconds, an ordinary grant after 60 seconds. Pausing does not extend these deadlines.
+- Web controls, pasted and extension requests, desktop button clicks, unfamiliar text fields and buttons with possible side effects require Review. The extension sends only selected text on explicit request. It receives a completion flag. Pasted and extension requests share the Pasted label and can request only one app action.
+- Omvia refuses recognized sensitive contexts including payments, authentication, permission prompts, deletions, secrets, command execution, selected system utilities and elevated or unverifiable processes. Text filters reject some links, executable content, hidden characters and secret patterns. These checks are selective. Never enter credentials, personal identifiers, recovery codes or financial data.
+- The button list permits Refresh, Preview, Count, Back, Next, Previous, Search, Find, Sort, Filter, Zoom in, Zoom out, Show details, Save draft, تحديث, معاينة and بحث. Other button names require manual handling. A name cannot prove what a button does. Browser pointer clicks are blocked for recognized browser processes. Use a named page control instead.
+- The engine checks static rules before a sequence starts. A desktop click can only be the final step. Only the explicit identical move exception above may reuse permission. Live checks can stop later steps after earlier ones ran.
+- App actions reserve one window and check its identity, control and availability before dispatch. Browser actions also check the selected document address. Empty-field checks may be stale. Only allow text that is safe to replace. No automatic resend after a failed readback. A button invocation does not verify its effect.
+- Two app slots can operate independently. Both might still affect the same account or file. Full desktop control excludes both. A Stop cannot undo an already dispatched action.
+
+## When something looks wrong
+
+1. **Deny** unexpected requests. During work, press **Stop** on that row or **×** on the shared panel to stop all app requests. Stop any separate tools in their own clients as well.
+2. **Inspect the actual target.** Check saved changes, outgoing messages or transactions independently. If status is uncertain, do not retry. Record the time and affected application without copying sensitive data.
+3. **Disconnect if needed.** Quit the assistant clients. Use Disconnect in Omvia for each registration. Remove any separate Omvia extension in Claude Desktop and in Chrome or Edge. Close remaining sessions and restart the clients. A standalone extension is an independent copy.
+4. **Respond to actual impact.** If a secret may have been shared, use a trusted device to revoke or rotate it, review account activity and notify your administrator. For an unexpected payment, contact the provider directly. For suspected malware, disconnect the affected computer from the network and seek trusted incident-response help.
+5. **Recover carefully.** Check history or backups before undoing changes. Use Open logs for local crash reports. These are not an action audit trail. Review reports before sharing. Restore access only after identifying the cause and testing a disposable task.
+
+## Maintainer checklist
+
+Review Native/Safety.cs for scope changes. Keep policy in the worker and keep authorization separate from model output. Verify both allowed and refused paths with synthetic targets. Run Packaging/test_safety.py against the staged engine, the packaged app checks and the minimized browser fixture before distributing a build. Never approve personal actions in a test. Keep local extensions and deployed source copies updated together. The local build is unsigned.

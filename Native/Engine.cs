@@ -1,0 +1,147 @@
+using System;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+
+partial class Program {
+    // Derive the checklist from the same requests the engine executes.
+    static string[] Labels(Request request){
+        string app=request.App;
+        if(Prefs.Current.Arabic){
+            var value=request.Action=="demo"?"Hello from "+request.Agent+"!":request.Text;
+            return request.Action switch{
+                "invoke" or "fill"=>["تحقق من نافذة "+app,(request.Action=="invoke"?"تفعيل الزر ":"تعبئة الحقل والتحقق ")+request.Control],
+                "demo" or "note"=>[request.Action=="demo"?"العثور على لوحة التجربة":"العثور على تبويب فارغ","نقر المحرر","كتابة "+value,"التحقق من النص"],
+                "move"=>["العثور على "+app,$"تحريك المؤشر إلى ({request.X}, {request.Y})"],
+                "click"=>["العثور على "+app,$"تحريك المؤشر إلى ({request.X}, {request.Y})","تفعيل العنصر الموافق عليه"],
+                _=>throw new Exception("Unknown action")};
+        }
+        switch(request.Action){
+            case "invoke":case "fill":
+                return new[]{"Check "+app+" window",request.Action=="invoke"?"Invoke “"+request.Control+"”":"Fill and verify “"+request.Control+"”"};
+            case "demo":
+            case "note":
+                var text=request.Action=="demo"?"Hello from "+request.Agent+"!":request.Text;
+                return new[]{request.Action=="demo"?"Find the test pad":"Find the blank Notepad tab",
+                    "Click the editor","Type “"+text+"”","Verify the text"};
+            case "move": return new[]{"Find "+app,$"Move to ({request.X}, {request.Y})"};
+            case "click":return new[]{"Find "+app,$"Move to ({request.X}, {request.Y})","Invoke the approved control"};
+            default:throw new Exception("Unknown action");
+        }
+    }
+    static bool SingleLine(string value,int max){
+        return !string.IsNullOrWhiteSpace(value)&&value.EnumerateRunes().Count()<=max&&
+            !value.Any(c=>char.IsControl(c)||c is '\u2028' or '\u2029');
+    }
+    // Check all static prerequisites before dispatching the first action.
+    // Live window, focus and editor state must still be checked per action.
+    static bool Valid(Request item,bool test){
+        if(item.Action=="demo")return true;
+        if(test||!SingleLine(item.Match,300))return false;
+        return item.Action switch {
+            "invoke" or "fill"=>SingleLine(item.App,100)&&SingleLine(item.Control,120)&&
+                (item.Action=="invoke"?item.Text=="":SingleLine(item.Text,120)),
+            "note"=>SingleLine(item.Text,120)&&!item.Text.Any(char.IsSurrogate),
+            "move" or "click"=>SingleLine(item.App,100)&&item.X is >=0 and <=100000&&item.Y is >=0 and <=100000,
+            _=>false
+        };
+    }
+    record Result(bool ok,string message,string? guidance=null,int step=0,int completed=0);
+    static async Task<Result> Execute(string line,bool test,bool worker,Task<string?>? input,int source=0){
+        try{
+            if(line.Length>65536)return new(false,"Request too long");
+            var request=JsonSerializer.Deserialize<Request>(line,new JsonSerializerOptions{
+                AllowDuplicateProperties=false,UnmappedMemberHandling=System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow
+            })??throw new Exception("Invalid request");
+            var actions=request.Sequence??new[]{request};
+            if(actions.Length is <1 or >8||actions.Any(a=>a.Agent!=request.Agent||a.Sequence!=null))
+                return new(false,"Invalid action list");
+            int invalid=Array.FindIndex(actions,item=>!Valid(item,test));
+            if(invalid>=0)return new(false,$"Action {invalid+1} invalid. Nothing started.");
+            if(request.Sequence!=null&&(request.Action!="sequence"||actions.Any(a=>a.AppOnly)))
+                return new(false,"App actions require individual requests.");
+            if(source!=0&&!request.AppOnly)return new(false,"Only individual app actions use the shared panel.");
+            try{Safety.Sequence(actions);}
+            catch{foreach(var a in actions)Activity.Record(a,"None","Blocked");throw;}
+            if(source==0&&request.AppOnly)return await Forward(line,input,worker);
+            using var lease=new ActionLease(source);
+            try{lease.Acquire(actions[0]);}
+            catch{Activity.Record(actions[0],"None","Unavailable");throw;}
+            lease.OpenSignals();
+            Prefs.Current=Prefs.Read();
+            var groups=actions.Select(Labels).ToArray();
+            var labels=groups.SelectMany(group=>group).ToArray();
+            int offset=0;
+            string message="";
+            for(int index=0;index<actions.Length;index++){
+                var item=actions[index];
+                if(input?.IsCompleted==true)return new(false,"Assistant disconnected",step:offset+1,completed:index);
+                Prefs.Current=Prefs.Read();
+                lease.Offer=item.Action=="move"&&index+1<actions.Length&&actions[index+1]==item;
+                var session=new Session(item,test,worker,labels,offset,lease);
+                bool ok=false;
+                try{
+                    var action=session.Run();
+                    if(input!=null && await Task.WhenAny((Task)action,input)==input)
+                        session.Disconnect();
+                    message=await action;
+                    ok=true;
+                }catch(Exception e){
+                    if(e is NullReferenceException or IndexOutOfRangeException or InvalidCastException)
+                        CrashLog.Write("session",e);
+                    message=e.Message;
+                }
+                Activity.Record(item,session.Decision,ok?"Completed":session.Cancelled?"Stopped":"Failed");
+                await session.End(message,ok);
+                if(lease.Stop.WaitOne(0))return new(false,"Stopped",step:session.Step,completed:index+(ok?1:0));
+                if(!ok)return new(false,message,session.Guidance,session.Step,index);
+                offset+=groups[index].Length;
+            }
+            return new(true,actions.Length==1?message:$"{actions.Length} actions completed. Control invocation does not verify application results.");
+        }catch(JsonException){return new(false,"Invalid request");}
+         catch(Exception e){return new(false,e.Message);}
+
+    }
+
+    [STAThread] public static int Main(string[] args){
+        CrashLog.Install(args);
+        if(args.Length>0&&args[0].StartsWith("chrome-extension:",StringComparison.OrdinalIgnoreCase))return BrowserHost(args);
+        if(args.Length==1&&args[0] is "--settings" or "--tray"){
+            var settingsApp=new Application();
+            CrashLog.Observe(settingsApp);
+            return settingsApp.Run(new SetupWindow(args[0]=="--tray"));
+        }
+        bool worker=args.Length==1&&args[0]=="--worker";
+        bool test=args.Length==1&&args[0]=="--test-pad";
+        bool connected=args.Length==1&&args[0]=="--connected";
+        Console.OutputEncoding=new UTF8Encoding(false);
+        var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
+        CrashLog.Observe(app);
+        if(args.Length==1&&args[0]=="--app-hub")return RunHub(app);
+        int code=1;
+        app.Startup+=async (_,_)=>{
+            try{
+                Task<string?> read=!(args.Length==1&&args[0]=="--demo")&&Console.IsInputRedirected?Task.Run(Console.ReadLine):
+                    Task.FromResult<string?>(JsonSerializer.Serialize(new Request("Codex","demo")));
+                while(await read is string line){
+                    // There is never a queue. EOF or a second command cancels an active request.
+                    var next=worker||connected?Task.Run(Console.ReadLine):null;
+                    var result=await Execute(line,test,worker,next);
+                    // A well-behaved client can send the next request as soon as it
+                    // sees the response. Snapshot early input before publishing.
+                    bool closeAfterReply=!worker||next!.IsCompleted;
+                    code=result.ok?0:1;
+                    Console.WriteLine(worker?JsonSerializer.Serialize(result):result.message);
+                    Console.Out.Flush();
+                    if(closeAfterReply)break;
+                    read=next!;
+                }
+            }finally{app.Shutdown();}
+        };
+        app.Run();
+        return worker?0:code;
+    }
+}

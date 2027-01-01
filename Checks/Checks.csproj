@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>../Native/app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Native/Grant.cs;../Native/Activity.cs;../Native/Preferences.cs;../Native/CrashLog.cs;../Native/Win.cs;../Native/Targets.cs;../Native/Halo.cs;../Native/GlassPanel.cs;../Native/AgentDock.cs;../Native/TaskPanel.cs;../Native/Motion.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
+  </ItemGroup>
+  <ItemGroup><Resource Include="../Brand-V3/Omvia-symbol.png" Link="Omvia-symbol.png" /></ItemGroup>
+</Project>

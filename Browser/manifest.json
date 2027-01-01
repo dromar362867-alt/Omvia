@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Omvia",
+  "version": "2.0.2.1",
+  "version_name": "2.0.2-beta.1",
+  "description": "Send selected action text to Omvia for local review on Windows.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA10+U1PfaZRIjlVYnStrrXU4Xca9V6Ep5mRP3KdsOZAfMyVjdo+PNrDoEfCPHRWfLzWpNsWXC7o1ggcDA7G3tlZlKzkLhnPFV9qJ3nmAKyphns+O+7d407qMvU49knSspw6LZ+2D094Uy1BTSJUhGYsA42IFUmMe8R8kDR3Ws/0uYFsBtX/FWDlGYJl9xaSP18RGvqukXE9E82RNqAR/mxIkMKAjCflhXz5Xux2OI33nKSMBFidCkjTBuQKJI7iX31HEbWTTdBSivUknxaVkoWPLj5mUcUb1tbPErpbq20EjK3Sga6/WEM1a3qIqz5Qdsx1Gr+EUIgK8ycjhBBGlQ5wIDAQAB",
+  "permissions": [
+    "contextMenus",
+    "nativeMessaging",
+    "notifications"
+  ],
+  "icons": {
+    "128": "icon.png"
+  },
+  "background": {
+    "service_worker": "handoff.js"
+  }
+}

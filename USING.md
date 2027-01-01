@@ -1,0 +1,154 @@
+# Omvia for Windows
+
+[Safety rules and response playbook](SECURITY.md) · Warnings require Review and then Allow once. Blocked actions cannot be approved. Check the exact button list before using app mode.
+
+See [Omvia 2.0](OMVIA-2.md) for the wizard, tray, profiles, activity, appearance, portable mode and offline rollback.
+
+## Install the standalone release
+
+Download **Omvia-Setup-2.0.2-beta.1-x64.exe** from the beta release assets and run it. The installer includes the Windows worker, local Python bridge and both private runtimes. It installs under your Windows account and adds a Start menu shortcut. Open **Omvia**, run **Check installation**, then choose **Connect** for one assistant or **Connect all** for every ready client. Both replace recognized development registrations. Sign in to your chosen client and restart it. The setup window can be closed while agents work.
+
+Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
+
+## Native connections and browser handoff
+
+For hands-free transfer, sign in to **Codex** with your ChatGPT account, or open **Claude Desktop** once and quit it completely. In Omvia choose **Connect** beside the client, then restart that client. Ask it to use omvia. Each action still requires local approval. Claude Desktop is separate from Claude Code. Use either the direct Claude Desktop connection or the exported extension, never both. Account and organization policies can disable local tools.
+
+For ordinary web chats, install Omvia first. Open **Chrome / Edge folder** in Omvia and keep that folder in place. In chrome://extensions or edge://extensions enable Developer mode and choose **Load unpacked**, then select the opened Browser folder. Save the template from **Web chat → Copy prompt** in a dedicated chat once, with the instruction to apply it to future Omvia tasks. Select one JSON reply including its braces and right-click **Review in Omvia**. Verify the Windows target before allowing. The extension has no website or clipboard permissions. No action result is posted to chat. Remove it from the browser extensions page before uninstalling Omvia.
+
+## Using a free account
+
+- **Any chat plan** works by hand. In Omvia, expand **Web chat**, choose **Copy prompt**, paste it into your chat and add your request. Supply the process, unique window title and exact button or empty field name. Paste only the JSON reply back into Omvia and choose **Review action**. Verify the details in the **Pasted** row before approving. The response stays on your PC unless you share it. Never paste secrets. This mode cannot run desktop commands or chains.
+- **Codex** uses your existing account and plan limits. Connect the local client and restart it. Standard ChatGPT web chat does not receive this connection.
+- **Claude Desktop** can use the separate **Export Claude extension** button. Open the generated Omvia.mcpb from Settings → Extensions → Install Extension if your client allows local extensions. It includes an independent copy of Omvia. Remove or update it separately in Claude Desktop. Delete the exported file when finished. The extension and installer are unsigned.
+- **Claude Code** requires its own eligible sign-in or billing. Omvia supplies no model credits.
+- On upgrade select **Connect** to migrate each recognized desktop_companion registration. Custom entries stay untouched. Restart your clients afterward.
+
+## Run it from the source folder
+
+- Double-click **Show both cursors.cmd** to run two real cursor tests in disposable windows. Starting this shortcut authorizes those two fixed greetings only. Keep your mouse still while watching. The cyan Drop belongs to Codex and the orange one to Claude.
+- In a new Codex or Claude Code session, ask “Use omvia to show your desktop demo.” A floating panel asks for **Allow once**. Choose **Deny** to decline. After approval the panel shrinks. The round control switches between **Pause** and **Resume**. The coral square always means **Stop**. To prevent an accidental restart when approaching Pause, the mouse cannot trigger Resume in the first half second after a pause.
+- For a Notepad draft, open a blank file with a unique title and ask “Use omvia to type Hello into my empty Notepad document Scratch.txt.” Check the title and text before allowing. No save or submit is performed.
+- For pointer actions, keep the relevant point visible. The assistant needs the exact process, unique title fragment and physical pixel coordinates measured from the outer top-left corner of that window. The panel previews the point before permission. Decline if the point looks wrong.
+
+The overlay appears only for calls to this tool. It does not change system cursor settings or intercept actions in Freefall, browser tools or other applications. Login startup is optional and off by default.
+
+## Two agents in separate windows
+
+Open fresh Codex and Claude Code sessions so both load the new MCP tool. Give each a different window. Two sessions from the same client also work if they have independent MCP connections. A single connection still handles one request at a time.
+
+For example, if your classic Windows app has a process named SampleDesk, a window titled Draft A and a field labeled Subject, ask:
+
+> Use omvia app_action in SampleDesk, window Draft A. Fill the empty Subject field with "Meeting ideas". Stay in app mode.
+
+In a second session, for a different supported window, try:
+
+> Use omvia app_action in SampleDesk, window List B. Invoke the Refresh button once. Stay in app mode.
+
+These are example names. Use the actual process name without .exe, a unique title fragment and the exact accessible name of the control. Keep the window open. It may be covered or minimized before the request. You can restore, move or minimize it while the action runs. Separate tabs inside one window share the same reservation.
+
+| Tool argument | Meaning |
+| --- | --- |
+| app, title_contains | Process and unique visible top-level window |
+| control | Exact accessible control name, unique for its type |
+| action = fill | Use text for one printable line of up to 120 characters in an empty, writable accessible text field |
+| action = invoke | Omit text. Invoke one uniquely named supported button |
+
+### One floating panel
+
+[See the shared panel](Agent%20panel.png)
+
+- Drag the dotted grip beside the agent count. The panel remembers its position on this installation. The chevron folds it to a small bar and expands it again. New requests reopen the rows. The top-right **×** stops all rows.
+- Select the **Watch app** eye icon on a row to restore that window and request foreground focus. You can also open it from the taskbar, move it or minimize it again. Watch shows the real application window. It never approves the action or streams a screenshot.
+- Review the app, title, control and proposed text. Scroll the details if needed. **Allow once** and **Deny** apply only to that request. The **step counter** expands or hides its checklist. Use the row's pause, resume, stop and pencil controls independently. Editing requests focus. **Send & stop** returns your instructions to that agent.
+- App actions have no global shortcuts. Working elsewhere or watching the app leaves them running. Changing tabs, editing or focusing the target control, closing the window or losing access to the control can still stop an action. Pause first to take over. A message already sent cannot be recalled.
+- The panel appears for app requests and hides when the last row finishes. Full desktop mode keeps its own exclusive controls and takeover behavior.
+
+A reservation starts before approval and lasts through pause and panel cleanup. A second request for that window, a third concurrent app action or a desktop request during app work returns busy. Nothing queues or switches modes automatically. To use the existing full desktop tools, finish or stop both app actions and explicitly request desktop control. A desktop sequence holds both slots for its entire duration.
+
+### Minimized browsers and modern apps
+
+Give each agent a separate window. Choose the page in Chrome (`chrome`) or Edge (`msedge`) before minimizing the window. An inactive tab may have no accessible controls. Use a fresh MCP session after updating the worker. For example, with a page titled Project scratchpad and a field labeled Draft:
+
+> Use omvia app_action in chrome, title Project scratchpad. Fill Draft with "Review tomorrow". Keep the window minimized. Stop if the result is uncertain.
+
+Windows UI Automation must expose the named button or field. Browser approval shows the site origin or local page path. The worker rechecks the original window, title, accessible document, full document address and control before dispatch. If the browser has suspended the page or the controls are missing, the action stops. The companion only requests restoration when you select Watch. Browser toolbars, embedded frames and internal browser URLs are outside the supported scope.
+
+**Browser field state may lag.** A minimized page can report an empty value after the page has received the text. Only approve if replacing the contents is safe. If the tool says readback is unavailable, check the page before doing anything else. Never resend automatically.
+
+### Compatibility
+
+- Modern controls use Windows UI Automation with automatic focus disabled. WPF and Chromium buttons and plain text fields passed the live fixture checks. Compatible XAML and WinUI providers are accepted but unverified. Rich editors, modern Notepad documents, custom controls and individual apps may lack the necessary patterns.
+- Classic Win32 fields use WM_SETTEXT. Native buttons use WM_COMMAND with BN_CLICKED and a verified parent and command ID. Text actions check readback. A successful button dispatch alone cannot confirm its effect.
+- No target action requests foreground activation, global mouse or keyboard input, desktop capture or pointer animation. Choosing Watch or editing guidance deliberately requests focus. Applications can still change focus, open dialogs or have other side effects in their own handlers. Use familiar low-risk controls. Avoid secrets, prompts, destructive operations and privileged apps.
+- Owned dialogs, password fields, focused controls and ambiguous targets are rejected. The two windows can still share app data. Avoid editing the same underlying file concurrently.
+
+## While a desktop action is running
+
+- **Active** — A moving border lights up the display containing the target. Codex uses turquoise, blue and violet. Claude uses gold, coral and pink. The border is click-through.
+- **Paused** — Move the mouse, use the keyboard, change focus or choose Pause. The glow dims. The small Drop follows your real pointer without sending clicks or typing. The task still holds the desktop slot. Let go of modifier keys before resuming.
+- **Resume** — Press Resume and leave the mouse still. The companion checks the approved window again and travels back from your current position. If it already clicked, it continues without another click. While typing, it checks the existing text, caret and selection before sending the next character. If the target has changed it can stop for safety.
+- **Stop** — Press Stop or Esc to end the session and remove the glow and pointer. Closing the panel also ends the session. No automatic resume.
+
+## Desktop checklist and shortcuts
+
+The expanded panel shows the ordered steps of the current request. The highlighted step is current. A check means that step completed. A control invocation confirms dispatch only. Click the step count to collapse or expand the list. The assistant can request up to eight moves, named-control clicks or blank Notepad drafts with desktop_sequence. Review each action individually. A stop, failure, denial or submitted instruction ends the remaining sequence.
+
+| Shortcut | While the panel is open |
+| --- | --- |
+| Ctrl + Alt + P | Pause |
+| Ctrl + Alt + R | Resume an approved, paused action after releasing the keys |
+| Esc or Ctrl + Alt + X | End the request and cancel remaining actions |
+| Ctrl + Alt + L | Toggle the checklist |
+| Ctrl + Alt + I | Pause and focus the instruction editor |
+| Ctrl + Enter | Send the edited note from the text box and stop |
+
+Shortcuts are registered only while the panel is open. If a key combination is unavailable, use the controls in the panel. A shortcut cannot approve an action.
+
+Use the pencil to open the editor. Back keeps your draft in this action. Reopen the editor to change it. The draft is discarded when the action ends. Sending a note interrupts the request and returns your instructions to the connected assistant as its tool result. Check any partially completed work. A revised desktop action needs new approval. In the standalone test pad there is no assistant to receive a message, so editing is preview-only.
+
+[View the native checklist and guidance panel](Checklist%20preview.png)
+## Scope
+
+Each connected assistant keeps one local Windows worker ready. Idle workers hold no control lock and do not watch for input. The worker exits with the MCP bridge. An unanswered approval prompt expires after 75 seconds. Closing the instruction editor restarts that countdown. The companion does not set a time limit on a pause. The calling client can still cancel a request, time out or disconnect. One full-desktop controller or up to two independent app controllers may be active at a time. The displayed label is supplied by the configured launch command and is not proof of identity. Never approve unexpected requests.
+
+Full desktop mode supports a test pad, one pointer move or activation of a named control that supports Windows UI Automation Invoke, and typing one short line in an empty Notepad editor. No screenshots are taken. Clicks are bound to the approved control. A successful invocation confirms Windows accepted the request. Check the result in the app. Unsupported controls stop without a global click. Notepad targets the original editor handle and checks the resulting text. Use low-risk targets and avoid privileged windows, sensitive forms and destructive actions. A changing interface can race a Windows input event. Stopping cannot undo a click or text already entered. A partially typed line may remain.
+
+Omvia runs independently. The cursor artwork is adapted from Freefall under its [MIT license](Native/Freefall-LICENSE.txt). No Freefall files or settings are needed at runtime.
+
+## Development
+
+Built with .NET 10 WPF and a project-local Python 3.12 environment. Run these from the project directory in PowerShell.
+
+~~~powershell
+uv venv --python 3.12 .venv
+uv pip install -r requirements.txt
+dotnet build Native -c Release
+dotnet build Checks -c Release
+.venv\Scripts\python.exe check_mcp.py --offline
+.venv\Scripts\python.exe check_mcp.py
+~~~
+
+Run `Checks\bin\Release\net10.0-windows\Checks.exe --apps` from the project root on a quiet interactive desktop to exercise concurrent app mode. Leave the pointer and keyboard still for the measurements. The test driver interacts only with its own disposable fixtures and child panels. It approves fixed test actions and denies the desktop probe.
+
+To exercise the minimized browser and WPF fixtures, run `Checks\bin\Release\net10.0-windows\Checks.exe --minimized` for Chrome or append `--edge` for Edge. This briefly opens a real browser with a temporary profile and a local test page. It minimizes both test windows, exercises two workers and closes the fixtures. Leave the desktop idle for the focus and pointer measurements.
+
+Add `--watch` to the minimized test to exercise the shared panel, watching a browser before approval, watching WPF during execution and minimizing both after approval. Use `--roundtrip` instead to start the browser visible, minimize and restore it. The tests use temporary browser profiles and enable renderer accessibility. They move the test panel programmatically without taking over the mouse.
+
+The offline check uses stubs. The full MCP check opens both clients and tests contention with a deliberately missing window. Run it when no other desktop action is active. Each manual Notepad test opens a new uniquely named file in the Test pads directory.
+
+The following checks require an interactive Windows desktop. The last two require manual approval on the panel.
+
+~~~powershell
+dotnet run --project Checks -c Release -- --playback
+.venv\Scripts\python.exe check_stop.py
+.venv\Scripts\python.exe check_disconnect.py
+.venv\Scripts\python.exe check_guide.py
+.venv\Scripts\python.exe check_mcp.py --live
+.venv\Scripts\python.exe check_notes.py Codex Claude
+~~~
+
+To disconnect, run `codex mcp remove omvia` and `claude mcp remove --scope user omvia`. Reopen the assistant clients afterward. These commands leave Freefall intact.
+
+
+To exercise the motion and control guards on a disposable WPF button, run `dotnet run --project Checks -c Release`. See [measurements and limitations](RESULTS.md). When updating the executable, close connected MCP sessions first so the running workers release their files.

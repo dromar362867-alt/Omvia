@@ -1,0 +1,25 @@
+.venv/
+Native/bin/
+Native/obj/
+__pycache__/
+Test pads/
+Checks/bin/
+Checks/obj/
+
+Packaging/work/
+release/
+
+Packaging/archive/
+*.log
+*.pyc
+*.pfx
+*.p12
+.env
+.env.*
+.vs/
+.idea/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+Omvia.code-workspace

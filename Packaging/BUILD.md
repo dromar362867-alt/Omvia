@@ -1,0 +1,62 @@
+# Building Omvia for Windows
+
+The per-user EXE, portable ZIP, Claude Desktop MCPB and versioned checksum list go to release. Neither the application nor its installer needs a Freefall checkout, service or client connection.
+
+## Build machine
+
+Use Windows x64, PowerShell 7, Windows tar, the .NET 10 SDK, uv and a clean uv-managed x64 CPython 3.12 environment. Beta 1 uses Python 3.12.16. Restore access to NuGet, npm and Python packages is required on the build machine. The smoke test additionally needs the Codex and Claude native CLI executables on PATH. End users only need the CLI for the client they choose to connect.
+
+From the project root in PowerShell, close open worker sessions, then run
+
+~~~powershell
+uv python install 3.12.16
+uv venv --managed-python --python 3.12.16 .venv
+uv pip sync requirements.txt
+.\Packaging\build.ps1 -Smoke
+~~~
+
+Omit the first three lines when the existing project environment already matches requirements.txt. Use a clean checkout for distribution. The build replaces generated staging directories under Packaging\work. No installer compiler needs to be installed globally. The script checks the pinned compiler archive hash and ISCC signature before compilation. Pass -SigningThumbprint with a real CurrentUser My certificate thumbprint to sign the worker before staging and the installer before hashing. Invalid signatures fail the build. No timestamp service or identity is provided.
+
+## Contents and tests
+
+- The worker is published self-contained for win-x64. Its private .NET and Windows Desktop runtime version is pinned in build.ps1. The bridge runs with an isolated Python search path. The package stages a copy of the managed Python base distribution and the locked dependency set. Use an unmodified Python environment.
+- The installer is compiled from Omvia.iss. The smoke test and portable check use disposable profiles. The clean-profile check requires no assistant client. Its stable AppId is used for updates. Keep the same AppId across versions. Update the version in both packaging and application metadata for a new release.
+- The smoke test runs setup repeatedly and the uninstaller in a temporary directory. The fixture flag suppresses shortcut and Installed Apps registration. It checks installed file hashes, both local bridges, demo launch, client registration and explicit migration with separate CLI configuration directories. No user model requests are made.
+- The crash test exercises the WPF dispatcher and an unhandled Python exception in child processes. It checks report rotation and omission of a sentinel message.
+- To exercise the packaged worker on a quiet interactive desktop, run the following from the project root. These checks use disposable windows and move focus to their own test controls. They do not approve any real user request.
+
+~~~powershell
+Checks\bin\Release\net10.0-windows\Checks.exe --apps --packaged
+Checks\bin\Release\net10.0-windows\Checks.exe --minimized --watch --packaged
+Checks\bin\Release\net10.0-windows\Checks.exe --minimized --watch --edge --packaged
+~~~
+
+Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2 in Packaging/work/brand. The --dock-preview option regenerates the shared panel image used in the offline guide.
+
+## Claude Desktop export
+
+Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
+
+## Distribution
+
+Upload all four files from a clean release directory as GitHub prerelease assets. Use the versioned SHA256SUMS file. No client configuration files, credentials, test profiles, personal documents, code signing keys or crash logs are part of the installer. The app includes Credits.txt, Guide.html, a licenses directory and an installed-file checksum manifest. Keep those notices with the product. See [the project guide](../USING.md) for operation and troubleshooting.
+
+
+## 2.0 verification
+
+Native builds use Packaging/work/compile to avoid replacing a running development worker. Run the following after staging in a disposable shell. The profile check moves the pointer to its own pad.
+
+~~~powershell
+$env:LOCALAPPDATA = Join-Path $PWD ("Packaging\work\qa-"+[guid]::NewGuid())
+New-Item -ItemType Directory $env:LOCALAPPDATA
+$check = "Checks\bin\Release\net10.0-windows\Checks.exe"
+& $check --v2 --connections
+& $check --profiles --packaged
+& $check --apps --packaged --expiry
+& $check --minimized --watch --packaged
+& $check --minimized --watch --edge --packaged
+node Packaging/test_browser.cjs
+.venv\Scripts\python.exe Packaging/test_portable.py
+~~~
+
+For the optional upgrade and rollback cycle put the original pinned Omvia-Setup-2.0.1-x64.exe in Packaging/work before running -Smoke. Run .venv/Scripts/python.exe Packaging/test_fresh.py separately to exercise an empty Unicode profile with system-only PATH and no detected clients. Silent fixtures suppress shell integration. See OMVIA-2.md for the update workflow.

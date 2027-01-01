@@ -1,0 +1,20 @@
+Omvia 2.0.2-beta.1  |  Windows x64
+
+Omvia is an independent project. Its app controls, approval
+panel, Windows worker, MCP bridge and installer run without Freefall.
+
+The Drop cursor artwork and halo in Native/Halo.cs are adapted from
+Freefall v0.6.0, FreefallClient/UI/BuddyViews.swift.
+Copyright (c) 2026 Freefall contributors. Distributed under the MIT license.
+See Licenses\Freefall-LICENSE.txt for the complete notice.
+
+This build includes the Microsoft .NET Windows Desktop runtime, CPython,
+Interop.UIAutomationClient, the Python MCP SDK and dependencies. See the
+Licenses folder and runtime\LICENSE.txt for their respective terms and
+Licenses\requirements.txt for pinned Python dependencies.
+
+The setup executable was built with Inno Setup by Jordan Russell and
+Martijn Laan. See Licenses\Inno-Setup.txt.
+
+Codex and Claude Code are separate client products. Omvia
+does not bundle those products, their accounts or any model access.
