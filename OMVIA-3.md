@@ -14,20 +14,34 @@ Omvia is free to use. The workspace, practice window, control discovery, markers
 2. Select **Field · Draft** and choose **Guide me**. After you allow the request, look for the eight-second marker. To try local input, type a short draft, then choose **Do selected action** and review it. No chat requests are involved.
 3. Close Practice and reopen it for fresh fields. Choose Watch. In the task box, type or dictate with F8
    > Fill Title with Friday check-in, fill Draft with Friday at 10 works for me, then choose Preview.
-4. Choose **Copy for free chat**. Inspect the exact prompt before copying it to your clipboard. Paste it into Claude or ChatGPT. Return only the JSON reply to the lower box. Choose **Review plan**. Review each field and the final preview separately. Nothing is sent from Practice.
+4. Choose **Copy for free chat**. Inspect the exact prompt before copying it to your clipboard. Paste it into Claude or ChatGPT. Copy the short reply block, choose **Paste reply** and check the lines. The first line identifies this card. Each remaining line contains a control number and, for a field, its text. Choose **Review plan**. Review each field and the final preview separately. Nothing is sent from Practice.
 5. Close Practice to discard the contents. A changed task or control map invalidates the previous reply. Stop on a denial, a block or an uncertain result. Earlier steps may already have taken effect.
 
 ## Connect an assistant directly
 
-Choose **Connect** beside Claude Desktop or Codex and restart that client. If using the optional standalone Claude extension, install the new MCPB instead of the direct connection. A separate extension does not update when you update Setup. Try this prompt in the connected client with the English Practice window open and empty.
+Choose **Connect** beside Claude Desktop, Claude Code or Codex and restart that client. If using the optional standalone Claude extension, install the new MCPB instead of the direct connection. A separate extension does not update when you update Setup. Try this prompt in the connected client with the English Practice window open and empty.
 
 > Use Omvia app_plan once in OmviaPractice, window Omvia Practice. Fill Title with Friday check-in, Draft with Friday at 10 works for me, and invoke Preview last. No screenshots or retries.
 
 [Codex with ChatGPT](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) supports ChatGPT Free subject to plan limits. [Claude Desktop extensions](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop) depend on client and account availability. The ordinary chat workflow above works by copying and pasting. Omvia cannot make provider usage unlimited or guarantee that every reply will use valid JSON.
 
-## Continue across pages (Milestone 1 development build)
+## One request across known pages (Milestone 2 development build)
 
-For connected Claude Desktop or Codex, open the packaged practice window with `OmviaPractice.exe --rounds`. Use a single goal such as
+Open the English Practice window with `OmviaPractice.exe --rounds`. In a connected assistant, try this single request.
+
+> Use Omvia in Omvia Practice. Fill Notes with Friday check-in, choose Next, fill Notes with Friday at 10 works for me. Then choose Preview and report what you verified.
+
+For known pages the assistant can call **app_goal** once. Omvia checks the proposed steps locally, asks for an initial control review and uses a fresh approved map after every page. You still review every action. An intermediate button must change the supported controls. The final reply counts completed steps, verified fields and observed transitions. Even when all four steps ran, check both lines in Practice yourself. A stop can leave partial edits. Never repeat a stopped task automatically.
+
+- [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop) can use the direct connection or the standalone extension. Quit fully before changing the direct registration. [Claude Code](https://code.claude.com/docs/en/mcp) has its own local MCP configuration and account limits.
+- [Local Codex with ChatGPT Free](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) is the connected Free route, subject to plan limits and tool availability. A local Codex session is separate from a regular ChatGPT conversation.
+- [Ordinary ChatGPT](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) has no direct local MCP connection for this worker. Use the workspace card above. Choose Watch again for each new page. Results stay on your PC unless you share them. The older browser selection menu uses a different, single-action JSON format.
+
+One user request can involve several provider turns or client approval prompts. No model is called by the local loop. If the client times out, check the actual window and stop.
+
+## Continue when later controls are unknown
+
+For connected Claude Desktop, Claude Code or Codex, open the packaged practice window with `OmviaPractice.exe --rounds`. Use a single goal such as
 
 > Use Omvia in OmviaPractice, window Omvia Practice. Watch once with continuation enabled. Fill Notes with Friday, choose Next, then fill Notes with Monday and choose Preview. Use the newest snapshot each time. Stop on uncertainty. No retries or images.
 

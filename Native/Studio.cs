@@ -59,7 +59,7 @@ sealed partial class SetupWindow {
         var prompt=Input(compose,T("Draft or task","مسودة أو مهمة"),600);
         var direct=Row(compose);
         var chat=Section(T("3   Optional plan · Claude or ChatGPT","٣   خطة اختيارية · Claude أو ChatGPT"),
-            T("Describe a task above. Copy the task and labels to chat, then paste its JSON reply here. Check the text for private information first.","صف المهمة بالأعلى. انسخ الطلب والأسماء للمحادثة ثم ألصق رد JSON هنا. راجع الخصوصية أولًا."));
+            T("Describe a task above. Copy the task and labels to chat, copy its short reply, then choose Paste reply. Check the text for private information first.","صف المهمة بالأعلى. انسخ الطلب والأسماء للمحادثة، ثم انسخ ردها القصير واختر لصق الرد. راجع الخصوصية أولًا."));
         var send=Row(chat);
         var reply=Input(chat,T("Plan reply","رد الخطة"),4096);
         reply.FlowDirection=FlowDirection.LeftToRight;reply.AcceptsReturn=true;
@@ -168,6 +168,14 @@ sealed partial class SetupWindow {
                     return;
                 }
                 if(verb=="speak"){speech??=new SpeechSynthesizer();speech.SpeakAsyncCancelAll();speech.SpeakAsync(status.Text);return;}
+                if(verb=="paste"){
+                    reply.Clear();
+                    var pasted=Clipboard.GetText();
+                    if(string.IsNullOrWhiteSpace(pasted)){status.Text=T("No text on the clipboard. Copy the chat reply first.","لا يوجد نص منسوخ. انسخ رد المحادثة أولًا.");return;}
+                    if(pasted.Length>4096){status.Text=T("The copied text is too long. Copy only the chat reply.","النص المنسوخ طويل جدًا. انسخ رد المحادثة فقط.");return;}
+                    reply.Text=pasted;
+                    status.Text=T("Reply pasted. Check it, then choose Review plan.","تم لصق الرد. تحقق منه ثم اختر مراجعة الخطة.");return;
+                }
                 if(verb is "calculator" or "notepad" or "whatsapp"){
                     var launch=await LocalAgent.Run(new("Local 1","open",verb),token);
                     status.Text=launch.GetProperty("message").GetString();return;
@@ -187,10 +195,11 @@ sealed partial class SetupWindow {
                     Reset();status.Text=T("Choose Watch to get the current controls.","اختر راقب لتحديث العناصر.");return;
                 }
                 if(verb is "copy" or "model"){
-                    var task=card.Prompt(prompt.Text.Trim());
+                    var words=prompt.Text.Trim();
+                    var task=verb=="copy"?card.ChatPrompt(words):card.Prompt(words);
                     if(verb=="copy"){
                         if(MessageBox.Show(host,task,T("Copy this exact prompt?","نسخ هذا الطلب؟"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){
-                            Clipboard.SetText(task);status.Text=T("Paste in Claude or ChatGPT. Bring the reply back here.","ألصق الطلب في المحادثة وأعد الرد هنا.");
+                            Clipboard.SetText(task);status.Text=T("Paste in Claude or ChatGPT. Copy the reply, then choose Paste reply here.","ألصق الطلب في Claude أو ChatGPT. انسخ الرد ثم اختر لصق الرد هنا.");
                         }else status.Text=T("Nothing copied.","لم يُنسخ شيء.");
                     }else{
                         await LocalAgent.CheckModel(token);
@@ -201,7 +210,7 @@ sealed partial class SetupWindow {
                 }
                 Request action;
                 if(verb=="plan"){
-                    action=card.Decode(reply.Text.Trim());
+                    action=card.DecodeReply(reply.Text);
                 }else{
                     var label=labels[fields.SelectedIndex];
                     bool button=label.StartsWith("Button · ",StringComparison.Ordinal);
@@ -231,7 +240,8 @@ sealed partial class SetupWindow {
             }catch(OperationCanceledException){status.Text=T("Stopped. Check for partial changes.","تم الإيقاف. تحقق من أي تغييرات.");}
             catch(Exception){
                 status.Text=verb switch{
-                    "plan"=>T("Check the card, IDs and steps. Inspect any partial changes.","تحقق من رقم الخطة والخطوات والتغييرات."),
+                    "paste"=>T("Could not read the clipboard. Try Paste reply again.","تعذرت قراءة الحافظة. اختر لصق الرد مجددًا."),
+                    "plan"=>T("Check the OMVIA line, IDs and steps, with no extra text. Inspect any partial changes.","تحقق من سطر OMVIA والأرقام والخطوات دون نص إضافي، ومن أي تغييرات جزئية."),
                     "model"=>T("Local planning requires Ollama with gemma3:4b and a task.","التخطيط المحلي يتطلب Ollama و gemma3:4b ومهمة."),
                     _=>T("Check the window and input. Stop if the result is unclear.","افحص النافذة والنص. توقف إذا كانت النتيجة غير واضحة.")};
             }finally{
@@ -245,7 +255,7 @@ sealed partial class SetupWindow {
         Add(guide,T("Guide me","أرشدني"),"guide",true);
         Add(direct,T("Do selected action","نفّذ الإجراء المحدد"),"direct",true);Add(direct,T("Dictate · F8","إملاء · F8"),"mic");
         Add(send,T("Copy for free chat","نسخ للمحادثة المجانية"),"copy");Add(send,T("Plan locally · Ollama","خطة محلية · Ollama"),"model");
-        Add(run,T("Review plan","مراجعة الخطة"),"plan",true);
+        Add(run,T("Paste reply","لصق الرد"),"paste");Add(run,T("Review plan","مراجعة الخطة"),"plan",true);
         bottom.Children.Add(ActionButton(StopAll,()=>Signal("stop"),true));
         Add(bottom,T("Read status aloud","قراءة الحالة"),"speak");
         Refresh();host.Show();

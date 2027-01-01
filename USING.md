@@ -10,6 +10,10 @@ For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.1-x64.exe**. The
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
+## Milestone 2 development workflow
+
+For one request across known pages, use [the connected Practice example](OMVIA-3.md#one-request-across-known-pages-milestone-2-development-build). The workspace also accepts short numbered replies from ordinary free chat through **Paste reply**. No clipboard monitoring or automatic return to chat. The older browser menu and Web chat box below use their original JSON format.
+
 ## Native connections and browser handoff
 
 For hands-free transfer, sign in to **Codex** with your ChatGPT account, or open **Claude Desktop** once and quit it completely. In Omvia choose **Connect** beside the client, then restart that client. Ask it to use omvia. Each action still requires local approval. Claude Desktop is separate from Claude Code. Use either the direct Claude Desktop connection or the exported extension, never both. Account and organization policies can disable local tools.

@@ -73,6 +73,9 @@ partial class Program {
                request.Sequence?.Any(a=>a==null||a.Continuation||a.Snapshot!="")==true)
                 return new(false,"Invalid continuation.");
             if(source==0&&worker&&request.Snapshot=="")ClearRounds();
+            // A bundled goal never hands its last continuation back to the client.
+            if(source==0&&worker&&request==new Request(request.Agent,"discard"))
+                return new(true,"Observation discarded.");
             var actions=request.Sequence??new[]{request};
             if(actions.Length is <1 or >8||actions.Any(a=>a.Agent!=request.Agent||a.Sequence!=null))
                 return new(false,"Invalid action list");
@@ -80,7 +83,8 @@ partial class Program {
             if(invalid>=0)return new(false,$"Action {invalid+1} invalid. Nothing started.");
             if(actions.Any(a=>a.Action is "open" or "watch" or "locate" or "view" or "guide" or "draft")&&
                (!worker||source!=0||request.Sequence!=null))return new(false,"Visual tools require one connected client request.");
-            bool plan=request.Action=="plan";
+            bool preflight=source==0&&worker&&request.Action=="preflight";
+            bool plan=preflight||request.Action=="plan";
             if(plan){
                 if(!worker||request.Sequence==null||actions.Length>4||
                     actions.Any(a=>!a.AppOnly||a.App!=actions[0].App||a.Match!=actions[0].Match)||
@@ -96,6 +100,7 @@ partial class Program {
                 if(plan)foreach(var a in actions)Safety.Warning(a,a.Match,a.Control,false);
             }
             catch{foreach(var a in actions)Activity.Record(a,"None","Blocked");throw;}
+            if(preflight)return new(true,"Static checks passed.");
             if(source==0&&plan&&request.Snapshot!="")
                 return await ContinueRounds(line,input,worker,request.Agent,request.Snapshot,actions);
             if(source!=0&&(round!=null)!=(request.Snapshot!=""))return new(false,RoundState.Stale);

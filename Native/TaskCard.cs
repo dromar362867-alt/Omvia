@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 // The chat sees opaque card and control numbers. Every destination and operation
 // comes from the locally reviewed map. A reply cannot specify an app or path.
@@ -12,6 +13,36 @@ sealed record TaskCard(LocalTarget Target,string[] Labels){
         return "Return only JSON for card "+Id+". Format {\"card\":\""+Id+"\",\"steps\":[{\"id\":1,\"text\":\"draft\"}]}. "+
             "Use only needed IDs once, up to 4. Fields take one plain line up to 120 characters. A button takes only id and can only be last. No submission, private data or unsafe steps. If impossible return empty steps.\n"+
             string.Join("\n",Labels.Select((label,i)=>$"{i+1} {label}"))+"\nTask: "+task;
+    }
+    public string ChatPrompt(string task){
+        if(string.IsNullOrWhiteSpace(task)||task.Length>600||Labels.Length==0)throw new FormatException();
+        return "Reply with one plain code block and nothing else. Its first line is exactly:\nOMVIA "+Id+"\n"+
+            "Then write one step per line, using only needed IDs once, up to 4 steps.\n"+
+            "Field: its ID, one space, then one plain line of text up to 120 characters. Example: 1 draft text\n"+
+            "Button: its ID alone, only as the last line.\n"+
+            "No submission, private data or unsafe steps. If impossible, reply with only the first line.\n\nIDs:\n"+
+            string.Join("\n",Labels.Select((label,i)=>$"{i+1} {label}"))+"\n\nTask: "+task;
+    }
+    // Plain replies only become JSON here; Decode stays the single validator.
+    public Request DecodeReply(string reply){
+        if(reply.Length>4096)throw new FormatException();
+        reply=reply.Trim();
+        if(reply.StartsWith('{'))return Decode(reply);
+        var lines=reply.Replace("\r\n","\n").Split('\n');
+        if(lines[0] is "```" or "```text" or "```plaintext"){
+            if(lines.Length<3||lines[^1]!="```")throw new FormatException();
+            lines=lines[1..^1];
+        }
+        if(lines[0]!="OMVIA "+Id)throw new FormatException();
+        if(lines.Length is <2 or >5)throw new FormatException();
+        var steps=new List<object>();
+        foreach(var line in lines.Skip(1)){
+            var match=Regex.Match(line,@"^([1-9][0-9]{0,3})(?: ([^\s\p{Cc}][^\p{Cc}\p{Zl}\p{Zp}]*))?\z");
+            if(!match.Success)throw new FormatException();
+            int id=int.Parse(match.Groups[1].Value);
+            steps.Add(match.Groups[2].Success?new{id,text=match.Groups[2].Value}:new{id});
+        }
+        return Decode(JsonSerializer.Serialize(new{card=Id,steps}));
     }
     public Request Decode(string json){
         if(json.Length>4096)throw new FormatException();

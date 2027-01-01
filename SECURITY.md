@@ -33,6 +33,14 @@ An opt-in Watch binds a single-use reference to the worker, assistant, window, p
 
 Only supported controls are compared. Content changes that preserve control identities can escape detection. A transition report cannot establish the effect of a button. Check the destination yourself. No screen image is requested by this workflow. Three rounds limit local work per observation chain, with no guarantee about provider quota.
 
+## One-call goals and manual cards
+
+The connected app_goal tool checks all proposed pages against static rules first. It holds the bridge for one goal and uses the existing Watch and snapshot-bound plans locally. Intermediate pages require an observed control change. Each page still requires label review and per-action approval. A changed control map does not prove navigation to the intended page. Read each proposed value before approving.
+
+The assistant receives counts, a stop reason and an unverified goal status. An instruction explicitly sent through the panel also returns to the assistant. The bridge discards the final continuation. Stopping or losing the client can leave edits in place. Inspect the window independently.
+
+Paste reply reads clipboard text only on request. A matching card ID binds a suggestion to the current workspace card, without authenticating its source. The local card compares supported labels and lacks the connected worker’s runtime identity checks. Review the window again if its contents could have changed.
+
 ## Visual help and local agents
 
 - Keep private and sensitive windows closed. The preview asks the selected app to render one window after Review and Allow once. Only the crop you separately confirm is returned. Cancel a blank, wrong or private preview. The client and model provider can retain shared images. No automatic stream or image history. A marker indicates a location, never proof of what a control does.
