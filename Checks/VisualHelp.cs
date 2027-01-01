@@ -68,6 +68,8 @@ static partial class AppChecks {
                 RegionChecks();
                 await Task.Run(()=>{
                     using var x=new Worker("Claude");
+                    foreach(var key in new[]{"desktop","apps","paint"})x.DenyLaunch(key);
+                    Console.WriteLine("Desktop, Windows apps and Paint launch requests denied.");
                     void Start(string action){
                         if(action is "compare" or "ocr")x.Start("Pad",action,"",x:0,y:0);
                         else x.Start("Pad",action,"");
@@ -100,6 +102,9 @@ static partial class AppChecks {
                     x.Start("Pad","locate","mess");x.Panel(true);System.Threading.Thread.Sleep(300);x.Press("Allow once");
                     x.Expect(true,"Highlighted");
                     Console.WriteLine("Visual marker passed.");
+                    pad.Dispatcher.Invoke(()=>neutral.Focus());
+                    x.Start("Pad","draft","");x.Panel(true);x.Press("Deny");x.Expect(false,"Denied");
+                    Require(input.Dispatcher.Invoke(()=>input.Text)=="","Denied draft changed input");
                     pad.Dispatcher.Invoke(()=>neutral.Focus());
                     Start("draft");x.Expect(true,"verified");
                     pad.Dispatcher.Invoke(()=>neutral.Focus());

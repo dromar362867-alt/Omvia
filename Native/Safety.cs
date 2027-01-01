@@ -93,6 +93,7 @@ static class Safety {
                 Block("Button outside the permitted list. Use the app yourself.");
         }
         if(r.Action=="watch")return Prefs.T("Review every label. Share only non-private controls with the assistant.","راجع الأسماء وشارك العناصر غير الخاصة فقط.");
+        if(r.Action=="open"&&r.App=="desktop")return Prefs.T("This minimizes all windows and reveals your desktop.","سيتم تصغير كل النوافذ وإظهار سطح المكتب.");
         if(r.Action=="open")return Prefs.T("Launching an app can restore previous work. Check the app name first.","قد يعيد التطبيق فتح أعمالك السابقة. تحقق من اسمه.");
         if(r.Action=="scroll")return Prefs.T("Scroll one page. This may load more content.","تمرير صفحة واحدة. قد يتم تحميل محتوى إضافي.");
         if(r.Action=="drag")return Prefs.T("Move one zoom slider. The app may remember this value.","تغيير مستوى التكبير. قد يحفظ التطبيق القيمة.");

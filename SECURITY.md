@@ -25,7 +25,7 @@ Treat the displayed agent name and text as claims, not proof of identity. Web pa
 
 ## Workspace in 3.0 beta
 
-Watch uses a limited list of common labels, never field contents. Review any prompt before copying. The clipboard may be retained by other applications or clipboard sync. An approved image crop may reveal private content. Connected image requests can be disabled in Settings. The adaptive watcher checks supported labels locally and stops on changes. It cannot detect every change inside a window. Check the destination before each approval. Opening an application can restore previous work. The launcher accepts only three predefined applications with no user-supplied arguments.
+Watch uses a limited list of common labels, never field contents. Review any prompt before copying. The clipboard may be retained by other applications or clipboard sync. An approved image crop may reveal private content. Connected image requests can be disabled in Settings. The adaptive watcher checks supported labels locally and stops on changes. It cannot detect every change inside a window. Check the destination before each approval. Opening an application can restore previous work. Direct launches use seven fixed app keys. The Windows applications folder and Show desktop each need a separate approval. Show desktop minimizes windows and can reveal private icons. Local search never passes app listings, paths, arguments or search text to a client. Additional Windows matches require manual launch. Check restored content before selecting a new target.
 
 ## Connected follow-up plans
 

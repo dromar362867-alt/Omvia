@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Automation;
@@ -101,21 +100,22 @@ partial class Session {
         return "Candidate labels only. No values or image. "+string.Join(" | ",labels);
     }
     async Task<string> OpenApp(){
-        var system=Environment.SystemDirectory;
-        // Never take a file path, URI, arguments or executable name from a client.
-        var launch=req.App switch{
-            "notepad"=>new ProcessStartInfo(Path.Combine(system,"notepad.exe")){UseShellExecute=false},
-            "calculator"=>new ProcessStartInfo(Path.Combine(system,"calc.exe")){UseShellExecute=false},
-            "whatsapp"=>new ProcessStartInfo("shell:AppsFolder\\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App"){UseShellExecute=true},
-            _=>throw new Exception("Unsupported app.")
-        };
-        status.Text=Prefs.T("Open this app?","فتح التطبيق؟");
-        detail.Text=req.App;Assess("","");
+        bool desktop=req.App=="desktop";
+        status.Text=desktop?Prefs.T("Show desktop?","إظهار سطح المكتب؟"):Prefs.T("Open this app?","فتح التطبيق؟");
+        detail.Text=LaunchCatalog.Label(req.App);Assess("","");
         panel.Show();panel.BindKeys();timer.Start();
         await Approval();Guard();panel.Running(false);panel.Advance(1);
         await Task.Delay(700,cancel.Token);Guard();
-        canGuide=armed=false;panel.Committing();
+        if(desktop){
+            dynamic shell=Activator.CreateInstance(System.Type.GetTypeFromProgID("Shell.Application",true)!)!;
+            Guard();canGuide=armed=false;panel.Committing();
+            shell.MinimizeAll();
+            return "Desktop requested. Verify visible windows before continuing.";
+        }
+        // Resolve only after consent. Never expose the installed list to a client.
+        var launch=LaunchCatalog.Resolve(req.App);
+        Guard();canGuide=armed=false;panel.Committing();
         using var process=Process.Start(launch);
-        return "Launch requested. Confirm the visible app before continuing. No document or message opened by Omvia.";
+        return "Launch requested. Confirm the visible app before continuing.";
     }
 }

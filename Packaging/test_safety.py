@@ -42,7 +42,12 @@ def check(exe):
         assert "distinct" in send(dict(plan,Sequence=[fill,fill]))
         assert "distinct" in send(dict(plan,Sequence=[fill,dict(invoke,Match="Other")]))
         assert "distinct" in send(dict(plan,Sequence=[invoke,fill]))
-        assert "invalid" in send(dict(Agent="Claude",Action="open",App="cmd"))
+        for key in ("cmd","calc.exe","shell:AppsFolder","chrome --new-window","desktop/","unknown"):
+            assert "invalid" in send(dict(Agent="Claude",Action="open",App=key))
+        for key in ("apps","desktop","chrome","paint","firefox","edge"):
+            launch=dict(Agent="Claude",Action="open",App=key)
+            assert "invalid" in send(dict(launch,Match="Fixture"))
+            assert "one connected client request" in send(dict(Agent="Claude",Action="sequence",Sequence=[launch]))
         assert "invalid" in send(dict(Agent="Claude",Action="open",App="calculator",Text="extra"))
         assert "blocked" in send(dict(visual,Action="watch",App="Bitwarden"))
         for action in ("ocr","compare","scroll","drag"):

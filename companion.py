@@ -454,8 +454,8 @@ async def watch_window(app: str, title_contains: str, continuation: bool = False
 
 
 @server.tool()
-async def open_app(app: Literal["notepad", "calculator", "whatsapp"]) -> str:
-    """With local review, ask Windows to launch one installed app. No file or arguments. Only on explicit request. Verify visually before proceeding."""
+async def open_app(app: Literal["notepad", "calculator", "whatsapp", "paint", "chrome", "edge", "firefox", "apps", "desktop"]) -> str:
+    """Only on explicit request with local approval. Launch a fixed app, open apps for manual Windows search, or show desktop (minimizes all windows). No paths or arguments. Verify visually before proceeding."""
     return await engine.run("open", App=app)
 
 

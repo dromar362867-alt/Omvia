@@ -16,7 +16,7 @@ sealed partial class SetupWindow {
     Action? stopStudio;
     static string StudioName=>T("Open workspace","مساحة العمل");
     void OpenStudio()=>OpenStudio(Win.VisibleWindows);
-    void OpenStudio(Func<List<nint>> sourcesForWatch){
+    void OpenStudio(Func<List<nint>> sourcesForWatch,Func<string[]>? windowsNames=null){
         if(studio!=null){studio.WindowState=WindowState.Normal;studio.Activate();return;}
         var host=studio=new Window{Owner=this,Title=T("Omvia · Workspace","أومفيا · مساحة العمل"),
             Width=Math.Min(720,SystemParameters.WorkArea.Width),Height=Math.Min(800,SystemParameters.WorkArea.Height),
@@ -38,6 +38,45 @@ sealed partial class SetupWindow {
         var assist=Section(T("Assistant","المساعد"),T("Choose Listen on / off to start. Say “stop” to interrupt, or “correct” and a new draft. Say “Omvia” first if the name option is on. Stop always works without the name. Voice cannot approve. Watch again after interrupting.",
             "اختر تشغيل / إيقاف الاستماع للبدء. قل «توقف» للمقاطعة، أو «صحح» ثم المسودة الجديدة. ابدأ بكلمة «أومفيا» إذا كان خيار الاسم مفعّلًا. الصوت لا ينفّذ أي إجراء؛ اختر راقب مجددًا بعد المقاطعة."));
         var micState=Label("",14,true);
+        var launcher=Section(T("Open an app","افتح تطبيقًا"),T("Search installed apps. Select a supported app and choose Open, or browse All Windows apps. Refresh windows before Watch.",
+            "اكتب لتصفية التطبيقات المدعومة المثبتة، وحدد تطبيقًا ثم اختر فتح. بعدها حدّث النوافذ وحدد التطبيق لمراقبته."));
+        var search=Input(launcher,T("Search installed apps","ابحث في التطبيقات المثبتة"),60);
+        search.ToolTip=AutomationProperties.GetName(search);
+        var found=Label(T("Finding installed apps…","البحث عن التطبيقات المثبتة…"),13);launcher.Children.Add(found);
+        var apps=new ListBox{MaxHeight=130,FontSize=14,Margin=new Thickness(0,6,0,0),BorderThickness=new Thickness(0),
+            Background=System.Windows.Media.Brushes.Transparent,Foreground=ink,Visibility=Visibility.Collapsed};
+        AutomationProperties.SetName(apps,T("Installed apps","التطبيقات المثبتة"));launcher.Children.Add(apps);
+        var opening=Row(launcher);
+        string[]? installed=null;
+        var suggestions=Label("",13);
+        launcher.Children.Add(suggestions);
+        Task<string[]>? names=null;
+        async Task ShowMatches(string query){
+            suggestions.Text="";
+            if(query.Length<2)return;
+            try{
+                names??=Task.Run(windowsNames??LaunchCatalog.WindowsNames);
+                var entries=await names;
+                if(search.Text.Trim()!=query||studio!=host)return;
+                var matches=entries.Where(n=>n.Contains(query,StringComparison.OrdinalIgnoreCase)).Take(5).ToArray();
+                if(matches.Length!=0)suggestions.Text=T("Open manually in All Windows apps","افتح يدويًا من كل تطبيقات Windows")+" · "+string.Join(" · ",matches);
+            }catch(Exception){ /* The Windows folder remains available for manual search. */ }
+        }
+        void Filter(){
+            if(installed==null)return;
+            var query=search.Text.Trim();
+            // New items each time, so a filtered-out app can never stay selected.
+            var items=installed.Where(k=>query.Length==0||LaunchCatalog.Matches(k,query))
+                .Select(k=>new ListBoxItem{Content=LaunchCatalog.Label(k),Tag=k}).ToArray();
+            apps.ItemsSource=items;apps.Visibility=items.Length==0?Visibility.Collapsed:Visibility.Visible;
+            _=ShowMatches(query);
+            found.Text=items.Length==0?T("No direct launch. Try All Windows apps.","لا يتوفر فتح مباشر. جرّب كل تطبيقات Windows."):T("Apps found · ","التطبيقات · ")+items.Length;
+        }
+        async Task LoadApps(){
+            try{installed=await Task.Run(()=>LaunchCatalog.Search(""));Filter();}
+            catch(Exception){found.Text=T("Could not list apps. Try All Windows apps.","تعذر عرض التطبيقات. جرّب كل تطبيقات Windows.");}
+        }
+        search.TextChanged+=(_,_)=>Filter();
         var watch=Section(T("1   Watch","١   راقب"),T("Choose one open window. Only common control names are listed. No screenshots.","اختر نافذة مفتوحة. تُعرض أسماء العناصر الشائعة فقط دون صور."));
         var windows=new ComboBox{Padding=new Thickness(7),FontSize=14,Margin=new Thickness(0,6,0,0)};
         AutomationProperties.SetName(windows,T("Choose a window","اختر نافذة"));watch.Children.Add(windows);
@@ -222,7 +261,7 @@ sealed partial class SetupWindow {
             using var life=current=new CancellationTokenSource(TimeSpan.FromMinutes(6));
             var token=life.Token;
             foreach(var b in controls)b.IsEnabled=false;
-            follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=false;
+            search.IsEnabled=apps.IsEnabled=follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=false;
             bool hidden=false;
             try{
                 if(verb=="refresh"){Refresh();return;}
@@ -249,10 +288,19 @@ sealed partial class SetupWindow {
                     reply.Text=pasted;
                     status.Text=T("Reply pasted. Check it, then choose Review plan.","تم لصق الرد. تحقق منه ثم اختر مراجعة الخطة.");return;
                 }
-                if(verb is "calculator" or "notepad" or "whatsapp"){
-                    var launch=await LocalAgent.Run(new("Local 1","open",verb),token);
+                if(verb is "calculator" or "notepad" or "whatsapp" or "apps" or "desktop" or "open"){
+                    // Only catalog or fixed keys are sent, never the search text.
+                    var key=verb=="open"?(apps.SelectedItem as ListBoxItem)?.Tag as string:verb;
+                    if(key==null){status.Text=T("Select an app first.","حدد تطبيقًا أولًا.");return;}
+                    var draftBeforeLaunch=prompt.Text;
+                    Reset();windows.ItemsSource=null;
+                    prompt.Text=draftBeforeLaunch;apps.SelectedIndex=-1;
+                    var launch=await LocalAgent.Run(new("Local 1","open",key),token);
                     token.ThrowIfCancellationRequested();
-                    status.Text=launch.GetProperty("message").GetString();return;
+                    if(!launch.GetProperty("ok").GetBoolean()){
+                        status.Text=launch.GetProperty("message").GetString();return;
+                    }
+                    status.Text=T("Check the visible result.","تحقق من النتيجة الظاهرة.")+T(" Choose Refresh windows and select a window before Watch."," اختر تحديث النوافذ وحدد نافذة قبل المراقبة.");return;
                 }
                 if(windows.SelectedItem is not LocalTarget target){status.Text=T("Select a window first.","اختر نافذة أولًا.");return;}
                 status.Text=T("Checking the window…","التحقق من النافذة…");
@@ -326,6 +374,7 @@ sealed partial class SetupWindow {
                 status.Text=verb switch{
                     "paste"=>T("Could not read the clipboard. Try Paste reply again.","تعذرت قراءة الحافظة. اختر لصق الرد مجددًا."),
                     "plan"=>T("Check the OMVIA line, IDs and steps, with no extra text. Inspect any partial changes.","تحقق من سطر OMVIA والأرقام والخطوات دون نص إضافي، ومن أي تغييرات جزئية."),
+                    "calculator" or "notepad" or "whatsapp" or "apps" or "desktop" or "open"=>T("Could not confirm the request. Check the desktop, then choose Refresh windows.","تعذر تأكيد الطلب. تحقق من سطح المكتب ثم اختر تحديث النوافذ."),
                     "model"=>T("Local planning requires Ollama with gemma3:4b and a task.","التخطيط المحلي يتطلب Ollama و gemma3:4b ومهمة."),
                     _=>T("Check the window and input. Stop if the result is unclear.","افحص النافذة والنص. توقف إذا كانت النتيجة غير واضحة.")};
             }finally{
@@ -336,7 +385,7 @@ sealed partial class SetupWindow {
                     if(!token.IsCancellationRequested&&host.IsVisible&&host.WindowState!=WindowState.Minimized)Progress(succeeded?T("Finished","انتهى"):T("Failed","لم يكتمل"));
                 }
                 current=null;foreach(var b in controls)b.IsEnabled=true;
-                follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=true;
+                search.IsEnabled=apps.IsEnabled=follow.IsEnabled=windows.IsEnabled=fields.IsEnabled=prompt.IsEnabled=reply.IsEnabled=true;
             }
         }
         var talk=Row(assist);
@@ -365,6 +414,7 @@ sealed partial class SetupWindow {
                 status.Text=T("Preferences saved. Listening is off.","تم حفظ التفضيلات. الاستماع متوقف.");
             }catch(Exception){status.Text=T("Could not save preferences. Try again.","تعذر حفظ التفضيلات. حاول مجددًا.");}
         },false));
+        Add(opening,T("Open","فتح"),"open",true);Add(opening,T("All Windows apps","كل تطبيقات Windows"),"apps");Add(opening,T("Show desktop","إظهار سطح المكتب"),"desktop");
         Add(sources,T("Watch","راقب"),"watch",true);Add(sources,T("Practice","تجربة"),"practice");Add(sources,T("Refresh windows","تحديث النوافذ"),"refresh");
         Add(sources,T("Open Notepad","افتح المفكرة"),"notepad");Add(sources,T("Calculator","الحاسبة"),"calculator");Add(sources,"WhatsApp","whatsapp");
         Add(guide,T("Guide me","أرشدني"),"guide",true);
@@ -372,6 +422,6 @@ sealed partial class SetupWindow {
         Add(send,T("Copy for free chat","نسخ للمحادثة المجانية"),"copy");Add(send,T("Plan locally · Ollama","خطة محلية · Ollama"),"model");
         Add(run,T("Paste reply","لصق الرد"),"paste");Add(run,T("Review plan","مراجعة الخطة"),"plan",true);
         Add(bottom,T("Read status aloud","قراءة الحالة"),"speak");
-        Refresh();host.Show();
+        Refresh();host.Show();_=LoadApps();
     }
 }

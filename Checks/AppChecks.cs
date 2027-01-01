@@ -70,6 +70,14 @@ static partial class AppChecks {
                 }catch(ElementNotAvailableException){return false;}
             },"plan step "+control);
         }
+        public void DenyLaunch(string key){
+            match="";
+            process.StandardInput.WriteLine(JsonSerializer.Serialize(new {Agent=name,Action="open",App=key}));
+            result=process.StandardOutput.ReadLineAsync();
+            Panel(true);
+            Press("Deny");
+            Expect(false,"Denied");
+        }
         public void RepeatMove(){
             match=token+"Pad";
             var move=new Request(name,"move",app,match,80,75);

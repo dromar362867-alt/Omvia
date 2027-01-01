@@ -11,7 +11,7 @@ partial class Program {
     static string[] Labels(Request request){
         string app=request.App;
         if(request.Action=="watch")return [Prefs.T("Read visible controls","قراءة العناصر المرئية"),Prefs.T("Share approved labels","مشاركة الأسماء المحددة")];
-        if(request.Action=="open")return [Prefs.T("Check app","فحص التطبيق"),Prefs.T("Open ","افتح ")+app];
+        if(request.Action=="open")return [Prefs.T("Check app","فحص التطبيق"),LaunchCatalog.Label(app)];
         if(request.Action is "scroll" or "drag")return [Prefs.T("Verify control","تحقق من العنصر"),Prefs.T("Adjust and verify","تعديل وتحقق")];
         if(request.Action is "compare" or "ocr")return [Prefs.T("Select region","حدد المنطقة"),request.Action=="ocr"?Prefs.T("Review text","راجع النص"):Prefs.T("Compare locally","قارن محلياً")];
         if(request.Action=="view")return [Prefs.T("Preview "+app,"معاينة "+app),Prefs.T("Choose what to share","اختر الجزء المراد مشاركته")];
@@ -47,7 +47,7 @@ partial class Program {
     // Live window, focus and editor state must still be checked per action.
     static bool Valid(Request item,bool test){
         if(item.Action=="demo")return true;
-        if(item.Action=="open")return !test&&item.App is ("notepad" or "calculator" or "whatsapp")&&
+        if(item.Action=="open")return !test&&LaunchCatalog.Known(item.App)&&
             item.Match==""&&item.Control==""&&item.Text==""&&item.X==0&&item.Y==0;
         if(test||!SingleLine(item.Match,300))return false;
         return item.Action switch {

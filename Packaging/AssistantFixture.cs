@@ -42,6 +42,13 @@ sealed partial class SetupWindow {
             var h=pad.MainWindowHandle;
             string title="Practice "+Guid.NewGuid().ToString("N");
             AssertUI(Win.Pid(h)==pad.Id&&pad.MainModule?.FileName==path&&SetWindowText(h,title),"Fixture identity");
+            var visual=AutomationElement.FromHandle(h);
+            var window=(WindowPattern)visual.GetCurrentPattern(WindowPattern.Pattern);
+            if(window.Current.CanMaximize){
+                window.SetWindowVisualState(WindowVisualState.Maximized);
+                AwaitUI(()=>window.Current.WindowVisualState==WindowVisualState.Maximized,"Maximized Practice");
+                Console.WriteLine("Practice maximized before Watch.");
+            }
             Prefs.Current=new Prefs{RequireName=true};
             ApplyTheme();
             OpenStudio(()=>[h]);
@@ -101,6 +108,14 @@ sealed partial class SetupWindow {
         foreach(bool ar in new[]{false,true}){
             Prefs.Current=new Prefs{Arabic=ar,Theme=ar?2:1};
             home.ApplyTheme();
+            home.Render(3);
+            home.Show();home.UpdateLayout();
+            home.ToggleFullScreen();
+            AwaitUI(()=>home.WindowState==WindowState.Maximized&&home.WindowStyle==WindowStyle.None&&
+                home.ActualHeight>=SystemParameters.PrimaryScreenHeight-1&&home.ActualWidth>=SystemParameters.PrimaryScreenWidth-1,"Dashboard coverage");
+            home.ToggleFullScreen();
+            AssertUI(home.WindowState==WindowState.Normal&&home.ResizeMode==ResizeMode.CanResize,"Restore dashboard");
+            home.Hide();
             int stops=0,interrupts=0;
             var draft=new TextBox{Text="Practice"};
             var state=new TextBlock{Text="Ready"};
@@ -134,9 +149,20 @@ sealed partial class SetupWindow {
             Press(board,"Pen","قلم");AssertUI(canvas.EditingMode==InkCanvasEditingMode.Ink,"Pen");
             Press(board,"Clear","مسح");AssertUI(canvas.Strokes.Count==0,"Clear");
             board.Close();bar.Close();
-            home.OpenStudio(()=>[]);
+            home.OpenStudio(()=>[],()=>["Sample Windows App"]);
             var workspace=home.studio!;
             workspace.UpdateLayout();
+            var search=ChildrenOf<TextBox>(workspace).Single(x=>x.MaxLength==60);
+            var list=ChildrenOf<ListBox>(workspace).Single(x=>AutomationProperties.GetName(x)==(ar?"التطبيقات المثبتة":"Installed apps"));
+            search.Text=ar?"الحاسبة":"CALCULATOR";
+            AwaitUI(()=>list.Items.Count==1,"Installed search");
+            AssertUI(list.SelectedIndex==-1&&((ListBoxItem)list.Items[0]).Tag as string=="calculator","Explicit app selection");
+            list.SelectedIndex=0;
+            search.Text="Sample Windows";
+            AwaitUI(()=>ChildrenOf<TextBlock>(workspace).Any(b=>b.Text.Contains("Sample Windows App")),"Manual app suggestion");
+            search.Text="missing fixture";
+            AssertUI(list.SelectedIndex==-1&&list.Items.Count==0,"Stale app selection");
+            AssertUI(LaunchCatalog.Resolve("apps").FileName=="shell:AppsFolder"&&!LaunchCatalog.Known("calc.exe"),"Fixed launch targets");
             Press(workspace,"Compact view","عرض مصغّر");
             var floating=workspace.OwnedWindows.Cast<Window>().Single();
             floating.UpdateLayout();
@@ -158,7 +184,7 @@ sealed partial class SetupWindow {
             AssertUI(workspace.OwnedWindows.Count==0,"Restore should not reopen");
             AssertUI(ChildrenOf<TextBox>(workspace).Any(x=>x.Text=="Practice edit"),"Saved draft");
             workspace.Close();
-            Console.WriteLine("Glass, draft, stop and teaching passed "+(ar?"AR":"EN"));
+            Console.WriteLine("Dashboard full screen, installed search, glass, draft, stop and teaching passed "+(ar?"AR":"EN"));
         }
         if(args.Contains("--correction"))home.TestCorrection();
         owner.Close();home.Close();app.Shutdown();

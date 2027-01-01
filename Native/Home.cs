@@ -5,6 +5,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -21,6 +22,7 @@ sealed partial class SetupWindow {
     readonly EventWaitHandle wake;
     int page;
     bool quit;
+    WindowState? beforeFull;
     static Brush ColorOf(string hex)=>new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
     static string Dashboard=>T("Dashboard","لوحة التحكم");
     static string Settings=>T("Settings","الإعدادات");
@@ -32,17 +34,24 @@ sealed partial class SetupWindow {
         var id=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(root.ToUpperInvariant())));
         wake=new(false,EventResetMode.AutoReset,@"Local\Omvia.Home."+id,out bool first);
         if(!first){wake.Set();Loaded+=(_,_)=>Close();return;}
-        Title="Omvia";Width=Math.Min(690,SystemParameters.WorkArea.Width);
+        Title="Omvia";MinWidth=Math.Min(520,SystemParameters.WorkArea.Width);MinHeight=Math.Min(320,SystemParameters.WorkArea.Height);Width=Math.Min(690,SystemParameters.WorkArea.Width);
         WindowStartupLocation=WindowStartupLocation.CenterScreen;
         MaxHeight=SystemParameters.WorkArea.Height;
-        SizeToContent=SizeToContent.Height;ResizeMode=ResizeMode.CanMinimize;
+        SizeToContent=SizeToContent.Height;
         FontFamily=new FontFamily("Segoe UI Variable Text, Segoe UI");
         scroll.Content=body;Content=scroll;
         tray.Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
         tray.Text="Omvia 3.0.0 Beta 1";tray.DoubleClick+=(_,_)=>OpenPage(3);
         ApplyTheme();
         RefreshTray();tray.Visible=true;
+        KeyDown+=(_,e)=>{
+            if(e.Key==Key.F11){e.Handled=true;if(!e.IsRepeat)ToggleFullScreen();}
+            // Esc stays unhandled so the emergency stop still sees it.
+            else if(e.Key==Key.Escape&&beforeFull!=null)ToggleFullScreen();
+        };
         Loaded+=(_,_)=>{
+            // Keep the initial fitted size, then lift the cap that would clip a maximized window.
+            SizeToContent=SizeToContent.Manual;MaxHeight=double.PositiveInfinity;
             if(quiet&&Prefs.Current.Ready)Hide();
             _=Run("status");
             try{Activity.Read();}catch(Exception e){CrashLog.Write("retention",e);}
@@ -73,7 +82,18 @@ sealed partial class SetupWindow {
         Connections(connections);
         Render(p.Ready?3:0);
     }
-    void OpenPage(int n){Show();WindowState=WindowState.Normal;Activate();Render(n);}
+    void OpenPage(int n){
+        Show();if(WindowState==WindowState.Minimized)SystemCommands.RestoreWindow(this);
+        Activate();Render(n);
+    }
+    void ToggleFullScreen(){
+        var old=beforeFull;beforeFull=old==null?WindowState:null;
+        // Windows only recalculates taskbar coverage when maximizing from normal.
+        WindowState=WindowState.Normal;
+        WindowStyle=old==null?WindowStyle.None:WindowStyle.SingleBorderWindow;
+        ResizeMode=old==null?ResizeMode.NoResize:ResizeMode.CanResize;
+        WindowState=old??WindowState.Maximized;
+    }
     void RefreshTray(){
         var menu=new Forms.ContextMenuStrip{RightToLeft=Prefs.Current.Arabic?Forms.RightToLeft.Yes:Forms.RightToLeft.No};
         void Add(string s,Action click)=>menu.Items.Add(s,null,(_,_)=>click());
@@ -106,6 +126,8 @@ sealed partial class SetupWindow {
         var header=new DockPanel();
         var language=ActionButton(Prefs.Current.Arabic?"English":"العربية",()=>Save(Prefs.Current with{Arabic=!Prefs.Current.Arabic}));
         DockPanel.SetDock(language,Dock.Right);header.Children.Add(language);
+        var full=ActionButton(T("Full screen · F11","ملء الشاشة · F11"),ToggleFullScreen);
+        DockPanel.SetDock(full,Dock.Right);header.Children.Add(full);
         var logo=new Image{Width=n==0?74:42,Margin=new Thickness(0,0,12,0),FlowDirection=FlowDirection.LeftToRight,
             Source=new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Omvia-symbol.png"))};
         if(n==0&&Animate)logo.BeginAnimation(OpacityProperty,new DoubleAnimation(.25,1,TimeSpan.FromMilliseconds(850)));
