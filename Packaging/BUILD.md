@@ -37,6 +37,19 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
 
+## Milestone 7 verification
+
+Archive the implementation commit into a separate Packaging/work/m7/final tree. Follow the M6 staging instructions below with that path, including the pinned 2.1 installer, copied virtual environment, compiler archive and isolated output. Run the package build before the bridge checks. Use Python with `-X utf8`. Build the M5 Debug fixture separately in the staged copy. Never include that fixture in the package.
+
+Run each case on an idle desktop, with a new temporary LOCALAPPDATA and at least nine seconds of idle time between profiles. The fixture interacts only with its own generated Practice windows. Keep other workers closed because the correction test calls Stop all.
+
+1. Run `Packaging/work/fixture/Omvia.exe --correction --render`. Check both dashboard languages, maximized Practice, invalidation on task edit and synthetic interruption. The second Practice window uses the rounds layout. The test replaces Notes after Allow once, checks the replacement is empty, requests new steps and verifies the new fill. It does not open an audio device.
+2. Run `Checks/bin/Release/net10.0-windows/Checks.exe --assistant`. Check English and Arabic, exact and related names, four steps, refusal cases, synthetic prompt byte length and voice boundaries. Then run `Packaging/test_v3_bridge.py` with the staged environment.
+3. Use the packaged V3, visual, V2 connection, app, goal, parallel, team and minimized browser checks below. When Claude Desktop is already open use `--v2 --connections --desktop-running`. Run `node Packaging/test_browser.cjs` separately.
+4. Finish GUI checks before running the isolated lifecycle, portable and fresh-profile scripts listed under M6. Validate SHA256SUMS, manifest, runtimes and both ZIP containers. Do not change a real installation.
+
+The free-chat byte sample uses Preview, Draft and Title in that order, with their Watch type prefixes, and the exact English task in Checks/IntentChecks.cs. Count the UTF-8 bytes of TaskCard.ChatPrompt including the random ten-character ID and LF separators. Compare against the same input at M6. Measure assistant usage separately.
+
 ## Milestone 6 verification
 
 Use a fresh archive of the implementation commit under Packaging/work/m6/final. Copy a clean .venv, Packaging/work/inno.tgz and the pinned 2.1 installer into their corresponding paths there. Use PowerShell 7 and set `$env:PYTHONUTF8=1`. Run `./Packaging/build.ps1` first. Keep unsigned output inside the isolated copy. Compare the three files against release/SHA256SUMS-3.0.0-beta.1.txt and check both included frameworks in Packaging/work/native/Omvia.runtimeconfig.json.

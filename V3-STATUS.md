@@ -2,6 +2,48 @@
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
+## Milestone 7 · Intelligent desktop agent
+
+Local development branch `omvia/m7` starts at clean M6 `7f6c756`. Implementation `4d36fd1` was staged in `Packaging/work/m7/final`. Keep this unsigned build internal. The main release folder and user installations are unchanged. See [Practice](USING.md#milestone-7-offline-suggestions) and [verification](Packaging/BUILD.md#milestone-7-verification).
+
+### What changed
+
+**Suggest steps** interprets a limited set of English and Arabic requests locally. It uses the selected window's Watch map and prefers exact names before trying related names. The same task can select Title or Subject depending on the available controls. An ambiguous match stops the suggestion. A valid card displays the proposed fields, values and final button in order. Ordinary Claude and ChatGPT chat still work through one manually copied task card and reply per supported screen. No hosted model or new MCP tool is required.
+
+Workspace plans and direct app actions now carry the local window and control identities into the same hub that checks connected rounds. Each action needs separate consent. A detected change invalidates the card. Check earlier edits and request new steps for remaining work only. Recovery distinguishes a stale map, occupied or unavailable field, busy window and stopped review when the worker reports those conditions. No retry, automatic remapping of an approved action or voice approval. Stop cannot undo delivered input.
+
+### Independent checks
+
+- Release Checks and Native plus the separate Debug fixture built with warnings treated as errors. Offline checks covered bilingual requests, alternative layouts, a four-step plan and 25 refusals. The initial review caught acceptance of a trailing control character. The planner now rejects control and format characters before parsing, bounds complex regex matches and filters quoted values for private content.
+- The synthetic WPF test checked both dashboard languages, glass controls, app search, maximized Practice, task edits and a correction while awaiting permission. The first version of the new test read a static Notes label. Restricting the lookup to the edit control fixed the harness. Recreating Notes after approval left the new field empty. A new Watch, suggestion and permission filled it with Blue and the test read it back.
+- The packaged build passed 33 worker policy blocks, both bridge rejection suites, redacted crash log rotation, stale and denied visual cases, a synthetic occupied draft and a slow interrupted action. Show desktop, Windows apps and Paint were denied. The wrapped Practice workflow used synthetic inputs only.
+- Both client labels passed scripted rejections. The running Claude Desktop registration was withheld and its fixture profile stayed unchanged. V2 navigation, Arabic controls and V3 denial passed. The packaged app fixture observed stable focus and pointer position across 95 samples, rejected a third slot and enforced desktop exclusion.
+- One scripted app_goal completed four actions across two rounds, with two verified fills and one observed transition. The goal remained unverified. Request and receipt measured 361 and 99 compact UTF-8 bytes. The stale case stopped after round one. Denial withheld labels. The peer run measured 694 and 601 bytes across three calls. Both handoff outcomes, independent team work, lane cancellation and Stop all passed. Denied handoff left the second lane unstarted.
+- Local HTML and disposable Chrome and Edge profiles passed minimized Watch, field readback and single button delivery. Chrome logged missing extension registry paths and Edge logged a pipe-name conflict. Browser menu isolation and Unicode host transport passed. These results cover the test pages only.
+- Separate installer smoke used the pinned 2.1 baseline and a disposable user. Upgrade, installed manifest, extension initialization, client migration and preservation, reinstall, rollback, return to the M7 package and uninstallation passed.
+- Portable checks covered profiles, retention off, isolated history and extension export. The fresh Unicode installation verified all 2,461 files and private runtime loading in settings, demo and Practice, then uninstalled without clients or a developer PATH. All 22 serial cases exited successfully with separate profiles and at least nine idle seconds between them.
+
+### Usage and protocol size
+
+One scoped Claude Code implementation assignment produced the planner with file tools only. The CLI reported 6 input, 36,099 cache creation, 27,843 cache read and 27,104 output tokens, 245.694 seconds and an estimate of USD 0.8364646. These figures exclude Codex integration, review and testing. They do not measure actual charges or remaining allowance. No paid fallback or live model test was used.
+
+For the same synthetic three-control example the manual prompt fell from 546 to 415 UTF-8 bytes. A corresponding plain reply was 34 bytes. Tool discovery remained 16 tools, 12,797 compact UTF-8 bytes and 1,374 instruction bytes. These numbers exclude framing and do not establish provider usage. Offline suggestions send zero provider requests.
+
+### Package evidence
+
+Both private frameworks were 10.0.16. All 2,461 manifest hashes, three artifact hashes and both archive CRC checks passed. Both archives included the tested bridge and excluded fixture filenames, source files and logs checked by name. The packaged security and guide files matched the implementation commit.
+
+| Local artifact | SHA-256 |
+| --- | --- |
+| Setup | `696facdc28223866eab22a9c6c0f4c173910ff125d08563f425a3fb96cb3e837` |
+| Portable | `4af1612aeca4197770b6b545e5e54647f25baf2a06dfd6c6b3fcd36faac65b83` |
+| Claude Desktop extension | `2071060f928b1353104214cc44191dd3c8594a3be5c123ee0e29e55682cecf72` |
+
+### Limits
+
+Watch covers up to twelve supported unique labels. A content change that preserves identities can be missed. A verified fill checks readback. An invoked button still requires a human result check. No general visual understanding, arbitrary app support or guaranteed task completion is claimed. M6's single live Pro card covered generation and parsing only. The shortened card, live connected control, free-account availability, live chat composers, microphone recognition, physical mixed-DPI monitors and normal user installation remain unverified. No contact selection, sending, personal chats, audio capture, settings changes, publishing or push.
+
+
 ## Milestone 6 release readiness
 
 **Keep this unsigned build internal.** Branch `omvia/m6` started from clean M5 `9afd226`. The tested implementation is `9b535ae`. Isolated outputs and logs are under `Packaging/work/m6/final`. The main release directory and real installations were left alone. Nothing was published. See [Windows usage](USING.md#milestone-6-desktop-and-app-search) and [verification](Packaging/BUILD.md#milestone-6-verification).
