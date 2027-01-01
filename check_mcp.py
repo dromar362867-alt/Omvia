@@ -124,6 +124,31 @@ async def offline():
         assert all(w.closed and w.calls==["assign","watch","discard"] for w in workers)
         assert not bridge.engine.busy
 
+        # Paired lanes never issue a plan on a missing, denied or late first map.
+        for initial,reason in [(dict(ok=False),"blocked"),(receipt(),"control_missing"),
+                               (dict(ok=True,message="invalid"),"malformed"),(None,"peer_unready")]:
+            workers=[Stub(),Stub()]
+            good=receipt(labels=["Field · Notes"])
+            async def simulate_peer(action,**args):
+                if action=="assign":
+                    return dict(ok=True,message="B")
+                if action=="watch":
+                    if initial is not None:
+                        return initial
+                    await asyncio.sleep(.05)
+                    return good
+                assert action=="discard"
+                return dict(ok=True)
+            workers[0]._run=AsyncMock(side_effect=[dict(ok=True,message="A"),good,dict(ok=True)])
+            workers[1]._run=AsyncMock(side_effect=simulate_peer)
+            timeout=bridge.anyio.move_on_after
+            with patch.object(bridge,"Desktop",side_effect=workers), patch.object(
+                    bridge.anyio,"move_on_after",side_effect=lambda seconds:timeout(.01 if initial is None else 1)):
+                report=await asyncio.wait_for(bridge.app_team(targets,tasks,paired=True),2)
+            assert [lane["stop"] for lane in json.loads(report)["lanes"]]==["peer_unready",reason],report
+            assert all(w.closed and [c.args[0] for c in w._run.await_args_list]==["assign","watch","discard"] for w in workers)
+        print("Paired denial, missing control, malformed map and delayed peer stopped before plan.")
+
         # A malformed or withheld final receipt must never start the dependent lane.
         for bad in [dict(ok=True,message="invalid"),receipt(1,labels=None),dict(ok=False,guidance="private")]:
             workers=[Stub(),Stub()]

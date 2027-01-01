@@ -10,6 +10,25 @@ For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.1-x64.exe**. The
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
+## Milestone 9 planning and reusable steps
+
+Start in **Workspace → Practice → Watch**. Type `Put "Spring" in Title and "Blue" in Draft then click Preview` and choose **Suggest steps**. This understands a limited set of English and Arabic requests offline, even without a model. For example, use `اكتب «ربيع» في العنوان ثم اضغط معاينة` in Arabic Practice. Task forms now recognize names such as Task name, Details and عنوان المهمة. Check the actual field and never use private content.
+
+### Use the same steps with different values
+
+1. Check the proposed fields, order and button. Choose a slot before proposing. **Keep steps** takes the supported control names from the proposal and clears its old reply. The slot lasts until you close the workspace.
+2. Enter `June|Sky` in Fresh values, one value per field in the displayed order. Use no spaces around the separator. Leave this box empty for a button alone. **Propose again** replaces the task and reply. It checks the current window and creates a new proposal. If you changed windows, Watch the new one first. Names and capitalization must match exactly.
+3. Check the new preview. Choose **Review plan** and decide on each step separately. Stop on any mismatch. Changes to the task, slot, values or planning controls clear the proposal. If you edit, Watch again as needed. Check partial changes before planning remaining work.
+4. To keep the slot beyond this session, choose **Remember** and confirm the displayed names. This replaces that numbered slot on disk. **Recall** replaces the in-memory slot with saved names. **Forget** clears that slot in memory and on disk. None of these actions stores values, app names, approvals or transcripts. A separate saved slot can still exist when a session slot looks empty. Use the same Windows account to recall it.
+
+### Choose a planner
+
+**Plan by budget** starts with Local only. It selects installed Ollama gemma3:4b with at least 6 GiB of free physical memory, or gemma3:1b with at least 3 GiB. Below that it stops. Check the proposed local prompt before allowing it. The separate **Plan locally · Ollama** button still explicitly requests 4B. A missing model or invalid result stops planning.
+
+For manual help, turn Local only off and set Claude and Codex copy budgets from zero to five. The larger remaining count wins, with Claude first on ties. Confirm the prompt, paste it once into the named chat and bring back the reply. Only successful budgeted copies use a unit. The counters reset on workspace close. They do not track tokens, subscriptions or other requests. **Copy for free chat** remains available separately for one manual Claude or free ChatGPT request. Check clipboard privacy and provider limits yourself.
+
+For two connected workers, ask for “both windows reviewed before starting either edit” and specify `paired=true` in app_team. Review both first maps within a minute of the first worker becoming ready. An initial refusal prevents both edits. After both are ready, each proceeds independently with its own approvals. Use **Stop all** to interrupt both.
+
 ## Milestone 8 local conversation
 
 Open **Workspace → Practice → Watch**. Keep the microphone off to try the examples by typing in **Ask locally** and pressing Enter. For voice, choose **Listen on / off** once and check the indicator. If you enabled the name option, start spoken turns with “Omvia” or “أومفيا”. Stop works without the name.

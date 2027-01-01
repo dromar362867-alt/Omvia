@@ -2,6 +2,44 @@
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
+## Milestone 9 · Advanced autonomy and efficiency
+
+Local branch `omvia/m9` began at clean M8 `46436c4`. Implementation `2fab8f2` was archived into Packaging/work/m9/final. Follow the [M9 walkthrough](USING.md#milestone-9-planning-and-reusable-steps) and [verification procedure](Packaging/BUILD.md#milestone-9-verification). No published release or in-place upgrade.
+
+### Scope
+
+- Offline English and Arabic suggestions remain available without a model. Optional text planning uses free physical RAM to select one installed Gemma model. A local prompt requires confirmation.
+- Manual allocation selects Claude or Codex by session copy allowance. Local only starts on. The separate one-prompt Claude and free ChatGPT path is unchanged.
+- Optional paired startup gates both workers on their initial reviews. No extra bridge tool. Existing handoff and independent modes remain available.
+- Three reusable session slots accept new values and exact current controls. Explicit Remember protects ordered control names with Windows current-user DPAPI. Recall and Forget are separate. No target, field content, transcript or consent is saved in a slot.
+- The Watch vocabulary adds English and Arabic task, note and search labels. This supports more forms with standard named UI Automation controls. No new unrestricted app access.
+
+### Independent verification
+
+Release builds and separate Debug fixture built with warnings as errors. Crash redaction, both bridge guards and 33 policy refusals passed. Both client labels exposed 16 tools. The bilingual assistant retained 25 offline refusals. Tests covered model thresholds, exhausted budgets, task forms, missing or ambiguous workflow controls, invalid values, encrypted recall, modified ciphertext rejection and deletion. The synthetic workspace changed both values, rotated the card and discarded the proposal after a budget edit. Compact views, full screen, installed search, teaching, interruption, stale replacement, progress and ink passed.
+
+Paired Practice completed three actions in the first window and one in the second. Denying the second initial review left both at zero. Extra simulated cases covered denial, missing control, malformed map and timeout before any plan. Visual and V3 checks covered interruption, occupied fields and denied launches. V2 preserved connection settings while Claude Desktop was running. Two-window dispatch preserved focus and pointer in 95 samples. Same window, third slot and overlapping desktop work were blocked. Stale and denied goal tests stopped after the first round.
+
+Handoff, withheld delegation, independent lanes, lane cancellation and Stop all passed. Parallel calls measured 694 request and 601 receipt bytes in total. Chrome reported missing extension paths and Edge reported a pipe conflict. Both passed minimized Watch, field readback and single delivery. Browser menu isolation and Unicode transport passed.
+
+All 21 serial cases and three separate packaging cases exited zero with disposable profiles and nine idle seconds between cases. Installer smoke covered pinned 2.1 upgrade, explicit migration, reinstall, rollback, return and uninstall. Portable checks passed. The clean Unicode-path case verified private runtimes in settings, demo and Practice and removed the fixture. A separate Debug render run checked local-only defaults, zero budgets and clearing values on slot changes. English and Arabic synthetic planning views were inspected. Follow-up tests and documentation do not change the packaged application.
+
+### Usage and limits
+
+One scoped Claude Code attempt returned the five-hour limit. CLI-reported input, cache reads, cache writes, output and cost were all zero. No quota retry or paid fallback. Codex completed implementation and verification locally. Codex usage was not measured. No live model inference, subscription query, personal chat, microphone, external submission or real app integration trial. Memory thresholds are heuristics. Copy balances cannot predict provider quotas. Team success reports steps only and leaves goals unverified.
+
+Protocol sizes in UTF-8 bytes exclude transport framing. Discovery grew from 12,797 to 12,935 with 1,374 instruction bytes. The free-chat sample stayed at 415. One paired call measured 539 request and 251 receipt bytes. One two-round goal measured 361 and 99 respectively.
+
+### Isolated packages
+
+All 2,461 manifest hashes, three release hashes and archive CRCs passed. Both private Windows frameworks were 10.0.16. Portable and MCPB archives contained the tested bridge and excluded fixture files. The unsigned outputs remain in the isolated tree.
+
+| Local artifact | SHA-256 |
+| --- | --- |
+| Setup | `1396076e75bdfe33efe2d6699cb5d7d155732d223c18f5c358467aeaf17d8951` |
+| Portable | `709288ee6ccdbf7c517253f457e3e027fb44b1b4457ed3dd51a26e2fe5cf719d` |
+| Claude Desktop extension | `cbd82e70c954681b90f80a07e2961c554c47e462cf21e0c474dd5b76ad4dec0a` |
+
 ## Milestone 8 · Local conversation and drawing
 
 Local branch `omvia/m8` starts at clean M7 `e2539d6`. Implementation `268f144` was archived into `Packaging/work/m8/final`. These unsigned packages are for isolated verification only. The main release folder, installed app and real client settings are unchanged. See the [Practice walkthrough](USING.md#milestone-8-local-conversation) and [test procedure](Packaging/BUILD.md#milestone-8-verification).

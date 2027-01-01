@@ -274,6 +274,26 @@ sealed partial class SetupWindow {
             search.Text="missing fixture";
             AssertUI(list.SelectedIndex==-1&&list.Items.Count==0,"Stale app selection");
             AssertUI(LaunchCatalog.Resolve("apps").FileName=="shell:AppsFolder"&&!LaunchCatalog.Known("calc.exe"),"Fixed launch targets");
+            if(args.Contains("--render")){
+                var budget=ChildrenOf<ComboBox>(workspace).Single(x=>AutomationProperties.GetName(x)=="Claude");
+                var local=ChildrenOf<CheckBox>(workspace).Single(x=>x.Content?.ToString()?.Contains("Gemma")==true);
+                AssertUI(local.IsChecked==true&&budget.SelectedIndex==0&&
+                    ChildrenOf<ComboBox>(workspace).Single(x=>AutomationProperties.GetName(x)=="Codex").SelectedIndex==0,"Private defaults");
+                var values=ChildrenOf<TextBox>(workspace).Single(x=>x.MaxLength==483);
+                values.Text="Sample";
+                ChildrenOf<ComboBox>(workspace).Single(x=>AutomationProperties.GetName(x)==(ar?"خانة":"Slot")).SelectedIndex=1;
+                AssertUI(values.Text=="","Slot switch retained values");
+                values.BringIntoView();
+                workspace.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+                workspace.UpdateLayout();
+                var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(workspace.ActualWidth),
+                    (int)Math.Ceiling(workspace.ActualHeight),96,96,PixelFormats.Pbgra32);
+                bitmap.Render(workspace);
+                var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                using var stream=File.Create(Path.Combine(AppContext.BaseDirectory,ar?"planning-ar.png":"planning-en.png"));
+                encoder.Save(stream);
+            }
             Press(workspace,"Compact view","عرض مصغّر");
             var floating=workspace.OwnedWindows.Cast<Window>().Single();
             floating.UpdateLayout();

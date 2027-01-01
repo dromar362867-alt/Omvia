@@ -37,6 +37,15 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
 
+## Milestone 9 verification
+
+Use the M8 procedure in Packaging/work/m9/final with the M9 implementation archive. Keep .venv, the compiler archive, release baseline, outputs and test profiles isolated. Run Python with -X utf8. Preserve at least nine idle seconds between GUI profiles. Check for active action and team stop handles before each case. The correction fixture refuses to broadcast if work is in progress.
+
+- Run Checks with `--assistant` in a disposable profile. Expect routing boundaries at 3 and 6 GiB, exact bindings, bilingual task labels, DPAPI recall and tamper rejection, removal, and the M8 checks. No model service, account or audio device is needed.
+- Build the separate Debug fixture as below. Run `--correction --render` against the staged Practice. Verify Keep steps, fresh values, ID rotation and budget edit invalidation. Inspect only the synthetic en.png, ar.png and planning-*.png renders. The additional render-only checks can run separately with `--render`.
+- Run `check_mcp.py --offline` for simulated paired failure and timeout checks, then the staged bridge test. Add `--practice-client --rounds --team --paired --packaged` and the same flags plus `--deny` to the M8 suite. Require peer_unready and zero edits on paired denial. Run handoff, cancellation, stop, goal, browser, V2, V3 and visual regressions separately.
+- After GUI checks finish, run installer, portable and fresh-profile verification as in M6. Verify SHA256SUMS, staged manifest, included frameworks and archive CRCs. Do not distribute local builds.
+
 ## Milestone 8 verification
 
 Use the M7 procedure below with the M8 implementation archive under Packaging/work/m8/final. Copy the environment, pinned installer and compiler archive there. Use a separate profile per case and nine idle seconds between profiles. Run the installer cycle only after GUI cases finish.

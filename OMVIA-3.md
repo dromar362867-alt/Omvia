@@ -63,6 +63,12 @@ Review the labels before sharing, approve each action and review the exact label
 
 The connected worker accepts at most three plans of up to four actions, with one final permitted button per plan. The latest reference expires after two minutes and works only in the same worker and unchanged window. A denial can leave earlier edits in place. If sharing is declined, the receipt withholds labels and ends continuation. A new task requires a fresh approved Watch. Ordinary free chat needs a fresh Watch and card for each round. There is no automatic conversation transfer.
 
+## Advanced autonomy and efficiency (Milestone 9 development build)
+
+[Try the M9 walkthrough](USING.md#milestone-9-planning-and-reusable-steps). Use deterministic local suggestions for supported requests. Flexible planning selects one local text model using available physical memory or one manual chat destination using explicit session allowances. No provider credentials, billing lookup or automatic provider calls. Claude and free ChatGPT still take one short prompt. The original connected tools remain available.
+
+The workspace supports three reusable sequences, each up to four distinct controls. Only explicit Remember writes encrypted control names. Recall loads them into the selected slot. No saved target, action permission or field value. Exact matches, task-card decoding, snapshot checks and per-step reviews still apply. Watch adds bilingual task and note fields plus search terms. This extends named UI Automation support only.
+
 ## Conversational workspace (Milestone 8 development build)
 
 [Try a bilingual conversation in Practice](USING.md#milestone-8-local-conversation). Ask about the watched controls, a proposed plan or completed actions. Revise a single proposed fill by referring to it as “that”. Typed and recognized phrases use local rules. They never start a review. After success, listening can continue while visible. Another action still needs a fresh Watch and review.
@@ -100,6 +106,8 @@ The assistant supplies two targets and a flat list of steps. Omvia groups steps 
 ~~~
 
 The numbered glass rows show separate counts and controls. Review each map and action. Pause and resume before dispatch, deny a pending request or stop one row. The other independent task can continue. Use × or Esc during an active review to stop both. A pause can outlast the permission or snapshot. A stop cannot undo input.
+
+For coordinated startup, use `"paired":true` with handoff false. Both workers must obtain an approved initial map, valid snapshot and matching first page before either starts actions. The first ready worker waits up to 60 seconds. A waiting worker reports `peer_unready` if its partner fails before readiness or time expires. A pending review may still need dismissal. Only readiness is exchanged. After both pass, the lanes are independent. This gives no guarantee that both will finish.
 
 For a dependency, set **handoff** to true. Worker 1 must end with a verified fill. Its last label review also asks to delegate. Approval lets worker 2 see the number of verified fields and begin its own review. Denial leaves worker 2 unstarted. No values, images or labels pass between workers. Verify both windows yourself even if both rows report finished. Stop on uncertainty and inspect partial changes.
 
