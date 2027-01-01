@@ -26,7 +26,11 @@ sealed partial class SetupWindow {
         var heading=new DockPanel();
         heading.Children.Add(new Image{Source=new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Omvia-symbol.png")),Width=40,Margin=new Thickness(0,0,10,0)});
         heading.Children.Add(Label(T("Omvia workspace","مساحة عمل أومفيا"),23,true));page.Children.Add(heading);
-        heading.Children.Add(Label("3.0.0 Beta 2 · M10",13));
+        var buildLabel=Label("3.0.0 Beta 2 · M10",13);
+        buildLabel.FlowDirection=FlowDirection.LeftToRight;
+        buildLabel.Margin=new Thickness(12,0,12,0);
+        buildLabel.HorizontalAlignment=HorizontalAlignment.Right;
+        heading.Children.Add(buildLabel);
         var shortcuts=Row(page);
         StackPanel Section(string title,string description){
             var group=new StackPanel();
@@ -89,7 +93,7 @@ sealed partial class SetupWindow {
         var follow=new CheckBox{Content=T("Watch for changes locally","متابعة التغييرات محليًا"),Foreground=ink,VerticalAlignment=VerticalAlignment.Center,
             Margin=new Thickness(6,0,15,0),ToolTip=T("Updates supported labels only. No images or chat calls.","تحديث أسماء العناصر فقط دون صور أو محادثة.")};
         guide.Children.Add(follow);
-        var compose=Section(T("2   Guide or do","٢   أرشد أو نفّذ"),T("Type a task like Write “Spring” in Title and choose Watch & suggest. For a single action, Watch first, select a control and type only the draft.","اكتب مهمة مثل اكتب «ربيع» في العنوان واختر راقب واقترح. لإجراء واحد راقب أولًا وحدد العنصر واكتب المسودة فقط."));
+        var compose=Section(T("2   Draft or task","٢   مسودة أو مهمة"),T("Type a task like Write “Spring” in Title and choose Watch & suggest. For a single action, Watch first, select a control and type only the draft.","اكتب مهمة مثل اكتب «ربيع» في العنوان واختر راقب واقترح. لإجراء واحد راقب أولًا وحدد العنصر واكتب المسودة فقط."));
         TextBox Input(StackPanel group,string name,int max){
             var box=new TextBox{MaxLength=max,TextWrapping=TextWrapping.Wrap,Padding=new Thickness(9),FontSize=15,
                 MinHeight=45,MaxHeight=118,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
@@ -152,14 +156,16 @@ sealed partial class SetupWindow {
         var status=Label(T("Ready · Nothing shared","جاهز · لم تتم مشاركة شيء"),14,true);
         status.Margin=new Thickness(0,10,0,6);var strip=new DockPanel{Margin=new Thickness(18,6,18,6)};
         DockPanel.SetDock(strip,Dock.Bottom);shell.Children.Add(strip);
+        micState.Margin=new Thickness(0,0,10,0);
         strip.Children.Add(micState);
         var emergency=ActionButton(StopAll,()=>Signal("stop"),true);
         DockPanel.SetDock(emergency,Dock.Right);strip.Children.Add(emergency);
         status.Margin=new Thickness(12,0,12,0);status.MaxHeight=80;status.TextTrimming=TextTrimming.CharacterEllipsis;
-        var back=ActionButton(T("Back to task","العودة للمهمة"),()=>windows.BringIntoView(),false);
+        var scroll=new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        var back=ActionButton(T("Back to task","العودة للمهمة"),scroll.ScrollToTop,false);
         strip.Children.Add(back);
         strip.Children.Add(status);
-        shell.Children.Add(new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        shell.Children.Add(scroll);
         var bottom=Row(page);
         // Session memory contains no transcript. A proposal can be referenced only until it changes.
         int completedHere=0, reviewing=0;
@@ -327,7 +333,7 @@ sealed partial class SetupWindow {
             var list=new List<LocalTarget>();
             foreach(var h in sourcesForWatch())try{list.Add(LocalTarget.Read(h));}catch(Exception){}
             windows.ItemsSource=list;
-            status.Text=T("Select a window, then choose Watch.","حدد نافذة ثم اختر راقب.");
+            status.Text=T("Select a window or open Practice to start.","حدّد نافذة أو افتح تجربة للبدء.");
         }
         windows.SelectionChanged+=(_,_)=>{Reset();prompt.Clear();values.Clear();};
         void Invalidate(){
@@ -643,7 +649,7 @@ sealed partial class SetupWindow {
             }finally{
                 if(hidden&&studio==host){Show();host.Show();host.Activate();compact?.Show();}
                 if(acting&&studio==host){
-                    if(!succeeded){Reset();windows.BringIntoView();}
+                    if(!succeeded){Reset();scroll.ScrollToTop();}
                     reviewing=0;reviewField=null;
                     if(!succeeded)voice.Stop();
                     ShowMic();

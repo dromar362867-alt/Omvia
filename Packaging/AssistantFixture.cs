@@ -157,6 +157,17 @@ sealed partial class SetupWindow {
             }
             void Invoke(AutomationElement element)=>((InvokePattern)element.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
             string Value()=>((ValuePattern)Named(AutomationElement.FromHandle(h),"Notes")!.GetCurrentPattern(ValuePattern.Pattern)).Current.Value;
+            editor.Text="اكتب «أزرق» في الملاحظات";
+            Click("Watch & suggest");AwaitUI(()=>editor.IsEnabled,"Arabic quick proposal");
+            AssertUI(answer.Text.Contains("أزرق")&&Value()=="","Unexpected Arabic preview");
+            var initial=ControlMap.Capture(LocalTarget.Read(h));
+            Invoke(Named(AutomationElement.FromHandle(h),"Reset")!);
+            AwaitUI(()=>!initial.Same(ControlMap.Capture(initial.Window)),"Preflight replacement");
+            Click("Watch & suggest");AwaitUI(()=>editor.IsEnabled,"Reject stale shortcut");
+            AssertUI(answer.Text==""&&Value()==""&&ChildrenOf<TextBlock>(w).Any(x=>x.Text.Contains("Controls changed.")),
+                "Quick proposal accepted changed controls");
+            Console.WriteLine("Arabic offline preview and stale quick suggestion refusal passed.");
+            editor.Text="Write “Blue” in notes";
             string old="";
             foreach(bool replace in new[]{true,false}){
                 Click("Watch & suggest");AwaitUI(()=>editor.IsEnabled,"Quick proposal");
@@ -291,10 +302,14 @@ sealed partial class SetupWindow {
                 values.Text="Sample";
                 ChildrenOf<ComboBox>(workspace).Single(x=>AutomationProperties.GetName(x)==(ar?"خانة":"Slot")).SelectedIndex=1;
                 AssertUI(values.Text=="","Slot switch retained values");
+                Press(workspace,"Saved steps","الخطوات المحفوظة");
+                workspace.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+                var scroll=((DockPanel)workspace.Content).Children.OfType<ScrollViewer>().Single();
+                AssertUI(scroll.VerticalOffset>0,"Shortcut did not scroll");
                 Press(workspace,"Back to task","العودة للمهمة");
                 workspace.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
                 var quick=ChildrenOf<Button>(workspace).Single(x=>Equals(x.Content,ar?"راقب واقترح":"Watch & suggest"));
-                AssertUI(quick.TranslatePoint(new Point(),workspace).Y<workspace.ActualHeight,"Quick action below fold");
+                AssertUI(scroll.VerticalOffset==0&&quick.TranslatePoint(new Point(),workspace).Y<workspace.ActualHeight,"Quick action below fold");
                 workspace.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
                 workspace.UpdateLayout();
                 var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(workspace.ActualWidth),

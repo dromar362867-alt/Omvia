@@ -10,6 +10,21 @@ For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.2-x64.exe**. The
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
+## Milestone 10 everyday tasks
+
+Check for **3.0.0 Beta 2 · M10** beside the workspace heading. Beta 1 packages can have identical names across older milestones. Use the Beta 2 checksum list from the same verified build. A separately exported extension has its own copy of the worker.
+
+1. Open the workspace. Choose **Practice** or select an open window. Verify its title.
+2. In **Draft or task**, type `Write “Spring” in Title` including both quotation marks. Choose **Watch & suggest**. This reads supported labels locally and prepares a proposal without using a copy budget, a model or the clipboard.
+3. Check the field and value. Choose **Review plan** and decide on each step. Inspect the actual result. Button dispatch alone cannot confirm the outcome.
+4. **Back to task** scrolls to the window picker. It does not refresh, approve or repeat anything. After denial or uncertainty, stop. If a window changed, check earlier edits. Start a fresh task only for work you know remains.
+
+For a literal draft, use **Watch**, select the exact field, type only the text and choose **Do selected action**. The top shortcuts lead to the assistant, installed app search, budgets and reusable slots. Remember remains optional.
+
+### أول مهمة محلية
+
+افتح مساحة العمل واختر **تجربة** وتأكد من النافذة. اكتب `اكتب «ربيع» في العنوان` مع علامتي الاقتباس ثم اختر **راقب واقترح**. راجع الحقل والقيمة قبل اختيار **مراجعة الخطة** وقرر لكل خطوة على حدة. **العودة للمهمة** تعيدك إلى اختيار النافذة دون إعادة التنفيذ. عند الرفض أو الشك توقف وراجع أي تغييرات سابقة.
+
 ## Milestone 9 planning and reusable steps
 
 Start in **Workspace → Practice → Watch**. Type `Put "Spring" in Title and "Blue" in Draft then click Preview` and choose **Suggest steps**. This understands a limited set of English and Arabic requests offline, even without a model. For example, use `اكتب «ربيع» في العنوان ثم اضغط معاينة` in Arabic Practice. Task forms now recognize names such as Task name, Details and عنوان المهمة. Check the actual field and never use private content.

@@ -4,9 +4,13 @@ Omvia is free to use. The workspace, practice window, control discovery, markers
 
 ## Install or upgrade
 
-1. Download Omvia-Setup-3.0.0-beta.2-x64.exe. This test build is unsigned. Compare its SHA-256 with the trusted checksum list. Keep the previous verified installer if you want to roll back.
+1. Locate the local test build Omvia-Setup-3.0.0-beta.2-x64.exe. This test build is unsigned. Compare its SHA-256 with the trusted checksum list. Keep the previous verified installer if you want to roll back.
 2. Exit Omvia from the tray and fully quit your assistant apps. Run Setup as a regular user. Both runtimes are bundled. If updating, use the same folder. The portable ZIP is a separate alternative.
 3. Finish the first-run screens. Skip connections for a local trial. From the dashboard, choose **Open workspace**.
+
+## First local task in Beta 2
+
+Check for **3.0.0 Beta 2 · M10** in the workspace. Choose Practice, verify the target and type `Write “Spring” in Title`. Choose **Watch & suggest** to preview the task offline. [Follow the English and Arabic walkthrough](USING.md#milestone-10-everyday-tasks) for review, recovery and single-field drafts.
 
 ## Desktop and installed apps
 

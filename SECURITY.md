@@ -27,6 +27,10 @@ Treat the displayed agent name and text as claims, not proof of identity. Web pa
 
 Watch uses a limited list of common labels, never field contents. Review any prompt before copying. The clipboard may be retained by other applications or clipboard sync. An approved image crop may reveal private content. Connected image requests can be disabled in Settings. The adaptive watcher checks supported labels locally and stops on changes. It cannot detect every change inside a window. Check the destination before each approval. Opening an application can restore previous work. Direct launches use seven fixed app keys. The Windows applications folder and Show desktop each need a separate approval. Show desktop minimizes windows and can reveal private icons. Local search never passes app listings, paths, arguments or search text to a client. Additional Windows matches require manual launch. Check restored content before selecting a new target.
 
+## M10 local proposals
+
+Watch & suggest combines discovery and proposal only. It uses the selected window and refuses a detected change to a watched map. It grants no permission. Review checks the map again and requires consent per step. Back to task only scrolls. After a stop, inspect the window independently before considering any remaining work.
+
 ## M9 planning and reuse
 
 Plan by budget defaults to local only. Available physical memory selects a single installed text model, gemma3:1b from 3 GiB or gemma3:4b from 6 GiB. These are estimates. Trust the loopback service only on your own secured machine. The service can retain inputs and model metadata is self-reported. Check the exact prompt before consenting. No download, automatic retry, provider switch or voice permission. External budgets count confirmed manual copies only in this workspace. They cannot enforce account limits. Clipboard history and sync may expose copied text.
