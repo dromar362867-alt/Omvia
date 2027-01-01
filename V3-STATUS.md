@@ -2,6 +2,44 @@
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
+## Milestone 5 development branch
+
+Local branch omvia/m5 starts at M4 commit 76d796e. The [assistant](OMVIA-3.md#conversational-workspace-milestone-5-development-build) lives in the Windows workspace. See [usage](USING.md#milestone-5-assistant) and [isolated checks](Packaging/BUILD.md#milestone-5-development-checks). The unsigned builds stay inside Packaging/work/m5. No distribution files in the original release folder changed.
+
+### Reference and implementation
+
+The installed REA instructions guided a read-only inspection of shipped Skydive.xaml. Lines 3–17 describe the composer surface, lines 40–47 the task editor, lines 70–72 the saved draft and lines 94 and 141 the stop hint and control. The local REA CLI and MCP provider were unavailable. This was a static UI reference only. Omvia keeps its own English and Arabic WPF controls and glass palette. No source, assets, personal tasks or recordings were imported.
+
+Four scoped Claude Code jobs implemented recognition and speech, the teaching board, the floating editor and workspace integration. Codex reviewed, corrected and integrated the changes, connected preference storage and timing, and wrote and ran the fixtures. Claude Code reported 28 uncached input tokens, 106,712 cache creation tokens, 196,146 cache read tokens and 45,268 output tokens. The CLI cost estimate summed to USD 1.7984. These numbers describe the implementation jobs, not billing, remaining subscription quota or Codex management usage. No paid fallback or model-based test was used.
+
+### Payloads
+
+The assistant adds no connected tool or discovery bytes. Voice, local progress, teaching and draft edits make no model requests. Discovery remained at 16 tools, 12,687 compact UTF-8 bytes and 1,374 instruction bytes. The table uses the M4 measurement method and excludes discovery, transport, rejected probes and separate peer calls.
+
+| Practice scenario | Request bytes | Receipt bytes |
+| --- | ---: | ---: |
+| Two windows | 525 | 251 |
+| Approved handoff | 524 | 251 |
+| Denied handoff | 524 | 261 |
+| Cancel one lane | 525 | 250 |
+| Single-window goal | 361 | 99 |
+| Stale goal | 361 | 98 |
+| Three calls alongside a peer | 694 | 601 |
+
+### Regression evidence
+
+All 13 serial checks exited successfully. The command tests covered English and Arabic, name gating, low confidence, stale callbacks, literal draft text and preference validation. After approval, a slow Practice action was stopped at 1.8 seconds with both fields still empty. The separate WPF fixture checked compact editing and return, drawing, pointer mode, undo and clear in both languages. A synthetic correction during an actual Practice review discarded the old Watch map and staged a replacement. Approval words, an absent required name and a stale callback had no effect. The target stayed empty.
+
+The staged build passed 33 policy blocks, both client rejection suites, all five team cases, stale-control refusal, local OCR and mask checks, manual plan denial, parallel work, Arabic navigation and isolated client migration. The two-window test verified both targets after handoff. The app fixture sampled stable focus and pointer position 95 times, rejected a third window and enforced desktop exclusion. With Claude Desktop open, the registration remained unchanged. The Unicode browser-host fixture passed.
+
+Both bundled runtimes reported 10.0.16. The three isolated artifact hashes matched. The first bridge test was invoked before staging and lacked its runtime. Both bridge labels passed after staging.
+
+Installer smoke passed the 2.1 upgrade, manifest checks, extension initialization, client migration, reinstall, rollback, return and removal. Portable profile isolation and export passed. An empty Unicode-path fixture verified 2,461 files, private runtimes, launch and uninstall without developer tools on PATH. The first synthetic image export clipped the WPF content and mirrored Arabic. Rendering the root visual corrected both exports. The English light and Arabic dark previews were inspected.
+
+### Verification limits
+
+Tests feed synthetic words and confidence values to the local callback. They do not test live audio, installed language packs, activation-name accuracy, speech timing or physical multi-monitor scaling. A microphone is never enabled by a saved preference. Spoken progress covers workspace direct actions and plans. A correction stops active workers and stages a draft only in the workspace. It cannot change an external conversation or roll back input. Teaching uses a separate blank board. The selected shortcut works while the workspace or compact editor has focus.
+
 ## Milestone 4 development branch
 
 Local branch omvia/m4 starts at M3 commit 529ee20. Implementation c452c51 adds [two coordinated windows](OMVIA-3.md#two-coordinated-windows-milestone-4-development-build). The [fixture commands](Packaging/BUILD.md#milestone-4-development-checks) use unsigned copies in Packaging/work/m4. No public release changed.

@@ -10,6 +10,24 @@ For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.1-x64.exe**. The
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
+## Milestone 5 assistant
+
+Open **Workspace** and choose **Practice**, then **Watch**. Select the Title field and enter a harmless draft. **Compact view** floats above other windows. Drag its rim to move it. **Workspace** returns to the full editor with the same in-memory draft. Use F9 in either window, or choose F10 or F11 in **Assistant preferences**. F8 still dictates one phrase.
+
+**Listen on / off** starts local Windows recognition for this session. Check the microphone indicator. Choose **Do selected action** to bring up a review. While it is pending, try one of these phrases.
+
+| English | العربية | Result |
+| --- | --- | --- |
+| stop | توقف | Stop all active Omvia work |
+| correct Friday morning | صحح صباح الجمعة | Stop all and put the replacement in the workspace draft |
+| Omvia correct Friday morning | أومفيا صحح صباح الجمعة | Same correction when the activation name is required |
+
+Inspect the actual window for partial changes. Choose **Watch** again and check the field and text before requesting a new action. Each step still needs its own on-screen approval. A correction never resumes work or changes the connected chat. **Interrupt** works without speech. For urgent stops use **Stop all**, Esc or your configured emergency shortcut. Recognition can miss words.
+
+Listening starts off. Closing compact view, minimizing the workspace, starting a guide or teaching session, or ending a direct action or plan turns it off. Save preferences to remember the shortcut, name requirement, pace and optional spoken updates. The name gates corrections only. Windows needs a matching installed recognizer and voice. If unavailable, use typing and the on-screen status.
+
+Choose **Teach** for a blank local board. Sketch with **Pen**, switch to **Pointer** to point without adding strokes, or choose **Undo** or **Clear**. Esc closes the board. To highlight a real control use **Guide me** with the usual review.
+
 ## Milestone 4 development workflow
 
 One connected client can use [app_team](OMVIA-3.md#two-coordinated-windows-milestone-4-development-build) for two known, uniquely titled visible windows. The client holds one call open while two temporary workers use the shared app panel. Give each a step limit. Stop or pause the numbered row you intend. Closing the panel stops both. Only an explicitly approved dependency shares a count with the second worker. This workflow needs no screenshots or polling. Use the existing single-window tools for one task.

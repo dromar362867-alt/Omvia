@@ -49,6 +49,18 @@ Review the labels before sharing, approve each action and review the exact label
 
 The connected worker accepts at most three plans of up to four actions, with one final permitted button per plan. The latest reference expires after two minutes and works only in the same worker and unchanged window. A denial can leave earlier edits in place. If sharing is declined, the receipt withholds labels and ends continuation. A new task requires a fresh approved Watch. Ordinary free chat needs a fresh Watch and card for each round. There is no automatic conversation transfer.
 
+## Conversational workspace (Milestone 5 development build)
+
+The [assistant walkthrough](USING.md#milestone-5-assistant) covers the bilingual floating editor, Listen, corrections, teaching and preferences. The compact editor shares the live workspace draft. Returning to the workspace keeps edits in memory. There is no saved transcript or new bridge tool.
+
+### Safety and privacy
+
+Listening requires an explicit click each session. The optional name is a correction prefix while listening is already active. It cannot wake the app. Windows speech runs locally. Nearby voices can interrupt work or change an unsent draft. A stop or correction stops **all** workers, including independent lanes. Neither action undoes delivered input. The workspace discards its current card and reply. Recheck the target and obtain a fresh review for every step. Never treat a spoken result as proof of success.
+
+Automatic speech is limited to generic checking, review and outcome cues for workspace direct actions and plans. The separate manual readout can speak the visible status. A low-confidence recognized command or a correction overlapping automatic speech or its one-second tail stops without replacing text. Unrecognized phrases can be missed. Use the visible emergency controls. The application does not record audio or save the board. Closing the board discards it. No app pixels are used for drawing.
+
+Standard retains the existing dispatch timing. Steady adds one second and Slow adds 2.5 seconds after approval for field fills, button invocations and the desktop pointer path. These are cancellable waits. They do not extend permission, change validation, or alter tool payloads. A changed settings revision invalidates an outstanding approval.
+
 ## Two coordinated windows (Milestone 4 development build)
 
 Use **app_team** when one connected assistant knows the exact controls in two different visible windows. Ask it to set an action limit per window. Two ordinary Practice windows have the same title. Use the [packaged fixture](Packaging/BUILD.md#milestone-4-development-checks) to try this with unique titles.

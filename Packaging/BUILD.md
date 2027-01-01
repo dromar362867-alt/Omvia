@@ -37,6 +37,22 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
 
+## Milestone 5 development checks
+
+Stage the M2 layout in Packaging/work/m5. From that copy, run the following serially on an idle desktop. The fixture target builds a separate Debug executable. Never publish it. It opens only a generated Practice target, feeds text into the recognition callback and exercises Stop all. Keep other work idle. No microphone, audio output, live account or model turn is needed.
+
+~~~powershell
+$check = "Checks/bin/Release/net10.0-windows/Checks.exe"
+& $check --assistant
+dotnet build Native -c Debug -warnaserror "-p:CustomAfterMicrosoftCommonTargets=$pwd/Packaging/AssistantFixture.targets" -o Packaging/work/fixture
+Start-Sleep -Seconds 9
+& ./Packaging/work/fixture/Omvia.exe --correction --render
+Start-Sleep -Seconds 9
+& $check --v3 --packaged
+~~~
+
+The correction run also writes English and Arabic synthetic composer images beside the fixture. Use --render alone for UI checks without a worker. The V3 case also checks a slow approved step interrupted after 1.8 seconds. Run the M4 checks and packaged regressions with nine idle seconds between profiles. Run installer smoke separately. Check real language packs, speech accuracy, device failures and monitor scaling separately before distribution.
+
 ## Milestone 4 development checks
 
 Use the isolated M2 build layout below. Run these from that copy after staging. The fixture checks process paths and randomized titles, then uses UI Automation on two disposable Practice windows. Keep the desktop idle and run the installer smoke suite separately.
