@@ -13,7 +13,7 @@ import win32gui
 import win32process
 
 ROOT=Path(__file__).resolve().parents[1]
-SETUP=ROOT/"release/Omvia-Setup-3.0.0-beta.1-x64.exe"
+SETUP=ROOT/"release/Omvia-Setup-3.0.0-beta.2-x64.exe"
 FLAGS=["/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"]
 NAME="omvia"
 
@@ -187,9 +187,9 @@ def test(base):
             check_configs(True)
             install()
             assert json.loads(pref.read_text())["Arabic"]
-            assert "3.0.0-beta.1" in (folder/"Credits.txt").read_text(encoding="utf8")
+            assert "3.0.0-beta.2" in (folder/"Credits.txt").read_text(encoding="utf8")
             check_configs(True)
-            print("Rollback to verified 2.1.0-beta.1 and return to Beta 1 passed.",flush=True)
+            print("Rollback to verified 2.1.0-beta.1 and return to Beta 2 passed.",flush=True)
     finally:
         if folder.is_dir():
             uninstall=next(folder.glob("unins*.exe"))

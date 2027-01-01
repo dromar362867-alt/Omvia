@@ -159,8 +159,16 @@ sealed partial class SetupWindow {
             string Value()=>((ValuePattern)Named(AutomationElement.FromHandle(h),"Notes")!.GetCurrentPattern(ValuePattern.Pattern)).Current.Value;
             string old="";
             foreach(bool replace in new[]{true,false}){
-                Click("Watch");AwaitUI(()=>editor.IsEnabled,"Watch");
-                Click("Suggest steps");AwaitUI(()=>editor.IsEnabled,"Suggest");
+                Click("Watch & suggest");AwaitUI(()=>editor.IsEnabled,"Quick proposal");
+                if(replace){
+                    var proposal=answer.Text;
+                    AssertUI(proposal.Contains("Blue")&&Value()=="","Proposal must not dispatch");
+                    editor.Text="Write “Green” in notes";
+                    AssertUI(answer.Text=="","Task edit kept quick proposal");
+                    editor.Text="Write “Blue” in notes";
+                    Click("Watch & suggest");AwaitUI(()=>editor.IsEnabled,"Revised quick proposal");
+                    AssertUI(answer.Text!=proposal,"Reused quick card");
+                }
                 AssertUI(answer.Text.Contains("Blue")&&answer.Text!=old&&Value()=="","Fresh review required");
                 old=answer.Text;
                 Click("Review plan");
@@ -283,7 +291,10 @@ sealed partial class SetupWindow {
                 values.Text="Sample";
                 ChildrenOf<ComboBox>(workspace).Single(x=>AutomationProperties.GetName(x)==(ar?"خانة":"Slot")).SelectedIndex=1;
                 AssertUI(values.Text=="","Slot switch retained values");
-                values.BringIntoView();
+                Press(workspace,"Back to task","العودة للمهمة");
+                workspace.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+                var quick=ChildrenOf<Button>(workspace).Single(x=>Equals(x.Content,ar?"راقب واقترح":"Watch & suggest"));
+                AssertUI(quick.TranslatePoint(new Point(),workspace).Y<workspace.ActualHeight,"Quick action below fold");
                 workspace.Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
                 workspace.UpdateLayout();
                 var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(workspace.ActualWidth),
@@ -291,7 +302,7 @@ sealed partial class SetupWindow {
                 bitmap.Render(workspace);
                 var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
                 encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
-                using var stream=File.Create(Path.Combine(AppContext.BaseDirectory,ar?"planning-ar.png":"planning-en.png"));
+                using var stream=File.Create(Path.Combine(AppContext.BaseDirectory,ar?"task-ar.png":"task-en.png"));
                 encoder.Save(stream);
             }
             Press(workspace,"Compact view","عرض مصغّر");

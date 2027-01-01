@@ -9,7 +9,8 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>3.0.0-beta.1</Version>
+    <Version>3.0.0-beta.2</Version>
+    <FileVersion>3.0.0.2</FileVersion>
     <Product>Omvia</Product>
     <Description>Approval controls for desktop and app actions</Description>
     <ApplicationIcon>../Brand-V3/Omvia.ico</ApplicationIcon>

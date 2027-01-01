@@ -1,11 +1,11 @@
 [Setup]
 AppId={{11881319-BB64-40D0-B5E7-8AD0BC91D2DA}
 AppName=Omvia
-AppVersion=3.0.0-beta.1
-AppVerName=Omvia 3.0.0 Beta 1
-VersionInfoVersion=3.0.0.0
-VersionInfoProductVersion=3.0.0.0
-VersionInfoTextVersion=3.0.0-beta.1
+AppVersion=3.0.0-beta.2
+AppVerName=Omvia 3.0.0 Beta 2
+VersionInfoVersion=3.0.0.2
+VersionInfoProductVersion=3.0.0.2
+VersionInfoTextVersion=3.0.0-beta.2
 VersionInfoProductName=Omvia
 AppCopyright=Omvia contributors
 DefaultDirName={localappdata}\Programs\Omvia
@@ -22,7 +22,7 @@ WizardSmallImageFile=Omvia-small.bmp
 DisableWelcomePage=no
 DisableDirPage=auto
 OutputDir=..\release
-OutputBaseFilename=Omvia-Setup-3.0.0-beta.1-x64
+OutputBaseFilename=Omvia-Setup-3.0.0-beta.2-x64
 SetupIconFile=..\Brand-V3\Omvia.ico
 UninstallDisplayIcon={app}\engine\Omvia.exe
 Compression=lzma2/fast

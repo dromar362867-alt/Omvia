@@ -41,7 +41,7 @@ sealed partial class SetupWindow {
         FontFamily=new FontFamily("Segoe UI Variable Text, Segoe UI");
         scroll.Content=body;Content=scroll;
         tray.Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!);
-        tray.Text="Omvia 3.0.0 Beta 1";tray.DoubleClick+=(_,_)=>OpenPage(3);
+        tray.Text="Omvia 3.0.0 Beta 2";tray.DoubleClick+=(_,_)=>OpenPage(3);
         ApplyTheme();
         RefreshTray();tray.Visible=true;
         KeyDown+=(_,e)=>{
@@ -174,7 +174,7 @@ sealed partial class SetupWindow {
                 Buttons((T("Verify setup","تحقق من المثبّت"),()=>Render(6)),("Refresh",()=>_=Run("status")));
                 body.Children.Add(connections);break;
         }
-        Line("Omvia 3.0.0 Beta 1   ·   "+(Portable?"Portable   ·   ":"")+T("Cursor adapted from Freefall (MIT)","المؤشر مقتبس من Freefall (MIT)"),12);
+        Line("Omvia 3.0.0 Beta 2   ·   "+(Portable?"Portable   ·   ":"")+T("Cursor adapted from Freefall (MIT)","المؤشر مقتبس من Freefall (MIT)"),12);
     }
     void Signal(string verb){
         if(verb is "stop" or "pause"){stopLocal?.Invoke();stopStudio?.Invoke();}

@@ -26,6 +26,8 @@ sealed partial class SetupWindow {
         var heading=new DockPanel();
         heading.Children.Add(new Image{Source=new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Omvia-symbol.png")),Width=40,Margin=new Thickness(0,0,10,0)});
         heading.Children.Add(Label(T("Omvia workspace","مساحة عمل أومفيا"),23,true));page.Children.Add(heading);
+        heading.Children.Add(Label("3.0.0 Beta 2 · M10",13));
+        var shortcuts=Row(page);
         StackPanel Section(string title,string description){
             var group=new StackPanel();
             page.Children.Add(new Border{Background=card,Padding=new Thickness(15,10,15,10),CornerRadius=new CornerRadius(18),
@@ -87,7 +89,7 @@ sealed partial class SetupWindow {
         var follow=new CheckBox{Content=T("Watch for changes locally","متابعة التغييرات محليًا"),Foreground=ink,VerticalAlignment=VerticalAlignment.Center,
             Margin=new Thickness(6,0,15,0),ToolTip=T("Updates supported labels only. No images or chat calls.","تحديث أسماء العناصر فقط دون صور أو محادثة.")};
         guide.Children.Add(follow);
-        var compose=Section(T("2   Guide or do","٢   أرشد أو نفّذ"),T("Select a control above. Guide highlights it. To fill a field locally, type only the draft below.","حدد عنصرًا لإبرازه. لتعبئة حقل محليًا اكتب المسودة فقط هنا."));
+        var compose=Section(T("2   Guide or do","٢   أرشد أو نفّذ"),T("Type a task like Write “Spring” in Title and choose Watch & suggest. For a single action, Watch first, select a control and type only the draft.","اكتب مهمة مثل اكتب «ربيع» في العنوان واختر راقب واقترح. لإجراء واحد راقب أولًا وحدد العنصر واكتب المسودة فقط."));
         TextBox Input(StackPanel group,string name,int max){
             var box=new TextBox{MaxLength=max,TextWrapping=TextWrapping.Wrap,Padding=new Thickness(9),FontSize=15,
                 MinHeight=45,MaxHeight=118,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
@@ -110,6 +112,17 @@ sealed partial class SetupWindow {
         preview.Visibility=Visibility.Collapsed;
         chat.Children.Add(preview);
         var run=Row(chat);
+        // Keep the task, proposal and review together above optional tools.
+        foreach(var section in new[]{assist,launcher}){
+            var container=(Border)section.Parent;
+            page.Children.Remove(container);
+            page.Children.Add(container);
+        }
+        void Jump(string name,StackPanel destination){
+            shortcuts.Children.Add(ActionButton(name,()=>((FrameworkElement)destination.Children[0]).BringIntoView(),false));
+        }
+        Jump(T("Assistant","المساعد"),assist);
+        Jump(T("App search","بحث التطبيقات"),launcher);
         var budget=Section(T("Flexible planning","التخطيط المرن"),
             T("Try Suggest steps first. For other tasks, reserve up to 5 prompt copies per assistant here. Higher balance goes first. No account access. Local mode needs 3 GiB free for Gemma 1B or 6 for 4B.",
               "جرّب اقتراح الخطوات أولًا. للمهام الأخرى حدّد حتى ٥ نسخ لكل مساعد. الأولوية للرصيد الأكبر. لا وصول للحساب. الوضع المحلي يحتاج ٣ جيجابايت لنموذج Gemma 1B أو ٦ لنموذج 4B."));
@@ -127,6 +140,8 @@ sealed partial class SetupWindow {
         var library=Section(T("Reusable steps","خطوات قابلة لإعادة الاستخدام"),
             T("Keep a proposal in a slot for this session. Remember saves just these control names under your Windows account. Recall replaces the session slot. Forget clears both.",
               "احتفظ بالمقترح في خانة للجلسة. تذكّر يحفظ أسماء العناصر فقط بحساب Windows. الاستعادة تستبدل خانة الجلسة والنسيان يمسح النسختين."));
+        Jump(T("Budgets","الأرصدة"),budget);
+        Jump(T("Saved steps","الخطوات المحفوظة"),library);
         var slots=Row(library);
         var slot=Number(slots,T("Slot","خانة"),1,3);
         var workflows=new Workflow?[3];
@@ -141,6 +156,8 @@ sealed partial class SetupWindow {
         var emergency=ActionButton(StopAll,()=>Signal("stop"),true);
         DockPanel.SetDock(emergency,Dock.Right);strip.Children.Add(emergency);
         status.Margin=new Thickness(12,0,12,0);status.MaxHeight=80;status.TextTrimming=TextTrimming.CharacterEllipsis;
+        var back=ActionButton(T("Back to task","العودة للمهمة"),()=>windows.BringIntoView(),false);
+        strip.Children.Add(back);
         strip.Children.Add(status);
         shell.Children.Add(new ScrollViewer{Content=page,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
         var bottom=Row(page);
@@ -353,9 +370,9 @@ sealed partial class SetupWindow {
             var advice=reason switch{
                 RoundState.Stale or "Plan window changed."=>Changed(),
                 _ when reason.Contains("empty",StringComparison.OrdinalIgnoreCase)=>
-                    T("Check for existing text or a read-only field. Leave it intact.","تحقق من وجود نص أو حقل للقراءة فقط. اتركه كما هو."),
+                    T("Leave existing text intact. Check earlier edits, then Watch and request only unfinished steps.","اترك النص الموجود كما هو. راجع التغييرات ثم راقب واطلب الخطوات المتبقية فقط."),
                 _ when reason.StartsWith("Busy.",StringComparison.Ordinal)=>
-                    T("Check active panels and the selected window.","تحقق من اللوحات النشطة والنافذة المحددة."),
+                    T("Check active panels. Wait for work to end, then verify the window before a new Watch.","راجع اللوحات النشطة. انتظر انتهاء العمل وتحقق من النافذة قبل مراقبتها مجددًا."),
                 _ when reason.StartsWith("Denied",StringComparison.Ordinal)||reason.StartsWith("Stop",StringComparison.Ordinal)=>
                     T("Stopped. Check earlier edits. Nothing will resume.","توقف العمل. راجع التعديلات السابقة. لن يُستأنف التنفيذ."),
                 _=>T("Check for partial changes. Stop if unsure.","راجع التغييرات الجزئية. توقف عند الشك.")
@@ -410,7 +427,9 @@ sealed partial class SetupWindow {
                     token.ThrowIfCancellationRequested();
                     Refresh();
                     windows.SelectedItem=windows.Items.Cast<LocalTarget>().FirstOrDefault(w=>w.ProcessId==practice.Id);
-                    status.Text=T("Choose Watch, then try a draft in Title or Draft.","اختر راقب ثم جرّب كتابة مسودة.");
+                    status.Text=windows.SelectedItem==null
+                        ?T("Practice not selected. Refresh windows and check the target.","لم تُحدّد التجربة. حدّث النوافذ وتحقق من الهدف.")
+                        :T("Try Write “Spring” in Title and choose Watch & suggest.","جرّب اكتب «ربيع» في العنوان ثم اختر راقب واقترح.");
                     return;
                 }
                 if(verb=="speak"){if(VoiceBusy())return;speech??=new SpeechSynthesizer();speech.SpeakAsyncCancelAll();speech.SpeakAsync(status.Text);return;}
@@ -442,12 +461,19 @@ sealed partial class SetupWindow {
                 var seen=await Task.Run(()=>ControlMap.Capture(target),token).WaitAsync(TimeSpan.FromSeconds(10),token);
                 token.ThrowIfCancellationRequested();
                 var labels=seen.Labels;
-                if(verb=="watch"){
+                if(verb=="quick" && watched!=null && !seen.Same(watched)){
+                    Reset();status.Text=Changed();return;
+                }
+                if(verb is "watch" or "quick"){
                     var resume=follow.IsChecked;Reset(true);
                     if(labels.Length==0){Reset();status.Text=T("No supported labels. Try a different window.","لم نجد أسماء مدعومة. جرّب نافذة أخرى.");return;}
                     watched=seen;cardNow=new(target,labels);follow.IsChecked=resume;
                     fields.ItemsSource=labels;fields.Visibility=Visibility.Visible;fields.SelectedIndex=Math.Max(0,Array.FindIndex(labels,s=>s.StartsWith("Field · ")));
-                    status.Text=T("Controls found locally · ","عناصر محلية · ")+labels.Length;return;
+                    if(verb=="watch"){
+                        status.Text=T("Controls found locally · ","عناصر محلية · ")+labels.Length;return;
+                    }
+                    // Explicit local proposal only. Review still captures the target again.
+                    verb="suggest";
                 }
                 var card=cardNow;
                 if(card==null||watched==null||!seen.Same(watched)){
@@ -594,7 +620,7 @@ sealed partial class SetupWindow {
                     completedHere+=reviewing;
                     lastCompleted=string.Join(" → ",(action.Sequence??[action]).Select(x=>x.Control));
                 }
-                if(verb=="plan"&&succeeded)
+                if(acting&&succeeded)
                     status.Text+=T(" Check the result. Choose Watch for a fresh card before continuing.",
                         " تحقق من النتيجة واختر راقب للحصول على بطاقة جديدة قبل المتابعة.");
                 if(response.TryGetProperty("guidance",out var revised)&&revised.GetString() is string text)prompt.Text=text;
@@ -617,7 +643,7 @@ sealed partial class SetupWindow {
             }finally{
                 if(hidden&&studio==host){Show();host.Show();host.Activate();compact?.Show();}
                 if(acting&&studio==host){
-                    if(!succeeded)Reset();
+                    if(!succeeded){Reset();windows.BringIntoView();}
                     reviewing=0;reviewField=null;
                     if(!succeeded)voice.Stop();
                     ShowMic();
@@ -632,8 +658,8 @@ sealed partial class SetupWindow {
         talk.Children.Add(ActionButton(T("Interrupt","مقاطعة"),()=>Interrupt(null),false));
         talk.Children.Add(ActionButton(T("Compact view","عرض مصغّر"),ToggleCompact,false));
         talk.Children.Add(ActionButton(T("Teach","تعليم"),Teach,false));
-        assist.Children.Add(Label(T("After Watch, ask “What do you see?” or say “Write Spring in Title”, then “Change that to Summer”. Only local phrases are supported.",
-            "بعد المراقبة اسأل «ماذا ترى؟» أو قل «اكتب ربيع في العنوان» ثم «غير ذلك إلى صيف». عبارات محلية محدودة."),13));
+        assist.Children.Add(Label(T("After Watch, ask “What do you see?” or say Write “Spring” in Title, then “Change that to Summer”. Only local phrases are supported.",
+            "بعد المراقبة اسأل «ماذا ترى؟» أو قل اكتب «ربيع» في العنوان ثم «غير ذلك إلى صيف». عبارات محلية محدودة."),13));
         var question=Input(assist,T("Ask locally","اسأل محليًا"),599);
         void Ask(){
             var turn=Dialogue.Parse(question.Text,false);
@@ -672,6 +698,7 @@ sealed partial class SetupWindow {
         Add(sources,T("Open Notepad","افتح المفكرة"),"notepad");Add(sources,T("Calculator","الحاسبة"),"calculator");Add(sources,"WhatsApp","whatsapp");
         Add(guide,T("Draw over app","ارسم فوق التطبيق"),"draw");
         Add(guide,T("Guide me","أرشدني"),"guide",true);
+        Add(direct,T("Watch & suggest","راقب واقترح"),"quick",true);
         Add(direct,T("Do selected action","نفّذ الإجراء المحدد"),"direct",true);Add(direct,T("Dictate · F8","إملاء · F8"),"mic");
         Add(send,T("Suggest steps","اقترح خطوات"),"suggest",true);
         Add(send,T("Copy for free chat","نسخ للمحادثة المجانية"),"copy");Add(send,T("Plan locally · Ollama","خطة محلية · Ollama"),"model");

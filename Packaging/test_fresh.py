@@ -15,7 +15,7 @@ import win32gui
 import win32process
 
 ROOT=Path(__file__).resolve().parents[1]
-SETUP=ROOT/"release/Omvia-Setup-3.0.0-beta.1-x64.exe"
+SETUP=ROOT/"release/Omvia-Setup-3.0.0-beta.2-x64.exe"
 FLAGS=["/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART"]
 
 def verify(base):

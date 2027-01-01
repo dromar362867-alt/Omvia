@@ -6,7 +6,7 @@ Start with [the 3.0 workspace and free-chat guide](OMVIA-3.md). See [Omvia 2.0](
 
 ## Install the standalone release
 
-For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.1-x64.exe**. The installer includes the Windows worker, local Python bridge and both private runtimes. It installs under your Windows account and adds a Start menu shortcut. Open **Omvia**, run **Check installation**, then choose **Connect** for one assistant or **Connect all** for every ready client. Both replace recognized development registrations. Sign in to your chosen client and restart it. The setup window can be closed while agents work.
+For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.2-x64.exe**. The installer includes the Windows worker, local Python bridge and both private runtimes. It installs under your Windows account and adds a Start menu shortcut. Open **Omvia**, run **Check installation**, then choose **Connect** for one assistant or **Connect all** for every ready client. Both replace recognized development registrations. Sign in to your chosen client and restart it. The setup window can be closed while agents work.
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
