@@ -37,6 +37,20 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
 
+## Milestone 6 verification
+
+Use a fresh archive of the implementation commit under Packaging/work/m6/final. Copy a clean .venv, Packaging/work/inno.tgz and the pinned 2.1 installer into their corresponding paths there. Use PowerShell 7 and set `$env:PYTHONUTF8=1`. Run `./Packaging/build.ps1` first. Keep unsigned output inside the isolated copy. Compare the three files against release/SHA256SUMS-3.0.0-beta.1.txt and check both included frameworks in Packaging/work/native/Omvia.runtimeconfig.json.
+
+Use a separate temporary LOCALAPPDATA per profile. Run checks serially with at least nine seconds between profiles. Keep the desktop idle. Start with the M5 fixture below and the M3 visual checks. The dashboard must cover the primary screen and restore in English and Arabic. The launcher test searches for Calculator, verifies that nothing was preselected, filters synthetic Windows names and rejects stale selection. Practice is maximized when supported. Visual tests deny Show desktop, Windows apps and Paint. Never grant a real launch in these checks.
+
+Run M4, M2, the two browser Watch cases and the packaged app fixture. Run `--v2 --connections --desktop-running` when Claude Desktop is open. Finish GUI tests before running the three scripts separately with `.venv/Scripts/python.exe -X utf8` in this order, one disposable profile at a time.
+
+1. Packaging/smoke.py with the pinned baseline present
+2. Packaging/test_portable.py
+3. Packaging/test_fresh.py
+
+For a repeatable idle sample, start only the staged engine with `--worker` and redirected pipes in a disposable profile. Send one invalid key for open, verify rejection and wait two seconds. Keep stdin open. Record the change in TotalProcessorTime over 60 samples of WorkingSet64 taken 250 ms apart. Close stdin and wait for exit. For active runs, sample only processes matching the staged engine path every 200 ms. Compare per-PID CPU deltas and working sets. Keep browser, harness, provider and Python usage separate. See [M6 evidence](../V3-STATUS.md#milestone-6-release-readiness).
+
 ## Milestone 5 development checks
 
 Stage the M2 layout in Packaging/work/m5. From that copy, run the following serially on an idle desktop. The fixture target builds a separate Debug executable. Never publish it. It opens only a generated Practice target, feeds text into the recognition callback and exercises Stop all. Keep other work idle. No microphone, audio output, live account or model turn is needed.

@@ -2,6 +2,74 @@
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
+## Milestone 6 release readiness
+
+**Keep this unsigned build internal.** Branch `omvia/m6` started from clean M5 `9afd226`. The tested implementation is `9b535ae`. Isolated outputs and logs are under `Packaging/work/m6/final`. The main release directory and real installations were left alone. Nothing was published. See [Windows usage](USING.md#milestone-6-desktop-and-app-search) and [verification](Packaging/BUILD.md#milestone-6-verification).
+
+### Desktop and compatibility
+
+- Search does not require an open window. This host resolved five of seven supported launch targets without arguments. The initial system executable check missed Store Paint. Adding the installed package family and its fixed app ID brought the count from four to five. The Windows Applications folder returned names locally. No installed app inventory was sent to a model or written to the results.
+- The English and Arabic WPF fixture checked primary-screen coverage, restore, Calculator filtering, manual Windows suggestions with synthetic names, no automatic selection and clearing a stale selection. Maximized Practice survived Watch and a synthetic correction cancelled review without filling the target. The compact editor, teaching controls and Stop passed in both languages.
+- Show desktop, All Windows apps and Paint reached separate approval panels and were denied in the packaged worker. Actual desktop minimization and launching personal apps were deliberately left untested. Showing the desktop does not authorize clicking arbitrary icons. Other Windows matches require manual launch. A requested launch is never proof of a specific resulting window.
+- The baseline run passed 18 serial cases, including Chrome and Edge with isolated profiles and local HTML. Watch restored browser and WPF windows, verified both fields and delivered each button once after minimization. Browser diagnostics included extension registry warnings and a pipe conflict. The tests established fixture behavior only.
+- The disposable Message editor stayed empty after denial, accepted one reviewed draft, refused an occupied field and kept draft content out of history. No WhatsApp package was registered. This does not validate a live chat composer. No contacts, chats, microphones, speakers or recordings were used.
+
+### Live account evidence and usage
+
+One authorized Claude Pro turn used Claude Code with tools disabled and a synthetic three-control free-chat card. The model returned exactly the two requested English and Arabic fills in a fenced reply. An isolated harness restored the fixture card ID and passed the original reply unchanged through `TaskCard.DecodeReply` from the compiled Checks assembly. It verified both values and no button. The plan was never executed. This measures generation and parsing, without a connected model controlling Windows.
+
+| Claude Code scope | Input | Cache creation | Cache read | Output | CLI estimate in USD |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| One Pro card, 2.002 s reported | 2 | 5,887 | 649 | 32 | 0.047874 |
+| Four scoped implementation jobs | 22 | 55,324 | 97,401 | 20,216 | 0.866480 |
+
+The CLI reported no remaining allowance or quota delta. These are token counts and estimates, excluding Codex management. They do not establish charges, Free-plan access or savings. No paid fallback or free test account was used. Claude Code implemented the denial test, launch catalog, dashboard and workspace changes. Codex reviewed, integrated, corrected Store detection and compilation, added worker checks and local Windows suggestions and independently tested the builds.
+
+### Scripted protocol evidence
+
+The real local Codex app-server discovered and invoked the staged tool in a disposable home with no model turn. Its unauthenticated model WebSocket failed. The scripted request still completed four actions in two rounds. The original goal stayed unverified. Both client labels passed transport rejection checks. Discovery on the new build measured 16 tools, 12,797 compact UTF-8 bytes and 1,374 instruction bytes. Expanding open_app added 110 tool-list bytes over M5.
+
+Baseline calls used the M5 compact byte method. One goal measured 361 request and 99 receipt bytes. A stale goal stopped at 361 and 98. Three calls with a peer totaled 694 and 601. Team work measured 525 and 251, handoff 524 and 251, denied handoff 524 and 261 and single-lane cancellation 525 and 250. Stop all cancelled both pending reviews. These exclude transport framing, discovery, rejection probes and peer traffic.
+
+### Defensive review
+
+Reviewed worker input validation, desktop leases, cancellation and preference checks, the fixed launcher, Watch identities, draft readback, voice interruption, activity retention and packaging. Launches cannot be sequenced, use no client paths or command arguments and require fresh local consent. Desktop mode holds both panel slots. Approval is checked again before dispatch. Search results remain in the workspace. Voice can interrupt or stage a correction. It cannot grant permission. The user must verify any restored work or partial result. Stop cannot undo a completed action.
+
+The staged build passed 33 policy blocks plus invalid launch keys, extra fields and bundled launch rejections. Crash tests verified redaction and 20-file retention. Both private runtimes were 10.0.16. All 2,461 manifest hashes matched. Both archives passed CRC checks, contained the tested bridge, and omitted fixture flags, test sources, preferences, activity and log files checked by name. The review covered the stated controls and fixtures.
+
+### Final package regression and resource measurements
+
+All ten serial checks in the final copy exited successfully. Both client labels, command handling, visual help, the bilingual fixture and maximized Practice, connection safety, manual cards, app concurrency, handoff, Unicode browser transport and idle sampling passed. Connection tests left running Claude Desktop unchanged. Focus and pointer checks held for 99 samples. The worker refused the same window and a third slot, and desktop and app mode excluded each other in both directions. The interrupted slow action still left both fields empty at 1.8 seconds. The scripted handoff repeated at 524 and 251 bytes.
+
+| Staged Omvia process | Sample span | CPU seconds | One logical core | Peak working set | Peak private bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Idle worker after warmup | 15.87 s | 0 measured | 0% measured | 49.7 MiB | 18.7 MiB at end |
+| Visual help and OCR | 36.01 s | 8.781 | 24.4% | 215.4 MiB | 122.9 MiB |
+| App concurrency, busiest process | 26.98 s | 7.625 | 28.3% | 214.4 MiB | 128.2 MiB |
+| Handoff, busiest process | 26.02 s | 6.578 | 25.3% | 208.1 MiB | 128.6 MiB |
+
+These short samples describe individual PIDs on one host. The idle worker waited on a pipe after rejecting a dummy request. Its average and peak working set were identical. A zero CPU delta is limited by counter resolution. Active samples use first-to-last observed CPU time, include UI waits and can miss short peaks. They exclude other workers, browsers, clients and the harness. No laptop battery or sustained-load claim follows from these numbers.
+
+### Installation lifecycle
+
+The isolated smoke run installed the hash-pinned 2.1 Beta 1 baseline, upgraded it, checked the installed manifest, both bridges, manual mode, browser transport, crash redaction and extension initialization. It launched and closed the settings and demo windows without granting actions. Disposable registration and migration preserved unrelated entries. Reinstall, rollback to 2.1 and return to 3.0 passed with the Arabic preference intact. Removal cleared the fixture and owned registrations. These tests use fixture mode, so normal user shell registration and shortcuts remain outside the result.
+
+Portable hashes, profiles, disabled retention, isolated history and extension export passed. The fresh Unicode-path install verified 2,461 files and both bridges without clients or a developer PATH. Settings, demo and Practice loaded their private runtime components and closed without a crash report. Uninstall passed. This was an empty profile on the same host.
+
+### Unsigned local artifacts
+
+All three SHA-256 values matched the generated list under `Packaging/work/m6/final/release`. These files have the same version names as earlier builds. Use the hashes to distinguish them.
+
+| File | SHA-256 |
+| --- | --- |
+| Omvia-Setup-3.0.0-beta.1-x64.exe | `6ca0a20394e7d8dea64eed0e31b6ff99b7eb05d2b1cd0ab835b5d55e9d4ae5f7` |
+| Omvia-Portable-3.0.0-beta.1-x64.zip | `b480c072ef5d59be4ecc99b9370db330e1285cf4678edc5233baf0195c073291` |
+| Omvia-3.0.0-beta.1.mcpb | `1bb975df275492e36af6cc01d644592334d90af640626f5f3f204bbc04ac732d` |
+
+### Remaining release checks
+
+Before public distribution, test actual approved launches and desktop minimization on a disposable Windows desktop. Repeat on a second laptop with different display scaling. Use a dedicated free account to measure any visible quota change and a disposable WhatsApp environment to test the composer without selecting a contact or sending. Check actual speech hardware and Arabic recognition only after separate opt-in. Use a distinct release version and signed artifacts for distribution and repeat package checks against those exact files.
+
 ## Milestone 5 development branch
 
 Local branch omvia/m5 starts at M4 commit 76d796e. The [assistant](OMVIA-3.md#conversational-workspace-milestone-5-development-build) lives in the Windows workspace. See [usage](USING.md#milestone-5-assistant) and [isolated checks](Packaging/BUILD.md#milestone-5-development-checks). The unsigned builds stay inside Packaging/work/m5. No distribution files in the original release folder changed.
@@ -146,8 +214,8 @@ Local checkpoint `3eead15` preserves the prior work. The changes are on `omvia/m
 - Two covered windows worked together without moving the pointer or taking focus during dispatch. Same-window conflict, third-slot refusal, desktop exclusion, pause, resume, stop, denial, retarget and disconnect checks passed.
 - Isolated installation, manifest verification, launch, removal and portable data checks were exercised. The installer upgrade suite used the pinned 2.1 Beta 1 package, preserved settings and unrelated client entries, tested reinstall, rollback and return to 3.0, and initialized the Claude extension. The full upgrade cycle preceded the Practice focus fix. The corrected package was rebuilt and the practice client tests rerun.
 
-## Unverified and remaining
+## Earlier beta limits before M1–M6
 
 - Live free-account behavior and usage cost depend on each provider. No provider signup, billing, client registration or personal conversation was used in these tests. No benchmark of credit savings.
 - A second physical laptop, Windows 10, ARM, multi-monitor layouts, actual WhatsApp and other installed app launches, microphone and speaker output, and real local model inference need device testing.
-- Current scope is one selected window for a plan and two simultaneous supported app slots. Broader grants, autonomous retries, unrestricted inputs, contact selection, outgoing messages, cross-client conversation sync, automatic agent coordination and virtual desktops remain outside this beta. No wake phrase, conversational interruption or continuous hosted video. No signing identity was supplied.
+- Current scope is one selected window for a plan and two simultaneous supported app slots. Broader grants, autonomous retries, unrestricted inputs, contact selection, outgoing messages, cross-client conversation sync, automatic agent coordination and virtual desktops remain outside this beta. M5 later added opt-in local interruption. No always-on wake phrase or continuous hosted video. No signing identity was supplied.

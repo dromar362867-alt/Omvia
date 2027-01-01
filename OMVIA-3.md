@@ -8,6 +8,12 @@ Omvia is free to use. The workspace, practice window, control discovery, markers
 2. Exit Omvia from the tray and fully quit your assistant apps. Run Setup as a regular user. Both runtimes are bundled. If updating, use the same folder. The portable ZIP is a separate alternative.
 3. Finish the first-run screens. Skip connections for a local trial. From the dashboard, choose **Open workspace**.
 
+## Desktop and installed apps
+
+Use **F11** on the dashboard or maximize a window normally. **Open workspace** lets you [search for installed apps](USING.md#milestone-6-desktop-and-app-search) before they are running. Direct choices depend on the installed app and location. Other Start menu matches open manually through **All Windows apps**.
+
+Connected clients can request one **open_app** action with a fixed key. Choose `apps` for the Windows Applications folder or `desktop` to minimize windows. Each request requires desktop exclusivity and local approval. A successful receipt means Windows received the request. Verify the actual result before selecting a window. The client receives no list of installed apps.
+
 ## Try the whole workflow for free
 
 1. Choose **Practice** once. It opens a disposable window with two text boxes. Leave it open and choose **Watch** in the workspace. You should see three controls.
@@ -107,6 +113,6 @@ Markers and visual review follow the target monitor. Use physical pixels relativ
 
 ## Limits
 
-This beta supports selected accessible controls and predefined launches for Notepad, Calculator and the Store edition of WhatsApp. It cannot guarantee WhatsApp compatibility, select arbitrary contacts, send a message, control all applications or run unrestricted keyboard sequences. It does not provide continuous remote video, a wake word, cross-client chat sync, autonomous delegation or isolated virtual desktops. F8 requires an installed Windows speech recognizer. Emergency stop does not undo delivered input.
+This beta supports selected accessible controls and predefined launches for Notepad, Calculator, Paint, machine installations of Chrome, Edge and Firefox, and the Store edition of WhatsApp. It cannot guarantee WhatsApp compatibility, select arbitrary contacts, send a message, control all applications or run unrestricted keyboard sequences. It does not provide continuous remote video, a wake word, cross-client chat sync, autonomous delegation or isolated virtual desktops. F8 requires an installed Windows speech recognizer. Emergency stop does not undo delivered input.
 
 Use Esc or the configured emergency shortcut to stop active workers. Use **Stop all** in the workspace to cancel local planning and dictation. Review [security and recovery](SECURITY.md) before working on real data.

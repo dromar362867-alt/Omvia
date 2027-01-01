@@ -10,6 +10,15 @@ For the 3.0 test build, verify and run **Omvia-Setup-3.0.0-beta.1-x64.exe**. The
 
 Choose **Try demo** to see the desktop approval without a client. **Open logs** opens `%LOCALAPPDATA%\Omvia\Logs`. The newest 20 crash reports stay local. For removal, disconnect the clients, close running sessions and use Installed apps in Windows Settings. Logs remain unless you select data removal. See the [installed guide source](Packaging/Guide.html) for troubleshooting and [build instructions](Packaging/BUILD.md) to create a new installer.
 
+## Milestone 6 desktop and app search
+
+Press **F11** on the Omvia home screen to enter or leave full screen. **Esc** also exits full screen and can stop ongoing work. The workspace has its own compact shortcut. You can maximize either window with its title bar.
+
+1. Choose **Open workspace**. In **Open an app**, type an English or Arabic name. You can search before an app has a window. Choose a supported result and **Open**. Review the app and approve only if you recognize it.
+2. For other apps, enter at least two characters to see up to five local Windows matches. **All Windows apps** asks permission to open the Windows Applications folder. Find and open the app yourself there. Windows may restore previous work.
+3. Use **Refresh windows** and select the exact visible window, then choose **Watch**. A launch does not select a target or approve later actions. If a launch fails or looks uncertain, stop and inspect the desktop.
+4. **Show desktop** requests permission to minimize windows, including Omvia. It can reveal personal icons. Use the taskbar to return. This action does not click desktop icons, type into Start or grant general screen access.
+
 ## Milestone 5 assistant
 
 Open **Workspace** and choose **Practice**, then **Watch**. Select the Title field and enter a harmless draft. **Compact view** floats above other windows. Drag its rim to move it. **Workspace** returns to the full editor with the same in-memory draft. Use F9 in either window, or choose F10 or F11 in **Assistant preferences**. F8 still dictates one phrase.
