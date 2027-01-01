@@ -67,7 +67,7 @@ partial class Program {
         };
     }
     record Result(bool ok,string message,string? guidance=null,int step=0,int completed=0,string? image=null,Observation? next=null);
-    static async Task<Result> Execute(string line,bool test,bool worker,Task<string?>? input,int source=0,RoundState? round=null){
+    static async Task<Result> Execute(string line,bool test,bool worker,Task<string?>? input,int source=0,RoundState? round=null,LocalTarget? assignment=null,int beforePage=0){
         try{
             if(line.Length>65536)return new(false,"Request too long");
             var request=JsonSerializer.Deserialize<Request>(line,new JsonSerializerOptions{
@@ -77,7 +77,21 @@ partial class Program {
                request.Snapshot!=""&&request.Action!="plan"||request.Continuation&&request.Action!="watch"||
                request.Sequence?.Any(a=>a==null||a.Continuation||a.Snapshot!="")==true)
                 return new(false,"Invalid continuation.");
-            if(source==0&&worker&&request.Snapshot=="")ClearRounds();
+            bool team=request.Lane!=0;
+            bool assign=request.Action=="assign";
+            bool observe=team&&request.Action=="watch";
+            if(request.Sequence?.Any(a=>a.Lane!=0||a.Budget!=0||a.Received!=0||a.Delegate)==true||
+               (!team&&(assign||request.Budget!=0||request.Received!=0||request.Delegate))||
+               (team&&(!worker||request.Agent is not ("Claude" or "Codex")||request.Lane is <1 or >2||
+                request.Budget is <1 or >12||request.Received is <0 or >12||
+                request.Received!=0&&(!observe||request.Lane!=2)||
+                request.Delegate&&(request.Lane!=1||request.Action!="plan")||
+                !(assign&&source==0||observe&&request.Continuation||request.Action=="plan"&&request.Snapshot!=""))))
+                return new(false,"Invalid assignment.");
+            if(source==0&&worker){
+                if(request.Snapshot=="")ClearRounds();
+                if(!team){assignmentState?.Dispose();assignmentState=null;}
+            }
             // A bundled goal never hands its last continuation back to the client.
             if(source==0&&worker&&request==new Request(request.Agent,"discard"))
                 return new(true,"Observation discarded.");
@@ -87,9 +101,9 @@ partial class Program {
             int invalid=Array.FindIndex(actions,item=>!Valid(item,test));
             if(invalid>=0)return new(false,$"Action {invalid+1} invalid. Nothing started.");
             if(actions.Any(a=>a.Action is "open" or "watch" or "locate" or "view" or "guide" or "draft" or "compare" or "ocr" or "scroll" or "drag")&&
-               (!worker||source!=0||request.Sequence!=null))return new(false,"Visual tools require one connected client request.");
+               (!worker||source!=0&&!observe||request.Sequence!=null))return new(false,"Visual tools require one connected client request.");
             bool preflight=source==0&&worker&&request.Action=="preflight";
-            bool plan=preflight||request.Action=="plan";
+            bool plan=assign||preflight||request.Action=="plan";
             if(plan){
                 if(!worker||request.Sequence==null||actions.Length>4||
                     actions.Any(a=>!a.AppOnly||a.App!=actions[0].App||a.Match!=actions[0].Match)||
@@ -99,12 +113,21 @@ partial class Program {
             }
             if(!plan&&request.Sequence!=null&&(request.Action!="sequence"||actions.Any(a=>a.AppOnly)))
                 return new(false,"App actions require individual requests.");
-            if(source!=0&&!request.AppOnly&&!plan)return new(false,"Only individual app actions use the shared panel.");
+            if(source!=0&&!request.AppOnly&&!plan&&!observe)return new(false,"Only individual app actions use the shared panel.");
             try{
                 Safety.Sequence(actions);
                 if(plan)foreach(var a in actions)Safety.Warning(a,a.Match,a.Control,false);
             }
             catch{foreach(var a in actions)Activity.Record(a,"None","Blocked");throw;}
+            if(assign)return Assign(request,actions);
+            if(team&&source==0){
+                var state=assignmentState??throw new InvalidOperationException("Missing assignment.");
+                state.Consume(request,actions);
+                if(observe){
+                    var result=await Forward(line,input,worker,assignment:state.Target);
+                    return result.ok&&result.next is {} approved?StartRounds(request.Agent,approved):result with{ok=false,next=null};
+                }
+            }
             if(preflight)return new(true,"Static checks passed.");
             if(source==0&&plan&&request.Snapshot!="")
                 return await ContinueRounds(line,input,worker,request.Agent,request.Snapshot,actions);
@@ -113,10 +136,22 @@ partial class Program {
                 !round.Before.Labels.Contains((a.Action=="fill"?"Field · ":"Button · ")+a.Control,StringComparer.OrdinalIgnoreCase))))
                 return new(false,"Use only observed labels.");
             if(source==0&&(request.AppOnly||plan))return await Forward(line,input,worker);
+            if(observe){
+                if(assignment==null)return new(false,"Missing target.");
+                actions[0]=request with{ShareWindow=assignment};
+            }
             using var lease=new ActionLease(source){Round=round};
             try{lease.Acquire(actions[0]);}
             catch{Activity.Record(actions[0],"None","Unavailable");throw;}
+            if(observe){
+                if(assignment!.Handle!=lease.Window)return new(false,RoundState.Stale);
+                assignment.Check();
+            }
             lease.OpenSignals();
+            if(team){
+                lease.TeamStop=Signals.JoinTeam();
+                if(lease.TeamStop.WaitOne(0))return new(false,"Stopped");
+            }
             Prefs.Current=Prefs.Read();
             LocalTarget? pinned=plan?LocalTarget.Read(lease.Window):null;
             var planRevision=Prefs.Current.Revision;
@@ -126,6 +161,7 @@ partial class Program {
             string message="";
             for(int index=0;index<actions.Length;index++){
                 var item=actions[index];
+                if(team&&plan)item=item with{Lane=request.Lane,Budget=request.Budget};
                 if(plan){
                     try{pinned!.Check();if(Prefs.Read().Revision!=planRevision)throw new InvalidOperationException();}
                     catch{return new(false,"Plan window changed.",step:offset+1,completed:index);}
@@ -133,7 +169,8 @@ partial class Program {
                 if(input?.IsCompleted==true)return new(false,"Assistant disconnected",step:offset+1,completed:index);
                 Prefs.Current=Prefs.Read();
                 lease.Offer=item.Action=="move"&&index+1<actions.Length&&actions[index+1]==item;
-                var session=new Session(item,test,worker,labels,offset,lease);
+                lease.Done=beforePage+index;
+                var session=new Session(item,test,worker&&!team,labels,offset,lease);
                 bool ok=false;
                 try{
                     var action=session.Run();
@@ -148,8 +185,9 @@ partial class Program {
                 }
                 Activity.Record(item,session.Decision,ok?"Completed":session.Cancelled?"Stopped":"Failed");
                 await session.End(message,ok);
-                if(lease.Stop.WaitOne(0))return new(false,"Stopped",step:session.Step,completed:index+(ok?1:0));
+                if(lease.TeamStop?.WaitOne(0)==true||lease.Stop.WaitOne(0))return new(false,"Stopped",step:session.Step,completed:index+(ok?1:0));
                 if(!ok)return new(false,message,session.Guidance,session.Step,index);
+                if(observe)return new(session.Observed!=null,"",next:session.Observed);
                 if(request.Continuation)return session.Observed is {} seen
                     ?StartRounds(request.Agent,seen):new(false,"No approved observation.");
                 if(session.SharedImage!=null)return new(true,message,image:session.SharedImage);
@@ -157,14 +195,15 @@ partial class Program {
             }
             if(round!=null){
                 // Keep the same window lease through the final consent and re-read.
-                var share=new Request(request.Agent,"watch",actions[0].App,actions[0].Match,Continuation:true){ShareWindow=pinned};
+                var share=new Request(request.Agent,"watch",actions[0].App,actions[0].Match,Continuation:true,Lane:request.Lane,Budget:request.Budget,Delegate:request.Delegate){ShareWindow=pinned};
+                lease.Done=beforePage+actions.Length;
                 var receipt=new Session(share,false,false,Labels(share),0,lease);
                 bool shared=false;
                 try{
                     var pending=receipt.Run();
                     if(input!=null&&await Task.WhenAny((Task)pending,input)==input)receipt.Disconnect();
                     await pending;
-                    shared=!lease.Stop.WaitOne(0)&&Prefs.Read().Revision==planRevision;
+                    shared=lease.TeamStop?.WaitOne(0)!=true&&!lease.Stop.WaitOne(0)&&Prefs.Read().Revision==planRevision;
                 }catch(Exception){shared=false;}
                 Activity.Record(share,receipt.Decision,shared?"Completed":"Withheld");
                 await receipt.End(shared?Prefs.T("Labels approved","تمت الموافقة"):Prefs.T("Labels withheld","تم حجب الأسماء"),shared);

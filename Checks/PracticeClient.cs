@@ -117,7 +117,7 @@ static partial class AppChecks {
             Wait(()=>Find(ControlType.Edit,"Notes") is {} notes&&!old.SequenceEqual(notes.GetRuntimeId()),"practice reset");
         }
         // Presses Allow once only on a row showing every expected string, and returns the text that was approved.
-        string Allow(Task<JsonElement> call,string step,string[] expected,Action? before=null,bool deny=false){
+        string Allow(Task<JsonElement> call,string step,string[] expected,Action? before=null,bool deny=false,int lane=0,string? command=null){
             bool interrupted=false;
             string seen="no approval row";
             var until=DateTime.UtcNow.AddSeconds(30);
@@ -130,17 +130,17 @@ static partial class AppChecks {
                 Thread.Sleep(40);Guard();
                 foreach(string title in new[]{"Omvia · Agents","Omvia"})try{
                     nint panel=FindWindow(null,title);
-                    if(panel==0)continue;
+                    if(panel==0||lane!=0&&title!="Omvia · Agents")continue;
                     using var hub=Process.GetProcessById((int)Pid(panel));
                     if(!string.Equals(hub.MainModule!.FileName,Path.Combine(path,"engine","Omvia.exe"),StringComparison.OrdinalIgnoreCase))continue;
                     var row=title=="Omvia"?AutomationElement.FromHandle(panel):AutomationElement.FromHandle(panel).FindFirst(TreeScope.Descendants,
-                        new PropertyCondition(AutomationElement.NameProperty,client+" · OmviaPractice"));
+                        new PropertyCondition(AutomationElement.NameProperty,client+(lane==0?"":" "+lane)+" · OmviaPractice"));
                     if(row==null)continue;
                     seen=Flat(string.Join("\n",row.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Text))
                         .Cast<AutomationElement>().Select(e=>e.Current.Name)));
-                    if(!seen.Contains(primary)||!expected.All(s=>seen.Contains(s)))continue;
-                    if(deny){
-                        var no=row.FindFirst(TreeScope.Descendants,new PropertyCondition(AutomationElement.NameProperty,"Deny"));
+                    if((command==null||command=="Deny")&&(!seen.Contains(lane==2?token+"B":primary)||!expected.All(s=>seen.Contains(s))))continue;
+                    if(deny||command!=null){
+                        var no=row.FindFirst(TreeScope.Descendants,new PropertyCondition(AutomationElement.NameProperty,command??"Deny"));
                         if(no==null)continue;
                         Press(no);return seen;
                     }
@@ -148,7 +148,7 @@ static partial class AppChecks {
                     if(review!=null&&review.Current.IsEnabled){Press(review);Thread.Sleep(1150);continue;}
                     var allow=row.FindFirst(TreeScope.Descendants,new PropertyCondition(AutomationElement.NameProperty,"Allow once"));
                     if(allow==null||!allow.Current.IsEnabled)continue;
-                    if(before!=null){before();before=null;interrupted=true;continue;}
+                    if(before!=null){before();if(lane!=0)return seen;before=null;interrupted=true;continue;}
                     Press(allow);
                     Thread.Sleep(250);
                     return seen;
@@ -168,6 +168,86 @@ static partial class AppChecks {
 
         string[] pageOne={"Field · Notes","Button · Next"},pageTwo={"Field · Notes","Button · Preview"};
         string[] values={"Friday check-in","Friday at 10 works for me."};
+        if(Mode("--team")){
+            Require(Mode("--packaged"),"Team checks require disposable packaged Practice");
+            using var peer=Process.Start(new ProcessStartInfo(path+"/engine/OmviaPractice.exe"){UseShellExecute=false,Arguments="--rounds"})!;
+            try{
+                Wait(()=>{peer.Refresh();return peer.MainWindowHandle!=0;},"peer");
+                var other=peer.MainWindowHandle;
+                Require(Pid(other)==peer.Id&&SetWindowText(other,token+"B"),"Other fixture");
+                bool handoff=Mode("--handoff"),cancel=Mode("--cancel"),withhold=Mode("--deny");
+                var a=new{app="OmviaPractice",title_contains=primary,budget=3};
+                var b=a with{title_contains=token+"B",budget=1};
+                var fill=new{lane=1,action="fill",control="Notes",text=values[0]};
+                object[] steps=[fill,fill with{lane=2,text="Peer draft"},new{lane=1,action="invoke",control="Next"},fill with{text=values[1]}];
+                void Reject(object args,string expected){
+                    var result=Finish(Call("app_team",args)).GetProperty("result");
+                    Require(Failed(result)&&result.GetRawText().Contains(expected),result.GetRawText());
+                }
+                Reject(new{targets=new[]{a with{budget=2},b},steps},"budget");
+                Reject(new{targets=new[]{a,b with{title_contains=primary[2..]}},steps},"same window");
+                Reject(new{targets=new[]{a,b},steps=new object[]{fill, new{lane=2,action="invoke",control="Send"}}},"blocked");
+                var request=new{targets=new[]{a,b},steps,handoff};
+                var team=Call("app_team",request);
+                void Act(int lane,string expected,string? command=null){
+                    Require(!peer.HasExited&&Pid(other)==peer.Id&&Title(other)==token+"B","Lost peer");
+                    var shown=Allow(team,$"lane {lane} {expected} {command}",[expected],lane:lane,command:command);
+                    if(expected==values[1])Require(shown.Contains("2/3 actions used"),"Progress did not span pages");
+                }
+                void Peer(){
+                    Act(2,handoff?"Agent 1 verified 2":"Field · Notes");
+                    Act(2,"Peer draft");
+                    Act(2,"Button · Next");
+                }
+                if(Mode("--stop-team")){
+                    Allow(team,"stop both",pageOne,()=>{
+                        var panel=FindWindow(null,"Omvia · Agents");
+                        using var hub=Process.GetProcessById((int)Pid(panel));
+                        Require(string.Equals(hub.MainModule!.FileName,Path.Combine(path,"engine","Omvia.exe"),StringComparison.OrdinalIgnoreCase),"Wrong host");
+                        var root=AutomationElement.FromHandle(panel);
+                        Require(root.FindAll(TreeScope.Descendants,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Group)).Count==2,"Expected both rows");
+                        Require(root.FindFirst(TreeScope.Descendants,new PropertyCondition(AutomationElement.NameProperty,"Esc · Stop all"))!=null,"Missing stop hint");
+                        Press(root.FindFirst(TreeScope.Descendants,new PropertyCondition(AutomationElement.NameProperty,"Stop all")));
+                    },lane:1,command:null);
+                    var stopped=Body(Finish(team));
+                    Require(stopped.GetProperty("lanes").EnumerateArray().All(l=>l.GetProperty("completed").GetInt32()==0&&l.GetProperty("stop").GetString()=="blocked"),stopped.GetRawText());
+                    Console.WriteLine("Stop all cancelled both reviews.");
+                    return;
+                }
+                Act(1,"Button · Next");
+                Act(1,values[0]);
+                if(!handoff){
+                    Act(1,values[0],"Pause");
+                    Peer();
+                    Act(1,values[0],cancel?"Stop":"Resume");
+                }
+                if(!cancel){
+                    Act(1,"Next");
+                    Act(1,"Button · Preview");
+                    Act(1,values[1]);
+                    Act(1,handoff?"Allow agent 2":"Button · Preview",withhold?"Deny":null);
+                    if(handoff&&!withhold)Peer();
+                }
+                var result=Body(Finish(team));
+                Measure("app_team",request,result);
+                var lanes=result.GetProperty("lanes");
+                Console.WriteLine(result.GetRawText());
+                Require(lanes[0].GetProperty("stop").GetString()==(cancel?"blocked":withhold?"labels_withheld":"finished")&&
+                    lanes[0].GetProperty("completed").GetInt32()==(cancel?0:3)&&
+                    lanes[0].GetProperty("verified_fills").GetInt32()==(cancel?0:2)&&
+                    lanes[1].GetProperty("stop").GetString()==(handoff&&withhold?"not_started":"finished")&&
+                    !result.GetRawText().Contains(token)&&!result.GetRawText().Contains("draft"),"Team receipt");
+                string Read(nint handle){
+                    var edit=AutomationElement.FromHandle(handle).FindFirst(TreeScope.Descendants,new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Edit));
+                    return ((ValuePattern)edit.GetCurrentPattern(ValuePattern.Pattern)).Current.Value;
+                }
+                Guard();
+                string left=Read(fixture),right=Read(other);
+                Require(left==(cancel?"":values[1]),$"First readback failed ({left.Length} characters)");
+                Require(right==(handoff&&withhold?"":"Peer draft"),$"Peer readback failed ({right.Length} characters)");
+            }finally{if(!peer.HasExited)peer.CloseMainWindow();}
+            return;
+        }
         if(Environment.GetCommandLineArgs().Contains("--goal")){
             var pages=values.Select((text,i)=>new{steps=new object[]{
                 new{action="fill",control="Notes",text},

@@ -16,7 +16,7 @@ async def test(agent):
         async with stdio_client(config) as streams, ClientSession(*streams) as client:
             await client.initialize()
             names = {t.name for t in (await client.list_tools()).tools}
-            assert {"watch_window","app_goal","app_plan","window_region","window_adjust","window_view","find_field","open_app"} <= names
+            assert {"watch_window","app_goal","app_team","app_plan","window_region","window_adjust","window_view","find_field","open_app"} <= names
             dummy = dict(app="MissingOmviaFixture",title_contains="Disposable")
             args = dict(dummy,steps=[dict(action="fill",control="Draft",text="Fixture"),dict(action="invoke",control="Preview")])
             for name, request, expected in [
@@ -33,6 +33,15 @@ async def test(agent):
                 ("open_app",dict(app="UnsupportedFixture"),"validation")]:
                 result = await client.call_tool(name,request)
                 assert result.isError and expected in result.content[0].text.lower(), result
+            targets=[dict(dummy,budget=1)]*2
+            steps=[dict(args["steps"][0],lane=i) for i in (1,2)]
+            for request,reason in [
+                (dict(targets=targets,steps=steps),"assignment blocked"),
+                (dict(targets=targets,steps=steps+[dict(steps[1],control="Title")]),"budget"),
+                (dict(targets=targets,steps=[dict(args["steps"][1],lane=1),steps[1]],handoff=True),"end with a fill"),
+                (dict(targets=targets,steps=[steps[0],dict(steps[1],lane=3)]),"validation")]:
+                result=await client.call_tool("app_team",request)
+                assert result.isError and reason in result.content[0].text.lower(),result
             page=dict(steps=args["steps"])
             for pages in ([],[page]*4,[dict(steps=args["steps"][:1]),page],
                           [page,dict(steps=args["steps"]*3)]):

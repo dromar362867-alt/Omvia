@@ -52,10 +52,17 @@ sealed record Prefs {
 }
 
 static class Signals {
+    // Short-lived team workers keep this session stop latched across page and handoff gaps.
+    const string TeamStop=@"Local\Omvia.Team.Stop.4";
+    public static EventWaitHandle JoinTeam()=>new(false,EventResetMode.ManualReset,TeamStop);
+    public static bool StopTeams(){
+        if(!EventWaitHandle.TryOpenExisting(TeamStop,out var signal))return false;
+        using(signal)return signal.Set();
+    }
     static string Name(int slot,string verb)=>@"Local\Omvia.2."+slot+"."+verb;
     public static EventWaitHandle Listen(int slot,string verb)=>new(false,EventResetMode.AutoReset,Name(slot,verb));
     public static int Broadcast(string verb){
-        int count=0;
+        int count=verb=="stop"&&StopTeams()?1:0;
         for(int i=0;i<=2;i++){
             try{
                 if(EventWaitHandle.TryOpenExisting(Name(i,verb),out var handle)){

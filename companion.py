@@ -1,5 +1,5 @@
 from pathlib import Path
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager, closing, contextmanager
 import asyncio
 import base64
 from mcp.types import ImageContent, TextContent
@@ -266,25 +266,28 @@ def _fills(actions: list[dict]) -> int:
     return sum(a["Action"]=="fill" for a in actions)
 
 
-async def _run_goal(window: dict, plans: list[list[dict]], out: dict) -> str:
-    """Watch once, then run each plan on the same worker. Update the counts in out and return the stop reason."""
-    action, fields, actions, pending, live = "watch", dict(window, Continuation=True), [], list(plans), None
+async def _run_goal(window: dict, plans: list[list[dict]], out: dict, worker: Desktop | None = None, delegate=False, **scope) -> str:
+    """Watch once, then run each plan on the same worker. Update the counts in out and return the stop reason.
+    A given worker is already pinned by assign, which replaces preflight. scope goes on its watch and plan requests."""
+    desktop = worker or engine
+    action, fields, actions, pending = "watch", dict(window, Continuation=True, **scope), [], list(plans)
+    live = worker.child if worker else None
     try:
         # Apply the same native static policy to *every* page before requesting Watch.
-        for page in plans:
+        for page in () if worker else plans:
             try:
-                check = await engine._run("preflight", raw=True, live=live, Sequence=page)
+                check = await desktop._run("preflight", raw=True, live=live, Sequence=page)
             except ToolError:
                 return "engine_interrupted"
-            live = engine.child
+            live = desktop.child
             if not check["ok"] or check.get("message") != "Static checks passed.":
                 return "blocked"
         while True:
             try:
-                response = await engine._run(action, raw=True, live=live, **fields)
+                response = await desktop._run(action, raw=True, live=live, **fields)
             except ToolError:
                 return "engine_interrupted"
-            live = engine.child
+            live = desktop.child
             if response.get("guidance") or not response["ok"]:
                 done = response.get("completed", 0)
                 if type(done) is int and 0 <= done <= len(actions):
@@ -322,13 +325,15 @@ async def _run_goal(window: dict, plans: list[list[dict]], out: dict) -> str:
             actions = pending.pop(0)
             if any(("Field · " if a["Action"]=="fill" else "Button · ")+a["Control"] not in seen.labels for a in actions):
                 return "control_missing"
-            action, fields = "plan", dict(Sequence=actions, Snapshot=seen.snapshot)
+            action, fields = "plan", dict(Sequence=actions, Snapshot=seen.snapshot, **scope)
+            if delegate and not pending:
+                fields['Delegate'] = True
     finally:
         # A dead or replaced worker holds no snapshot. Closing one that refuses drops it too.
-        if live is not None and engine.child is live and live.poll() is None:
+        if live is not None and desktop.child is live and live.poll() is None:
             try:
-                if not (await engine._run("discard", raw=True, live=live))["ok"]:
-                    engine.close()
+                if not (await desktop._run("discard", raw=True, live=live))["ok"]:
+                    desktop.close()
             except ToolError:
                 pass
 
@@ -351,6 +356,83 @@ async def app_goal(app: str, title_contains: str,
     with engine.exclusive():
         out["stop"] = await _run_goal(_pointer_fields(app, title_contains, 0, 0), plans, out)
     return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+
+
+class TeamTarget(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    app: str
+    title_contains: str
+    budget: int = Field(ge=1, le=12)
+
+
+class TeamStep(AppStep):
+    lane: Literal[1, 2]
+
+
+async def _assign(worker: Desktop, pages: list[list[dict]], lane: int, budget: int) -> str:
+    """Pin the worker to one window for every page and return its opaque native target ID."""
+    ids = set()
+    for page in pages:
+        try:
+            seen = await worker._run("assign", raw=True, live=worker.child, Sequence=page, Lane=lane, Budget=budget)
+        except ToolError:
+            raise ToolError(f"Lane {lane} engine interrupted. Nothing started.") from None
+        target = seen.get("message")
+        if not seen["ok"] or seen.get("guidance") or not isinstance(target, str) or not target.strip():
+            raise ToolError(f"Lane {lane} assignment blocked. Nothing started.")
+        ids.add(target)
+    if len(ids) != 1:
+        raise ToolError(f"Lane {lane} target changed. Nothing started.")
+    return ids.pop()
+
+
+@server.tool(structured_output=False)
+async def app_team(targets: Annotated[list[TeamTarget], Field(min_length=2, max_length=2)],
+                   steps: Annotated[list[TeamStep], Field(min_length=2, max_length=24)],
+                   handoff: bool = False) -> str:
+    """Two different windows, one lane each, run together. Lane N uses targets[N-1]. app_goal rules apply per lane. Each invoke ends a page, 1-3 pages of 1-4 steps. Budget caps lane steps. handoff runs lane 2 only after lane 1 finishes on a verified fill and shares only that count. Reports counts only. Goals stay unverified. Never retry."""
+    import anyio
+    if len(targets) != 2:
+        raise ToolError("Use exactly two targets. Nothing started.")
+    plans = []
+    for lane, target in enumerate(targets, 1):
+        pages, mine = [[]], [s for s in steps if s.lane==lane]
+        for i, step in enumerate(mine, 1):
+            pages[-1].append(step)
+            if step.action=="invoke" and i < len(mine):
+                pages.append([])
+        if not mine or len(pages) > 3 or len(mine) > target.budget:
+            raise ToolError(f"Lane {lane} needs 1-3 pages within its budget. Nothing started.")
+        if handoff and lane==1 and mine[-1].action != "fill":
+            raise ToolError("Handoff needs lane 1 to end with a fill. Nothing started.")
+        try:
+            plans.append([_plan_actions(target.app, target.title_contains, page) for page in pages])
+        except ToolError as exc:
+            raise ToolError(f"Lane {lane} invalid. Nothing started. {exc}") from exc
+    windows = [_pointer_fields(t.app, t.title_contains, 0, 0) for t in targets]
+    outs = [dict(lane=i, budget=t.budget, rounds=0, completed=0, verified_fills=0, transitions=0,
+                 stop="not_started", goal="unverified") for i, t in enumerate(targets, 1)]
+    with engine.exclusive(), closing(Desktop()) as first, closing(Desktop()) as second:
+        workers = first, second
+        ids = [await _assign(w, plans[i], i+1, targets[i].budget) for i, w in enumerate(workers)]
+        if ids[0]==ids[1]:
+            raise ToolError("Both lanes match the same window. Nothing started.")
+
+        async def run_lane(i, **received):
+            out = outs[i]
+            out["stop"] = await _run_goal(dict(windows[i], **received), plans[i], out, workers[i],
+                                          Lane=i+1, Budget=targets[i].budget, delegate=handoff and i==0)
+            out.pop("instruction_from_popup", None)
+
+        if handoff:
+            await run_lane(0)
+            if outs[0]["stop"]=="finished" and outs[0]["verified_fills"]:
+                await run_lane(1, Received=outs[0]["verified_fills"])
+        else:
+            async with anyio.create_task_group() as group:
+                group.start_soon(run_lane, 0)
+                group.start_soon(run_lane, 1)
+    return json.dumps(dict(lanes=outs), separators=(",", ":"))
 
 
 @server.tool()

@@ -87,6 +87,55 @@ async def offline():
             await rejected(bridge.app_goal("Fixture","Sample",[page]),"Busy")
         print("Goal stops, exclusivity, cleanup and three rounds passed.")
 
+        # Exercise cancellation while both workers are waiting, without launching any apps.
+        targets=[bridge.TeamTarget(app="Fixture",title_contains=t,budget=1) for t in ("Alpha","Beta")]
+        tasks=[bridge.TeamStep(lane=i,action="fill",control="Notes",text="Private") for i in (1,2)]
+        waiting=asyncio.Event()
+        class Stub:
+            def __init__(self):
+                self.child=Mock()
+                self.child.poll.return_value=None
+                self.calls=[]
+                self.closed=False
+            def close(self):
+                self.closed=True
+            async def _run(self,action,**args):
+                self.calls.append(action)
+                if action=="assign":
+                    return dict(ok=True,message=str(args["Lane"]))
+                if action=="watch":
+                    if all("watch" in w.calls for w in workers):
+                        waiting.set()
+                    await asyncio.Event().wait()
+                assert action=="discard"
+                return dict(ok=True)
+        workers=[Stub(),Stub()]
+        with patch.object(bridge,"Desktop",side_effect=workers):
+            pending=asyncio.create_task(bridge.app_team(targets,tasks))
+            await asyncio.wait_for(waiting.wait(),3)
+            await rejected(bridge.app_goal("Fixture","Sample",[page]),"Busy")
+            pending.cancel()
+            try:
+                await pending
+            except asyncio.CancelledError:
+                pass
+            else:
+                raise AssertionError("Team cancellation lost")
+        assert all(w.closed and w.calls==["assign","watch","discard"] for w in workers)
+        assert not bridge.engine.busy
+
+        # A malformed or withheld final receipt must never start the dependent lane.
+        for bad in [dict(ok=True,message="invalid"),receipt(1,labels=None),dict(ok=False,guidance="private")]:
+            workers=[Stub(),Stub()]
+            first,second=workers
+            first._run=AsyncMock(side_effect=[dict(ok=True,message="A"),receipt(labels=["Field · Notes"]),bad,dict(ok=True)])
+            with patch.object(bridge,"Desktop",side_effect=workers):
+                report=await bridge.app_team(targets,tasks,handoff=True)
+            assert first._run.await_args_list[2].kwargs["Delegate"] is True
+            assert second.calls==["assign"] and json.loads(report)["lanes"][1]["stop"]=="not_started"
+            assert "private" not in report.lower() and all(w.closed for w in workers)
+        print("Team cancellation, exclusivity and handoff stops passed.")
+
         png=base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode()
         worker=Mock(stdin=io.StringIO(),stdout=io.StringIO(json.dumps(dict(ok=True,message="crop",image=png))+"\n"))
         with patch.object(bridge.engine,"start",return_value=worker):
@@ -112,7 +161,7 @@ async def test(name):
     async with stdio_client(config) as streams, ClientSession(*streams) as c:
         await c.initialize()
         tools = await c.list_tools()
-        assert {t.name for t in tools.tools} == {'watch_window','open_app','app_plan','app_goal','find_field','window_region','window_adjust','window_view','window_guide','draft_at','app_action','desktop_demo','desktop_pointer','desktop_notepad','desktop_sequence'}
+        assert {t.name for t in tools.tools} == {'watch_window','open_app','app_plan','app_goal','app_team','find_field','window_region','window_adjust','window_view','window_guide','draft_at','app_action','desktop_demo','desktop_pointer','desktop_notepad','desktop_sequence'}
         missing = await c.call_tool("app_action", dict(app="ImpossibleWindowForTest",
             title_contains="TEST", control="Example", action="invoke"))
         assert missing.isError and "found 0" in missing.content[0].text, missing

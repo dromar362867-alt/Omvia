@@ -15,7 +15,10 @@ partial class Session {
     MoveGrant? reused;
     long start;
     void SignalsCheck(){
-        if(lease.Stop.WaitOne(0)||Down(27)||(Down(17)&&Down(18)&&Down(policy.Key[0])))Cancel("Emergency stop");
+        if(lease.TeamStop?.WaitOne(0)==true||lease.Stop.WaitOne(0)||Down(27)||(Down(17)&&Down(18)&&Down(policy.Key[0]))){
+            lease.TeamStop?.Set();
+            Cancel("Emergency stop");
+        }
         if(lease.Pause.WaitOne(0)){
             if(!accepted.Task.IsCompleted||reused!=null)Cancel("Paused before dispatch");
             else Pause();
@@ -58,7 +61,7 @@ partial class Session {
         halo=new Halo(req.Agent);
         aurora=new Aurora(req.Agent);
         panel=new GlassPanel(req.Agent);
-        if(req.AppOnly)panel.AppMode(lease.Source,req.App);
+        if(req.AppOnly)panel.AppMode(lease.Source,req.App,req.Lane,req.Budget,lease.Done);
         panel.Plan(labels,offset,linked);
         panel.Command+=Command;
         panel.Submit+=message=>{

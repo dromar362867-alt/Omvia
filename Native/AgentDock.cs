@@ -17,6 +17,7 @@ sealed class AgentDock:Window {
     readonly TextBlock heading=Ui.Text("",13.5);
     readonly Dictionary<GlassPanel,Action> stops=new();
     readonly Button fold;
+    readonly TextBlock stopHint;
     bool compact;
     static readonly string location=Path.Combine(Prefs.Dir,"dock-position.txt");
     public AgentDock(){
@@ -58,6 +59,12 @@ sealed class AgentDock:Window {
         heading.Foreground=Brushes.White;
         heading.Opacity=.9;
         grip.Children.Add(heading);
+        stopHint=Ui.Text(Prefs.T("Esc · Stop all","Esc · إيقاف الكل"),12);
+        stopHint.Foreground=Brushes.White;
+        stopHint.Margin=new Thickness(16,0,0,0);
+        stopHint.VerticalAlignment=VerticalAlignment.Center;
+        grip.Children.Add(stopHint);
+
         grip.MouseLeftButtonDown+=(_,e)=>{
             if(e.ButtonState!=MouseButtonState.Pressed)return;
             DragMove();
@@ -88,9 +95,10 @@ sealed class AgentDock:Window {
         Left=Math.Clamp(Left,left,left+Math.Max(0,SystemParameters.VirtualScreenWidth-Width));
         Top=Math.Clamp(Top,top,top+Math.Max(0,SystemParameters.VirtualScreenHeight-ActualHeight-40));
     }
-    void StopAll(){foreach(var stop in stops.Values.ToArray())stop();}
+    void StopAll(){Signals.StopTeams();foreach(var stop in stops.Values.ToArray())stop();}
     public void Fold(bool value){
         compact=value;
+        stopHint.Visibility=value||!stops.Keys.Any(p=>p.Coordinated)?Visibility.Collapsed:Visibility.Visible;
         fold.Content=value?"⌄":"⌃";
         fold.ToolTip=value?Prefs.T("Expand panel","توسيع اللوحة"):Prefs.T("Collapse panel","طي اللوحة");
         AutomationProperties.SetName(fold,(string)fold.ToolTip);
@@ -121,7 +129,9 @@ sealed partial class GlassPanel {
     static AgentDock? dock;
     GroupBox? entry;
     readonly Button watch=Small("Watch app","↗");
-    public string Summary=>$"{agent} {current+1}/{steps.Length}  {clock.Text}";
+    int teamLane;
+    public bool Coordinated=>teamLane!=0;
+    public string Summary=>$"{agent}{(teamLane==0?"":" "+teamLane)} {current+1}/{steps.Length}  {clock.Text}";
     public bool Attached=>entry?.Parent!=null;
     internal static Button Small(string name,string glyph){
         var b=Control(name,27,Tint(name=="Watch app"?(byte)50:(byte)20,255,255,255),Brushes.White);
@@ -129,8 +139,8 @@ sealed partial class GlassPanel {
         b.Margin=new Thickness(4,0,0,0);b.Content=glyph;
         return b;
     }
-    public void AppMode(int source,string app){
-        appSlot=source;
+    public void AppMode(int source,string app,int lane=0,int budget=0,int done=0){
+        appSlot=source;teamLane=lane;
         expanded=false;
         // Reuse the same controls, checklist and event handlers without
         // showing a separate top-level GlassPanel for each worker.
@@ -147,7 +157,7 @@ sealed partial class GlassPanel {
             b.Width=b==Allow?86:b==Deny?39:b==expand?52:30;
             b.ToolTip=AutomationProperties.GetName(b);
             DockPanel.SetDock(b,Dock.Right);
-            if(b!=guide||agent!="Pasted")controls.Children.Add(b);
+            if(b!=guide||agent!="Pasted"&&lane==0)controls.Children.Add(b);
         }
         watch.Content=new System.Windows.Shapes.Path{
             Data=Geometry.Parse("M1,7 Q8,-3 15,7 Q8,17 1,7 Z M10.2,7 A2.2,2.2 0 1 1 5.8,7 A2.2,2.2 0 1 1 10.2,7"),
@@ -162,7 +172,8 @@ sealed partial class GlassPanel {
         var names=new StackPanel();
         var display=app.ToLowerInvariant() switch{"chrome"=>"Chrome","msedge"=>"Edge",_=>app};
         var title=new DockPanel();
-        title.Children.Add(Ui.Text(agent,14.5));
+        var name=lane==0?agent:$"{agent} {lane}";
+        title.Children.Add(Ui.Text(name,14.5));
         title.Children.Add(new Border{Width=1,Height=13,Background=Tint(115,255,255,255),
             Margin=new Thickness(7,0,7,0),VerticalAlignment=VerticalAlignment.Center});
         var label=Ui.Text(display,14);
@@ -176,6 +187,7 @@ sealed partial class GlassPanel {
         state.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Text"){Source=Status});
         state.TextTrimming=TextTrimming.CharacterEllipsis;
         names.Children.Add(state);
+        if(lane!=0)names.Children.Add(Ui.Text(Prefs.T($"{done}/{budget} actions used",$"{done}/{budget} إجراءات مستخدمة"),12));
         names.Children.Add(clock);
         identity.Children.Add(names);
         controls.Children.Add(identity);
@@ -191,7 +203,7 @@ sealed partial class GlassPanel {
             Content=new Border{Padding=new Thickness(0,10,0,10),BorderThickness=new Thickness(0,1,0,0),
                 BorderBrush=Tint(55,255,255,255),Child=body}};
         AutomationProperties.SetAutomationId(entry,"Worker-"+source);
-        AutomationProperties.SetName(entry,agent+" · "+app);
+        AutomationProperties.SetName(entry,name+" · "+app);
     }
     public void Attach(Action show,Action stop){
         watch.Click+=(_,_)=>{

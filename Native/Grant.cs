@@ -1,6 +1,6 @@
 using System;
 using static Win;
-record Request(string Agent,string Action,string App="",string Match="",int X=0,int Y=0,string Text="",Request[]? Sequence=null,string Control="",bool Continuation=false,string Snapshot=""){
+record Request(string Agent,string Action,string App="",string Match="",int X=0,int Y=0,string Text="",Request[]? Sequence=null,string Control="",bool Continuation=false,string Snapshot="",int Lane=0,int Budget=0,int Received=0,bool Delegate=false){
     [System.Text.Json.Serialization.JsonIgnore] internal LocalTarget? ShareWindow {get;init;}
     public bool AppOnly=>ShareWindow!=null||Action is "invoke" or "fill";
 }

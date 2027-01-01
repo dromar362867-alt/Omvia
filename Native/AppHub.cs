@@ -28,14 +28,14 @@ partial class Program {
         return p.SessionId==desktopSession&&string.Equals(p.MainModule?.FileName,Environment.ProcessPath,StringComparison.OrdinalIgnoreCase);
     }
     // Round travels beside the client's line, never parsed out of it.
-    sealed record HubPacket(bool Linked,string Line,RoundState? Round);
+    sealed record HubPacket(bool Linked,string Line,RoundState? Round,LocalTarget? Assignment,int BeforePage);
     static readonly JsonSerializerOptions HubJson=new(){Converters={new HandleJson()}};
     // System.Text.Json refuses nint, which LocalTarget.Handle uses.
     sealed class HandleJson:JsonConverter<nint>{
         public override nint Read(ref Utf8JsonReader reader,Type type,JsonSerializerOptions options)=>(nint)reader.GetInt64();
         public override void Write(Utf8JsonWriter writer,nint value,JsonSerializerOptions options)=>writer.WriteNumberValue((long)value);
     }
-    static async Task<Result> Forward(string line,Task<string?>? input,bool linked,RoundState? round=null){
+    static async Task<Result> Forward(string line,Task<string?>? input,bool linked,RoundState? round=null,LocalTarget? assignment=null){
         using var client=new NamedPipeClientStream(".",PipeName,PipeDirection.InOut,PipeFlags);
         try{await client.ConnectAsync(90);}
         catch(TimeoutException){
@@ -49,7 +49,7 @@ partial class Program {
         if(input?.IsCompleted==true)return new(false,"Assistant disconnected");
         var writer=new StreamWriter(client){AutoFlush=true};
         var reader=new StreamReader(client);
-        await writer.WriteLineAsync(JsonSerializer.Serialize(new HubPacket(linked,line,round),HubJson));
+        await writer.WriteLineAsync(JsonSerializer.Serialize(new HubPacket(linked,line,round,assignment,assignmentState?.BeforePage??0),HubJson));
         var reply=reader.ReadLineAsync();
         if(input!=null&&await Task.WhenAny(reply,input)==input){
             await writer.WriteLineAsync("cancel");
@@ -69,7 +69,7 @@ partial class Program {
             var writer=new StreamWriter(pipe){AutoFlush=true};
             var received=await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
             if(string.IsNullOrEmpty(received)||JsonSerializer.Deserialize<HubPacket>(received,HubJson) is not {Line:not null} packet)return;
-            var result=await Execute(packet.Line,false,packet.Linked,reader.ReadLineAsync(),pid,packet.Round);
+            var result=await Execute(packet.Line,false,packet.Linked,reader.ReadLineAsync(),pid,packet.Round,packet.Assignment,packet.BeforePage);
             await writer.WriteLineAsync(JsonSerializer.Serialize(result,HubJson));
         }catch(IOException){/* Peer closed its pipe. */}
         catch(Exception ex){CrashLog.Write("panel-connection",ex);}

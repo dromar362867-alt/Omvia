@@ -13,8 +13,10 @@ using static Win;
 sealed class ActionLease(int source) : IDisposable {
     public int Source=>source;
     public RoundState? Round;
+    public int Done;
     public bool Offer;
     public MoveGrant? Grant;
+    public EventWaitHandle? TeamStop;
     public EventWaitHandle Stop=null!,Pause=null!,Show=null!;
     public void OpenSignals(){
         Stop=Signals.Listen(Slot,"stop");Pause=Signals.Listen(Slot,"pause");Show=Signals.Listen(Slot,"show");
@@ -50,7 +52,7 @@ sealed class ActionLease(int source) : IDisposable {
         Slot=Take("Panel.1")?1:Take("Panel.2")?2:throw new Exception("Busy. No app slot available.");
     }
     public void Dispose(){
-        Stop?.Dispose();Pause?.Dispose();Show?.Dispose();
+        TeamStop?.Dispose();Stop?.Dispose();Pause?.Dispose();Show?.Dispose();
         foreach(var key in keys)local.Remove(key);
         while(held.TryPop(out var mutex)){
             mutex.ReleaseMutex();

@@ -80,6 +80,13 @@ partial class Session {
         if(labels.Length==0)throw new Exception("No supported unique labels. No image shared.");
         status.Text=Prefs.T("Share control labels?","مشاركة أسماء العناصر؟");
         detail.Text=req.App+"  ·  "+Safety.Caption(title)+"\n"+string.Join("\n",labels);
+        if(req.Delegate){
+            status.Text=Prefs.T("Share labels and delegate?","مشاركة الأسماء والتفويض؟");
+            detail.Text=Prefs.T("Allow agent 2 to receive the verified field count and start its review.\n",
+                "السماح للمساعد الثاني باستلام عدد الحقول المتحقق منها وبدء المراجعة.\n")+detail.Text;
+        }
+        if(req.Received>0)detail.Text=Prefs.T($"Agent 1 verified {req.Received} fields. Review task 2.\n",
+            $"تحقق المساعد الأول من {req.Received} من الحقول. راجع المهمة الثانية.\n")+detail.Text;
         Assess(title,"");
         if(req.ShareWindow!=null)
             panel.Attach(()=>{window.Check();SetForegroundWindow(window.Handle);},()=>Cancel("Panel closed"));
