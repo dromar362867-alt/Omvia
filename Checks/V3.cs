@@ -24,7 +24,19 @@ static partial class AppChecks {
             try{card.Decode(invalid);}catch(Exception){refused=true;}
             Require(refused,"Unsafe card");
         }
-        Console.WriteLine("Local card round trip, title omission and six invalid replies passed.");
+        string head="OMVIA "+card.Id+"\n";
+        Require(!card.ChatPrompt("Test").Contains("Private window"),"Chat title exposed");
+        foreach(var sample in new[]{head+"1 Hello\n2","```text\r\n"+head+"1 Hello\r\n2\r\n```",valid}){
+            var plan=card.DecodeReply(sample).Sequence!;
+            Require(plan.Length==2&&plan[0]==actions[0]&&plan[1]==actions[1],"Chat mismatch");
+        }
+        Require(card.DecodeReply(head+"1 مرحبا").Sequence![0].Text=="مرحبا","Arabic draft");
+        foreach(var invalid in new[]{"OMVIA old\n1 Hello",head,head+"1 Hello\n1 Again",head+"2\n1 Hello",
+                head+"2 Text",head+"1",head+"3",head+"1 =1+2",head+"1 Hello\ncomment","```\n"+head+"1 Hello"}){
+            try{card.DecodeReply(invalid);}catch(Exception){continue;}
+            throw new Exception("Invalid plain reply accepted");
+        }
+        Console.WriteLine("Plain, fenced, Arabic and JSON cards passed, 16 refusals.");
         var app=new Application();
         app.Startup+=async (_,_)=>{
             TextBox Make(string name){

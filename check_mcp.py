@@ -44,6 +44,42 @@ async def offline():
             await bridge.desktop_sequence([move,arabic])
             assert run.await_args.kwargs["Sequence"][1]["Text"]==arabic.text
 
+        # Test the goal loop with synthetic receipts. Never run a real worker here.
+        page=bridge.GoalRound(steps=[a,b])
+        def receipt(count=0, transition="none", labels=("Field · Draft","Button · Preview"), ref="ref"):
+            return dict(ok=True,message=json.dumps(dict(completed=count,verified_fills=min(count,1),
+                transition=transition,labels=labels,labels_withheld=labels is None,snapshot=ref,goal="unverified")))
+        async def simulate(expected, replies, plans=2, completed=0):
+            live=Mock()
+            live.poll.return_value=None
+            static=dict(ok=True,message="Static checks passed.")
+            with patch.object(bridge.engine,"child",live), patch.object(bridge.engine,"_run",
+                    side_effect=[static]*plans+replies+[dict(ok=True)]) as send:
+                result=json.loads(await bridge.app_goal("Fixture","Sample",[page]*plans))
+                assert result["stop"]==expected and result["completed"]==completed,result
+                assert "ref" not in json.dumps(result) and "Draft" not in json.dumps(result)
+                calls=send.await_args_list
+                assert [c.args[0] for c in calls]==["preflight"]*plans+["watch"]+["plan"]*(len(replies)-1)+["discard"]
+                assert all(c.kwargs["live"] is live for c in calls[1:])
+                assert not bridge.engine.busy
+                return result
+
+        await simulate("control_missing",[receipt(labels=["Button · Preview"])])
+        await simulate("no_snapshot",[receipt(ref=None)])
+        await simulate("malformed",[dict(ok=True,message="broken")])
+        await simulate("transition_unknown",[receipt(),receipt(2,"unknown")],completed=2)
+        await simulate("no_transition",[receipt(),receipt(2)],completed=2)
+        await simulate("partial",[receipt(),receipt(1)],completed=1)
+        await simulate("blocked",[receipt(),dict(ok=False,completed=1,message="private")],completed=1)
+        note=await simulate("interrupted_by_user",[receipt(),dict(ok=False,completed=0,guidance="stop")])
+        assert note["instruction_from_popup"]=="stop"
+        final=await simulate("finished",[receipt(),receipt(2,"observed",ref="second"),
+            receipt(2,"observed",ref="third"),receipt(2,ref=None)],plans=3,completed=6)
+        assert final["rounds"]==3 and final["verified_fills"]==3 and final["transitions"]==2
+        with bridge.engine.exclusive():
+            await rejected(bridge.app_goal("Fixture","Sample",[page]),"Busy")
+        print("Goal stops, exclusivity, cleanup and three rounds passed.")
+
         png=base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode()
         worker=Mock(stdin=io.StringIO(),stdout=io.StringIO(json.dumps(dict(ok=True,message="crop",image=png))+"\n"))
         with patch.object(bridge.engine,"start",return_value=worker):
@@ -56,6 +92,9 @@ async def offline():
             await rejected(bridge.desktop_sequence([move,arabic]),"Action 2 of 2, checklist step 4")
             assert worker.stdin.getvalue().count("\n")==1
             assert not bridge.engine.busy
+    catalog=[tool.model_dump(mode="json",exclude_none=True) for tool in await bridge.server.list_tools()]
+    size=len(json.dumps(catalog,separators=(",",":"),ensure_ascii=False).encode())
+    print(f"Discovery: {len(catalog)} tools, {size} UTF-8 bytes, instructions {len(bridge.server.instructions.encode())} bytes.")
     print("Offline validation and partial-action reporting passed.")
 
 
@@ -66,7 +105,7 @@ async def test(name):
     async with stdio_client(config) as streams, ClientSession(*streams) as c:
         await c.initialize()
         tools = await c.list_tools()
-        assert {t.name for t in tools.tools} == {'watch_window','open_app','app_plan','find_field','window_view','window_guide','draft_at','app_action','desktop_demo','desktop_pointer','desktop_notepad','desktop_sequence'}
+        assert {t.name for t in tools.tools} == {'watch_window','open_app','app_plan','app_goal','find_field','window_view','window_guide','draft_at','app_action','desktop_demo','desktop_pointer','desktop_notepad','desktop_sequence'}
         missing = await c.call_tool("app_action", dict(app="ImpossibleWindowForTest",
             title_contains="TEST", control="Example", action="invoke"))
         assert missing.isError and "found 0" in missing.content[0].text, missing

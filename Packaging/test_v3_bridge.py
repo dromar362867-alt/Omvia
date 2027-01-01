@@ -16,7 +16,7 @@ async def test(agent):
         async with stdio_client(config) as streams, ClientSession(*streams) as client:
             await client.initialize()
             names = {t.name for t in (await client.list_tools()).tools}
-            assert {"watch_window","app_plan","window_view","find_field","open_app"} <= names
+            assert {"watch_window","app_goal","app_plan","window_view","find_field","open_app"} <= names
             dummy = dict(app="MissingOmviaFixture",title_contains="Disposable")
             args = dict(dummy,steps=[dict(action="fill",control="Draft",text="Fixture"),dict(action="invoke",control="Preview")])
             for name, request, expected in [
@@ -29,7 +29,18 @@ async def test(agent):
                 ("open_app",dict(app="UnsupportedFixture"),"validation")]:
                 result = await client.call_tool(name,request)
                 assert result.isError and expected in result.content[0].text.lower(), result
-            print(agent,len(names),"tools and seven rejection paths passed.")
+            page=dict(steps=args["steps"])
+            for pages in ([],[page]*4,[dict(steps=args["steps"][:1]),page],
+                          [page,dict(steps=args["steps"]*3)]):
+                result=await client.call_tool("app_goal",dict(dummy,rounds=pages))
+                assert result.isError, result
+            forbidden=dict(steps=[dict(action="invoke",control="Send")])
+            result=await client.call_tool("app_goal",dict(dummy,rounds=[page,forbidden]))
+            import json
+            assert result.structuredContent is None
+            assert json.loads(result.content[0].text)==dict(rounds=0,completed=0,verified_fills=0,
+                transitions=0,stop="blocked",goal="unverified"),result
+            print(agent,len(names),"tools and twelve rejection paths passed.")
 
 if __name__=="__main__":
     for name in ("Claude","Codex"):

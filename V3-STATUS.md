@@ -2,6 +2,36 @@
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
+## Milestone 2 development branch
+
+Local branch `omvia/m2` starts at `14d4ab8`. The original beta and M1 branches remain recoverable. Test builds are unsigned and isolated from release. See [the example](OMVIA-3.md) and [reproduction steps](Packaging/BUILD.md).
+
+### Connected requests
+
+A connected assistant can send up to three known pages as one app_goal. The bridge validates the whole sequence, preflights each page against native policy, then uses the existing consent and snapshot protocol internally. A changed map between pages is required. The response includes verified progress and leaves the goal unverified. Unknown pages still use the adaptive Watch and plan workflow.
+
+| Synthetic two-page Practice run | Tool calls | Request bytes | Receipt bytes |
+| --- | ---: | ---: | ---: |
+| Watch and two plans | 3 | 694 | 601 |
+| One goal | 1 | 361 | 99 |
+
+Both ran four actions, with two verified fills and one observed transition. The fixture separately checked the exact preview. Counts exclude test-only rejection probes, the second worker, protocol wrappers and model context. The local goal uses two policy preflights, Watch, two plans and final cleanup. It sends no page labels, snapshot IDs or draft copies back in its receipt. All seven local action and map reviews remain.
+
+Compact tool definitions grew from 10,105 to 10,125 UTF-8 bytes. Instructions shrank from 1,538 to 1,315. Clients may defer or cache tools. One tool call can still require several hosted turns. No quota percentage, billing reduction or live model success rate is established.
+
+### Client coverage
+
+- The installed Codex CLI app-server used an ephemeral thread and disposable configuration for discovery and a scripted Practice call. No model request was submitted. The available signed-in plan was not Free. OpenAI documents Free eligibility for local Codex. End-to-end Free behavior remains unverified.
+- Claude Code reported a connected stdio server with temporary settings. The Claude bridge ran the packaged Practice fixture. Claude Desktop was open, so its registration was left alone. An isolated extension initialized through its manifest. No hosted Claude conversation was used to exercise Practice.
+- Ordinary ChatGPT Free uses a manually copied workspace card and a short numbered reply. The parser accepted plain, fenced, Arabic and legacy JSON samples and rejected sixteen invalid replies. No chat scraping, posting, clipboard watcher or automatic return path.
+- Refusal of a page review and replacement of identical controls each stopped before the second fill. The packaged tests also checked two simultaneous windows, action denial, disconnect, pause, stop, Arabic navigation and the three-round cap. Existing glass components were retained.
+
+### Packaging and remaining uncertainty
+
+The first isolated M2 package passed upgrade from the pinned 2.1 installer, reinstall, rollback and return, removal, portable data isolation and a fresh Unicode-path installation without developer tools. Subsequent edits shortened tool descriptions, removed duplicate structured output for app_goal, tightened paste handling and updated security text. The final build passed warnings-as-errors compilation, policy tests, artifact checksums, all 2,459 portable manifest hashes, Claude Code connection and discovery of 13 tools from the extracted MCPB. The installer cycle ran on the earlier M2 package.
+
+The first back-to-back Chrome and Edge fixtures both lost the WPF panel when requesting Watch during work. Both passed on the final build with a fresh profile and idle hub. The cause is unresolved. Keep the tests serial. No real assistant registration or release folder was changed.
+
 ## Milestone 1 development branch
 
 Local checkpoint `3eead15` preserves the prior work. The changes are on `omvia/m1-verified`. The development packages retain the beta version for isolated testing and are unsigned. No distribution or change to the existing release folder.

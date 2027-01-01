@@ -33,6 +33,9 @@ def check(exe):
             return result["message"]
         plan=dict(Agent="Codex",Action="plan",Sequence=[fill,dict(invoke,Control="Send")])
         assert "blocked" in send(plan)
+        assert "blocked" in send(dict(plan,Action="preflight"))
+        assert "distinct" in send(dict(plan,Action="preflight",Sequence=[fill,fill]))
+        assert "Invalid continuation" in send(dict(plan,Action="preflight",Snapshot="old"))
         assert "distinct" in send(dict(plan,Sequence=[fill,fill]))
         assert "distinct" in send(dict(plan,Sequence=[fill,dict(invoke,Match="Other")]))
         assert "distinct" in send(dict(plan,Sequence=[invoke,fill]))

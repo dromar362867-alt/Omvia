@@ -37,6 +37,27 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
 
+## Milestone 2 development checks
+
+Use a separate working copy with its own release folder, .venv, Packaging/work/inno.tgz and pinned 2.1 baseline. Stage it as above. Run only one interactive test at a time. Finish installer tests separately. After changing fixture profiles let the previous app hub exit (at least eight idle seconds). Avoid running other desktop actions during measurements.
+
+~~~powershell
+$check = "Checks/bin/Release/net10.0-windows/Checks.exe"
+.venv/Scripts/python.exe check_mcp.py --offline
+.venv/Scripts/python.exe Packaging/test_v3_bridge.py
+& $check --practice-client --rounds --goal --packaged
+& $check --practice-client --rounds --goal --codex --packaged
+& $check --practice-client --rounds --goal --codex --codex-client --packaged
+& $check --practice-client --rounds --goal --deny --packaged
+& $check --practice-client --rounds --goal --stale --packaged
+& $check --practice-client --rounds --parallel --packaged
+& $check --v3 --packaged
+~~~
+
+The Codex client flag runs a scripted tool call through the installed Codex app-server with a temporary CODEX_HOME, ephemeral thread and no model turn. Requires mcpServerStatus/list and mcpServer/tool/call. Discovery alone uses `.venv/Scripts/python.exe Packaging/test_codex_client.py --discover`. A disconnected model WebSocket in this unauthenticated fixture does not establish plan availability. For Claude Code check `claude mcp get omvia` after registering only the staged bridge in a disposable CLAUDE_CONFIG_DIR. Keep actual assistant settings unchanged.
+
+Compare the last cumulative line of the goal and parallel runs. Count UTF-8 bytes of compact name and arguments plus the exact receipt text. Exclude protocol framing, discovery, negative probes and the separate peer worker. The offline script separately measures compact JSON for the tool list and server instructions. Clients can cache, defer, wrap or duplicate tool data. These sizes do not measure billing.
+
 ## Milestone 1 development checks
 
 After staging, run these in a quiet Windows desktop session. Run one suite at a time. The installer smoke test also opens panels and takes desktop leases. Use only the disposable Practice windows. The tests check the packaged worker path and randomized window titles before allowing actions.

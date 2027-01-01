@@ -19,16 +19,19 @@ static partial class AppChecks {
         var dir=Directory.CreateTempSubdirectory("Omvia-Practice");
         Environment.SetEnvironmentVariable("LOCALAPPDATA",dir.FullName);
         using var pad=Process.Start(new ProcessStartInfo(practice){UseShellExecute=false,Arguments=rounds?"--rounds":""})!;
+        bool viaCodex=Environment.GetCommandLineArgs().Contains("--codex-client");
+        Require(!viaCodex||client=="Codex"&&rounds&&Environment.GetCommandLineArgs().Contains("--goal"),"Use --rounds --goal --codex");
+        var adapter=Path.GetFullPath("Packaging/test_codex_client.py");
         using var bridge=Process.Start(new ProcessStartInfo(path+"/runtime/python.exe"){
             UseShellExecute=false,WorkingDirectory=path,RedirectStandardInput=true,RedirectStandardOutput=true,
-            ArgumentList={"-I","-B",path+"/companion.py",client}})!;
+            ArgumentList={"-I","-B",viaCodex?adapter:path+"/companion.py",client}})!;
         try{
             Wait(()=>{pad.Refresh();return pad.MainWindowHandle!=0;},"practice");
             nint fixture=pad.MainWindowHandle;
             Require(Pid(fixture)==pad.Id&&SetWindowText(fixture,rounds?token+"A":token),"Disposable practice only");
             void Send(object packet)=>bridge.StandardInput.WriteLine(JsonSerializer.Serialize(packet));
             Send(new{jsonrpc="2.0",id=1,method="initialize",@params=new{protocolVersion="2025-06-18",capabilities=new{},clientInfo=new{name="fixture",version="1"}}});
-            string init=bridge.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(15)).Result!;
+            string init=bridge.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(viaCodex?45:15)).Result!;
             Require(init.Contains("Omvia"),"Handshake");
             Send(new{jsonrpc="2.0",method="notifications/initialized"});
             if(rounds){PracticeRounds(pad,bridge,fixture,path,client,stale);return;}
@@ -79,7 +82,13 @@ static partial class AppChecks {
 
     static void PracticeRounds(Process pad,Process bridge,nint fixture,string path,string client,bool stale){
         string primary=token+"A";
-        int last=1;
+        int last=1,calls=0,requestBytes=0,resultBytes=0;
+        void Measure(string tool,object arguments,JsonElement receipt){
+            calls++;
+            requestBytes+=JsonSerializer.SerializeToUtf8Bytes(new{name=tool,arguments}).Length;
+            resultBytes+=System.Text.Encoding.UTF8.GetByteCount(receipt.GetRawText());
+            Console.WriteLine($"Cumulative calls={calls}, request bytes={requestBytes}, receipt bytes={resultBytes}");
+        }
         async Task<JsonElement> Call(string tool,object arguments){
             int id=++last;
             bridge.StandardInput.WriteLine(JsonSerializer.Serialize(new{jsonrpc="2.0",id,method="tools/call",@params=new{name=tool,arguments}}));
@@ -159,10 +168,52 @@ static partial class AppChecks {
 
         string[] pageOne={"Field · Notes","Button · Next"},pageTwo={"Field · Notes","Button · Preview"};
         string[] values={"Friday check-in","Friday at 10 works for me."};
-        var reply=Call("watch_window",new{app="OmviaPractice",title_contains=primary,continuation=true});
+        if(Environment.GetCommandLineArgs().Contains("--goal")){
+            var pages=values.Select((text,i)=>new{steps=new object[]{
+                new{action="fill",control="Notes",text},
+                new{action="invoke",control=i==0?"Next":"Preview"}}}).ToArray();
+            var request=new{app="OmviaPractice",title_contains=primary,rounds=pages};
+            var goal=Call("app_goal",request);
+            Allow(goal,"initial map",pageOne);
+            Allow(goal,"first draft",[values[0]]);
+            Allow(goal,"next",["Next"]);
+            bool deny=Environment.GetCommandLineArgs().Contains("--deny");
+            Allow(goal,"new page",pageTwo,null,deny);
+            if(!deny){
+                if(stale)Allow(goal,"replaced draft",[values[1]],Reset);
+                else{
+                    Allow(goal,"second draft",[values[1]]);
+                    Allow(goal,"preview",["Preview"]);
+                    Allow(goal,"last review",pageTwo);
+                }
+            }
+            var packet=Finish(goal);
+            string raw=packet.GetRawText();
+            Require(!raw.Contains(primary)&&!raw.Contains(values[0])&&!raw.Contains(values[1])&&
+                !raw.Contains("Preview")&&!raw.Contains("snapshot")&&!raw.Contains("Notes"),raw);
+            var receipt=Body(packet);
+            Measure("app_goal",request,receipt);
+            bool stopped=deny||stale;
+            string stop=deny?"labels_withheld":stale?"blocked":"finished";
+            Require(receipt.GetProperty("stop").GetString()==stop&&receipt.GetProperty("rounds").GetInt32()==(stopped?1:2)&&
+                receipt.GetProperty("transitions").GetInt32()==(deny?0:1),raw);
+            Require(receipt.GetProperty("goal").GetString()=="unverified"&&
+                receipt.GetProperty("completed").GetInt32()==(stopped?2:4)&&
+                receipt.GetProperty("verified_fills").GetInt32()==(stopped?1:2),raw);
+            Guard();
+            if(stopped){
+                var field=Find(ControlType.Edit,"Notes")!;
+                Require(((ValuePattern)field.GetCurrentPattern(ValuePattern.Pattern)).Current.Value=="","Unexpected second fill");
+            }else Require(Find(ControlType.Text,values[0]+"\n"+values[1])!=null,"Missing final preview");
+            Console.WriteLine(client+" one app_goal: "+receipt.GetRawText());
+            return;
+        }
+        var watch=new{app="OmviaPractice",title_contains=primary,continuation=true};
+        var reply=Call("watch_window",watch);
         string shown=Allow(reply,"watch labels",pageOne);
         var state=Body(Finish(reply));
         Check(state,shown,pageOne);
+        Measure("watch_window",watch,state);
         bool Mode(string flag)=>Environment.GetCommandLineArgs().Contains(flag);
         void Refuse(string id){
             var result=Finish(Call("app_plan",new{app="OmviaPractice",title_contains=primary,snapshot=id,
@@ -247,7 +298,8 @@ static partial class AppChecks {
             string snapshot=state.GetProperty("snapshot").GetString()!;
             bool split=round==1&&Mode("--cap");
             object[] steps=[new{action="fill",control="Notes",text},new{action="invoke",control=button}];
-            reply=Call("app_plan",new{app="OmviaPractice",title_contains=primary,snapshot,steps=split?steps[..1]:steps});
+            var planArgs=new{app="OmviaPractice",title_contains=primary,snapshot,steps=split?steps[..1]:steps};
+            reply=Call("app_plan",planArgs);
             if(stale&&round==1){
                 if(Mode("--late")){Allow(reply,"late swap",[text]);Reset();}
                 else Allow(reply,"stale fill",[text],Reset);
@@ -282,6 +334,7 @@ static partial class AppChecks {
             }
             shown=Allow(reply,name+" final labels",pageTwo,round==0&&Mode("--parallel")?Concurrent:null);
             state=Body(Finish(reply));
+            Measure("app_plan",planArgs,state);
             string raw=state.GetRawText();
             var labels=Check(state,shown,pageTwo);
             Refuse(snapshot);

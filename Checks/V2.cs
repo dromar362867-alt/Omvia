@@ -93,6 +93,18 @@ static class V2 {
                 Console.WriteLine("Connection policy, migration, Claude Code, single reconnect and preservation passed.");
             }
             Press("Continue");Wait("Readiness");Press("Dashboard");
+            void CheckWorkspace(bool ar){
+                Press(ar?"مساحة العمل":"Open workspace");
+                var window=Wait(ar?"أومفيا · مساحة العمل":"Omvia · Workspace");
+                Assert(window.Current.ProcessId==app.Id);
+                var paste=Wait(ar?"لصق الرد":"Paste reply");
+                var review=Wait(ar?"مراجعة الخطة":"Review plan");
+                Assert(paste.Current.IsEnabled&&review.Current.IsEnabled);
+                Assert(!paste.Current.BoundingRectangle.IntersectsWith(review.Current.BoundingRectangle));
+                ((WindowPattern)window.GetCurrentPattern(WindowPattern.Pattern)).Close();
+                Thread.Sleep(250);
+            }
+            CheckWorkspace(false);
             Press("Settings");Wait("Save settings");Press("Activity");Wait("Clear history");
             Press("Check for updates");Wait("Verify installer");Press("العربية");Wait("الإعدادات");
             Assert(Prefs.Read().Ready&&Prefs.Read().Arabic);
@@ -100,6 +112,8 @@ static class V2 {
             var settings=Wait("الإعدادات").Current.BoundingRectangle;
             Console.WriteLine($"Arabic navigation bounds: English {english.X}, settings {settings.X}");
             Assert(english.X<settings.X);
+            Press("لوحة التحكم");CheckWorkspace(true);
+            Console.WriteLine("Separate Paste reply and Review plan controls in both languages.");
             Console.WriteLine("Wizard, dashboard, settings, activity, update page and Arabic navigation passed.");
         }finally{
             if(!app.HasExited){app.Kill();app.WaitForExit();}
