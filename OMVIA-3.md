@@ -49,6 +49,18 @@ Review the labels before sharing, approve each action and review the exact label
 
 The connected worker accepts at most three plans of up to four actions, with one final permitted button per plan. The latest reference expires after two minutes and works only in the same worker and unchanged window. A denial can leave earlier edits in place. If sharing is declined, the receipt withholds labels and ends continuation. A new task requires a fresh approved Watch. Ordinary free chat needs a fresh Watch and card for each round. There is no automatic conversation transfer.
 
+## Milestone 3 development tools
+
+Start with accessible labels and named actions. Use **window_adjust** for one page up or down in a named native list or pane. For a controlled drag, give the exact slider name (Zoom, Magnification or تكبير) and its destination value from 0 to 100 within the actual range. Omvia moves the thumb through Windows accessibility and checks the result. For Next, Previous or Back, keep using a named button. Never guess a control or repeat a failed action.
+
+When labels are insufficient, ask for **window_region** on a disposable visible window. After Review and Allow once, drag to select a region. Drag again on the preview to black out details. Select again clears the masks.
+
+- **compare** takes a second local capture one second after confirmation. Only the change count and pixel total return. A caret can change the count. A zero count cannot prove an app finished.
+- **ocr** uses installed Windows recognition languages. Check the exact text for errors and private details. Only Share text returns it to the client and possibly its provider. Cancel if unsure.
+- Request **window_view** explicitly only if an image is necessary. Check the masked preview before sharing. Block image requests disables all three capture paths.
+
+Markers and visual review follow the target monitor. Use physical pixels relative to the window, including on screens left of the primary display. Keep the window stationary. These tools reserve the desktop and cannot run in a goal or alongside background actions.
+
 ## Keep usage low
 
 - Choose **Settings → Block image requests from connected assistants** to prevent assistant-requested screenshots. Watch returns at most twelve approved generic labels. It excludes field contents, screenshots and document text. The window title stays out of the workspace prompt. Your own task text may still contain private information.

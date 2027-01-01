@@ -37,6 +37,20 @@ Regenerate the icon with node Packaging/brand-v3.cjs using @resvg/resvg-js 2.6.2
 
 Choose Claude Desktop extension in the installed Omvia app to create a standalone bundle. For an automated build, set LOCALAPPDATA in the child process to a temporary build folder and run Packaging/work/app/runtime/python.exe -I -B Packaging/work/app/connect.py extension. The output is Omvia/Extensions/Omvia.mcpb under that folder. Export after every release. Only manifest-listed runtime files, the bridge, artwork and notices are copied. The smoke test starts the extracted binary from its manifest.
 
+## Milestone 3 development checks
+
+Use the same disposable package layout as M2. The native project targets Windows SDK 10.0.19041 for local OCR. Build with the pinned .NET and Windows Desktop runtime versions from build.ps1. Verify both entries in Packaging/work/native/Omvia.runtimeconfig.json. The Windows SDK reference pack has its own version. The visual fixture needs an installed Windows OCR language able to read the English word Fixture.
+
+After building, use a separate temporary LOCALAPPDATA for the shell running the checks. Run serially and leave the app hub idle for at least eight seconds between profiles.
+
+~~~powershell
+$check = "Checks/bin/Release/net10.0-windows/Checks.exe"
+& $check --visual-help --packaged
+.venv/Scripts/python.exe Packaging/test_v3_bridge.py
+~~~
+
+Run the M2 cases below as regression checks. Run setup tests separately. The visual fixture checks a negative-origin display in memory. For hardware validation, move a synthetic window between monitors with different scaling, request a marker and preview on each, and verify that moving the window during approval stops the request. Test drag masking with private-looking synthetic labels only.
+
 ## Milestone 2 development checks
 
 Use a separate working copy with its own release folder, .venv, Packaging/work/inno.tgz and pinned 2.1 baseline. Stage it as above. Run only one interactive test at a time. Finish installer tests separately. After changing fixture profiles let the previous app hub exit (at least eight idle seconds). Avoid running other desktop actions during measurements.

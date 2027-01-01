@@ -2,6 +2,30 @@
 
 The installer, portable archive and standalone Claude Desktop extension are free test builds for Windows x64. The previous public release remains unchanged.
 
+## Milestone 3 development branch
+
+Local branch `omvia/m3` starts at M2 commit `261f1dd`. Implementation `4062425` adds two connected tools. See [usage](OMVIA-3.md#milestone-3-development-tools) and [reproduction steps](Packaging/BUILD.md#milestone-3-development-checks). The builds in Packaging/work/m3 are unsigned local test copies. The release directory is unchanged.
+
+### What the fixtures established
+
+- Windows accessibility moved a named Zoom slider and scrolled a native list both ways. Denial, an unsupported slider and changing the value during review prevented dispatch. The controlled drag sets one slider value. Arbitrary drag and drop, browser sliders and raw input are excluded.
+- A selected crop produced a count and no image. A synthetic pixel test verified the 12-level per-channel threshold, excluded changes outside the region and decoded the exported PNG to check blackout boundaries. A rendered English label passed local Windows OCR. Cancellation withheld the text. Explicit approval returned text without pixels. The image-block preference rejected all three capture modes.
+- The packaged visual fixture also checked the marker, approved and cancelled image review, an empty named draft, occupied-field refusal and private history. Geometry tests covered a virtual monitor to the left and above the primary display.
+- The packaged two-page Practice goal retained its 361-byte request and 99-byte receipt. The adaptive run retained 694 and 601 bytes across three calls. Withheld labels and stale controls stopped each goal after two actions. Another window progressed during review. Tests rejected a third app slot and simultaneous desktop control. Pause, denial, stop, retargeting and disconnect checks passed.
+- The English and Arabic workspace checks, connection safeguards with Claude Desktop open, manual cards and sixteen invalid replies passed. Packaged policy checks included 33 blocks. Both bundled .NET runtimes remained at 10.0.16. The three artifact checksums, all 2,461 portable manifest entries and extracted MCPB discovery passed.
+
+### Packaged regressions
+
+Both bridge identities passed discovery and rejection checks. The real local Codex app-server completed a scripted Practice tool call in an ephemeral profile. Its model WebSocket failed to connect, so this provides no evidence of hosted plan availability. Chrome and Edge passed minimized Watch with separate disposable profiles. Browser menu isolation and Unicode handoff passed.
+
+The isolated setup passed upgrade from 2.1, client migration, reinstall, rollback to 2.1 and return, then removal. Portable settings and history stayed isolated. A fresh Unicode-path fixture with no developer PATH or assistant configuration verified the private runtimes, opened settings, demo and Practice, and uninstalled successfully.
+
+### Usage and limits
+
+Offline discovery grew from 13 to 15 tools, from 10,125 to 11,218 UTF-8 bytes of definitions and from 1,315 to 1,374 bytes of instructions. The visual fixture measured 114 characters for a comparison response and 147 for approved English OCR including native envelopes. Actual counts depend on the crop and recognized text. No hosted vision request or model-based product test was used.
+
+Physical mixed-DPI displays, Windows 10, Arabic OCR accuracy, real Free accounts, private apps and live hosted vision remain unverified. The tests used computed blackout rectangles and the Bottom strip shortcut. Manual freehand blackout usability still needs a device check. Local recognition requires a supported installed Windows language. A change count does not establish application success.
+
 ## Milestone 2 development branch
 
 Local branch `omvia/m2` starts at `14d4ab8`. The original beta and M1 branches remain recoverable. Test builds are unsigned and isolated from release. See [the example](OMVIA-3.md) and [reproduction steps](Packaging/BUILD.md).

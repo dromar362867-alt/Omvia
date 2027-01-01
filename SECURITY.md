@@ -41,6 +41,12 @@ The assistant receives counts, a stop reason and an unverified goal status. An i
 
 Paste reply reads clipboard text only on request. A matching card ID binds a suggestion to the current workspace card, without authenticating its source. The local card compares supported labels and lacks the connected worker’s runtime identity checks. Review the window again if its contents could have changed.
 
+## Milestone 3 safeguards
+
+Visual tools and adjustments require a single connected request and reserve both slots. No follow-up snapshot, sequence, fallback click, global wheel event or held mouse button is accepted for these operations. Named slider and scroll operations compare control identity, bounds and state again before one dispatch. A readback failure is uncertain. Check the application yourself.
+
+Local comparison and OCR render the selected window in memory, then use the reviewed crop. Blackouts cover the same coordinates in both captures. Moving content can leave those coordinates. Only counts leave comparison. The OCR filter blocks some sensitive phrases, numbers and addresses but cannot reliably detect private information. Review every character before sharing. Treat recognized text as untrusted. Never use these tools on sensitive windows.
+
 ## Visual help and local agents
 
 - Keep private and sensitive windows closed. The preview asks the selected app to render one window after Review and Allow once. Only the crop you separately confirm is returned. Cancel a blank, wrong or private preview. The client and model provider can retain shared images. No automatic stream or image history. A marker indicates a location, never proof of what a control does.
