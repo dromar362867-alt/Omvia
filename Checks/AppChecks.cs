@@ -42,10 +42,10 @@ static partial class AppChecks {
         nint panel;
         bool isDesktop;
         string match="";
-        public void Start(string suffix,string action="invoke",string control="Count",string? processName=null){
+        public void Start(string suffix,string action="invoke",string control="Count",string? processName=null,int x=45,int y=55){
             match=token+suffix;
             process.StandardInput.WriteLine(JsonSerializer.Serialize(new {Agent=name,Action=action,App=processName??app,Match=match,
-                Control=control,Text=action is "fill" or "draft"?"Hello fixture":"",X=45,Y=55}));
+                Control=control,Text=action is "fill" or "draft"?"Hello fixture":"",X=x,Y=y}));
             result=process.StandardOutput.ReadLineAsync();
         }
         public void StartPlan(){
@@ -164,6 +164,32 @@ static partial class AppChecks {
             field.SetValue("Fixture guidance");
             Require(!Find("Allow once")!.Current.IsEnabled,"Allow enabled during edit");
             Press("Send & stop");
+        }
+        public void Region(bool ocr,bool allow){
+            Wait(()=>{
+                if(result!.IsCompleted)throw new Exception(result.Result);
+                panel=FindWindow(null,ocr?"Omvia · Local text":"Omvia · Local comparison");
+                return panel!=0&&Pid(panel)==process.Id&&IsWindowVisible(panel);
+            },"region");
+            var go=ocr?"Read locally":"Compare locally";
+            Wait(()=>Find(go)!=null,"region controls");
+            Require(!Find(go)!.Current.IsEnabled,"Enabled without selection");
+            Press("Bottom strip");
+            Wait(()=>Find(go)!.Current.IsEnabled,"selected");
+            Press(go);
+            if(ocr){
+                Wait(()=>{
+                    if(result!.IsCompleted)throw new Exception(result.Result);
+                    return Find("Share text with Claude")!=null;
+                },"local OCR");
+                Press(allow?"Share text with Claude":"Cancel");
+            }
+            var json=result!.WaitAsync(TimeSpan.FromSeconds(7)).GetAwaiter().GetResult()!;
+            var reply=JsonSerializer.Deserialize<JsonElement>(json);
+            Require(reply.GetProperty("ok").GetBoolean()==allow&&
+                reply.GetProperty("image").ValueKind==JsonValueKind.Null&&
+                (!ocr?json.Contains("0 of ")&&json.Contains("pixels changed"):json.Contains("Fixture")==allow),json);
+            Console.WriteLine("Region result "+json.Length+" chars, no image.");
         }
         public void Crop(bool share){
             nint preview=0;

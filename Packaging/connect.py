@@ -144,7 +144,7 @@ async def probe(name):
         if (await client.initialize()).serverInfo.name!="Omvia":
             raise RuntimeError("Unexpected MCP server")
         tools = {tool.name for tool in (await client.list_tools()).tools}
-        if tools != {"watch_window","open_app","app_plan","app_goal","find_field","window_view","window_guide","draft_at","desktop_demo","desktop_sequence","desktop_pointer","desktop_notepad","app_action"}:
+        if tools != {"watch_window","open_app","app_plan","app_goal","find_field","window_region","window_adjust","window_view","window_guide","draft_at","desktop_demo","desktop_sequence","desktop_pointer","desktop_notepad","app_action"}:
             raise RuntimeError("Unexpected tool list")
         result = await client.call_tool("app_action",dict(app="NoSuchCompanionTestProcess",
             title_contains="Companion verification fixture",control="Test",action="invoke"))

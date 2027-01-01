@@ -38,7 +38,14 @@ async def offline():
             b=bridge.AppStep(action="invoke",control="Preview")
             await rejected(bridge.app_plan("X","Fixture",[a,a]),"distinct")
             await rejected(bridge.app_plan("X","Fixture",[b,a]),"final")
+            await rejected(bridge.window_region("X","Fixture","view"),"mode")
+            await rejected(bridge.window_adjust("X","Fixture","Volume","drag",20),"adjustment")
+            await rejected(bridge.window_adjust("X","Fixture","Zoom","drag"),"adjustment")
+            await rejected(bridge.window_adjust("X","Fixture","Items","down",1),"adjustment")
             run.assert_not_awaited()
+            await bridge.window_adjust("X","Fixture","Items","up")
+            run.assert_awaited_once_with("scroll",App="X",Match="Fixture",Control="Items",X=-1,Y=0)
+            run.reset_mock()
             await bridge.app_plan("X","Fixture",[a,b])
             assert run.await_count==1 and len(run.await_args.kwargs["Sequence"])==2
             await bridge.desktop_sequence([move,arabic])
@@ -105,7 +112,7 @@ async def test(name):
     async with stdio_client(config) as streams, ClientSession(*streams) as c:
         await c.initialize()
         tools = await c.list_tools()
-        assert {t.name for t in tools.tools} == {'watch_window','open_app','app_plan','app_goal','find_field','window_view','window_guide','draft_at','app_action','desktop_demo','desktop_pointer','desktop_notepad','desktop_sequence'}
+        assert {t.name for t in tools.tools} == {'watch_window','open_app','app_plan','app_goal','find_field','window_region','window_adjust','window_view','window_guide','draft_at','app_action','desktop_demo','desktop_pointer','desktop_notepad','desktop_sequence'}
         missing = await c.call_tool("app_action", dict(app="ImpossibleWindowForTest",
             title_contains="TEST", control="Example", action="invoke"))
         assert missing.isError and "found 0" in missing.content[0].text, missing

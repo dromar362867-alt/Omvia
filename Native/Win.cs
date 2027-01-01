@@ -35,6 +35,32 @@ static class Win {
     [DllImport("user32.dll")] static extern bool EnumWindows(Visitor fn,nint data);
     public static nint Handle(Window w)=>new WindowInteropHelper(w).Handle;
     public static void Transparent(Window w){var h=Handle(w);SetStyle(h,-20,GetStyle(h,-20)|0x20|0x08000000|0x80);}
+    [DllImport("user32.dll")] static extern nint MonitorFromPoint(Pt point,uint flags);
+    [StructLayout(LayoutKind.Sequential)] struct MonitorInfo {public int Size;public Box Bounds,Work;public uint Flags;}
+    [DllImport("user32.dll",EntryPoint="GetMonitorInfoW")] static extern bool GetMonitorInfo(nint monitor,ref MonitorInfo info);
+    public static Box WorkAt(Pt point){
+        var info=new MonitorInfo{Size=Marshal.SizeOf<MonitorInfo>()};
+        if(!GetMonitorInfo(MonitorFromPoint(point,2),ref info))throw new Exception("Monitor unavailable.");
+        return info.Work;
+    }
+    public static Pt Placement(Box work,int width,int height,Pt? avoid){
+        int x=work.Left+Math.Max(0,(work.Right-work.Left-width)/2);
+        int bottom=Math.Max(work.Top,work.Bottom-height-12);
+        int y=avoid==null?work.Top+Math.Max(0,(work.Bottom-work.Top-height)/2):Math.Min(bottom,work.Top+16);
+        if(avoid is Pt p&&p.X>=x-12&&p.X<x+width+12&&p.Y>=y-12&&p.Y<y+height+12)y=bottom;
+        return new(x,y);
+    }
+    public static void PlaceOn(Window window,Pt target,bool avoid){
+        nint handle=Handle(window);
+        var work=WorkAt(target);
+        // A cross-monitor move may synchronously change the WPF window's physical size.
+        for(int pass=0;pass<2;pass++){
+            var b=Bounds(handle);
+            var at=Placement(work,b.Right-b.Left,b.Bottom-b.Top,avoid?target:null);
+            if(b.Left==at.X&&b.Top==at.Y)return;
+            if(!SetWindowPos(handle,0,at.X,at.Y,0,0,0x15))throw new Exception("Cannot position window.");
+        }
+    }
     public static Pt Position()=>GetCursorPos(out var pt)?pt:throw new Exception("Pointer unavailable");
     public static Box Bounds(nint w)=>GetWindowRect(w,out var b)?b:throw new Exception("Window unavailable");
     public static string Title(nint w){var s=new StringBuilder(512);GetWindowText(w,s,512);return s.ToString();}

@@ -131,7 +131,7 @@ partial class Session {
     }
     void Pause(){
         inputVersion++;
-        if(armed&&req.Action is ("open" or "watch" or "locate" or "view" or "guide" or "draft")){Cancel("Visual request paused and stopped");return;}
+        if(armed&&req.Action is ("open" or "watch" or "locate" or "view" or "guide" or "draft" or "compare" or "ocr" or "scroll" or "drag")){Cancel("Visual request paused and stopped");return;}
         if(!armed||finished||cancel.IsCancellationRequested)return;
         armed=false;
         paused=true;
@@ -280,7 +280,7 @@ partial class Session {
         try{
             if(req.Action=="open")return await OpenApp();
             if(req.Action=="watch")return await WatchControls();
-            if(req.Action is "locate" or "view" or "guide" or "draft")return await VisualHelp();
+            if(req.Action is "locate" or "view" or "guide" or "draft" or "compare" or "ocr" or "scroll" or "drag")return await VisualHelp();
             if(req.AppOnly)return await RunApp();
             string text="";
             switch(req.Action){

@@ -12,6 +12,8 @@ partial class Program {
         string app=request.App;
         if(request.Action=="watch")return [Prefs.T("Read visible controls","قراءة العناصر المرئية"),Prefs.T("Share approved labels","مشاركة الأسماء المحددة")];
         if(request.Action=="open")return [Prefs.T("Check app","فحص التطبيق"),Prefs.T("Open ","افتح ")+app];
+        if(request.Action is "scroll" or "drag")return [Prefs.T("Verify control","تحقق من العنصر"),Prefs.T("Adjust and verify","تعديل وتحقق")];
+        if(request.Action is "compare" or "ocr")return [Prefs.T("Select region","حدد المنطقة"),request.Action=="ocr"?Prefs.T("Review text","راجع النص"):Prefs.T("Compare locally","قارن محلياً")];
         if(request.Action=="view")return [Prefs.T("Preview "+app,"معاينة "+app),Prefs.T("Choose what to share","اختر الجزء المراد مشاركته")];
         if(request.Action is "guide" or "locate")return [Prefs.T("Check "+app,"تحقق من "+app),Prefs.T("Highlight without clicking","إبراز دون نقر")];
         if(request.Action=="draft")return [Prefs.T("Check empty field","التحقق من الحقل الفارغ"),Prefs.T("Fill and verify draft","كتابة المسودة والتحقق منها")];
@@ -53,6 +55,9 @@ partial class Program {
                 (item.Action=="invoke"?item.Text=="":SingleLine(item.Text,120)),
             "note"=>SingleLine(item.Text,120)&&!item.Text.Any(char.IsSurrogate),
             "watch"=>SingleLine(item.App,100)&&item.Text==""&&item.Control=="",
+            "scroll" or "drag"=>SingleLine(item.App,100)&&SingleLine(item.Control,120)&&item.Text==""&&item.Y==0&&
+                (item.Action=="scroll"?item.X is -1 or 1:item.X is >=0 and <=100),
+            "compare" or "ocr"=>SingleLine(item.App,100)&&item.Control==""&&item.Text==""&&item.X==0&&item.Y==0,
             "locate"=>SingleLine(item.App,100)&&SingleLine(item.Control,60)&&item.Text=="",
             "draft" or "guide" or "view"=>SingleLine(item.App,100)&&item.Control==""&&
                 (item.Action=="draft"?SingleLine(item.Text,120):item.Text=="")&&
@@ -81,7 +86,7 @@ partial class Program {
                 return new(false,"Invalid action list");
             int invalid=Array.FindIndex(actions,item=>!Valid(item,test));
             if(invalid>=0)return new(false,$"Action {invalid+1} invalid. Nothing started.");
-            if(actions.Any(a=>a.Action is "open" or "watch" or "locate" or "view" or "guide" or "draft")&&
+            if(actions.Any(a=>a.Action is "open" or "watch" or "locate" or "view" or "guide" or "draft" or "compare" or "ocr" or "scroll" or "drag")&&
                (!worker||source!=0||request.Sequence!=null))return new(false,"Visual tools require one connected client request.");
             bool preflight=source==0&&worker&&request.Action=="preflight";
             bool plan=preflight||request.Action=="plan";

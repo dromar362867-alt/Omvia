@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -45,8 +46,44 @@ sealed class FrameReview:Window {
     }
 
     public readonly TaskCompletionSource<Int32Rect?> Choice=new(TaskCreationOptions.RunContinuationsAsynchronously);
-    public FrameReview(BitmapSource frame,string agent){
-        Title=T("Omvia · Private preview","أومفيا · معاينة خاصة");
+    readonly List<Int32Rect> masks=new();
+    internal void Blackout(Int32Rect area)=>masks.Add(area);
+    readonly int frameWidth,frameHeight;
+    public BitmapSource Filter(BitmapSource frame){
+        if(frame.PixelWidth!=frameWidth||frame.PixelHeight!=frameHeight||frame.Format!=PixelFormats.Bgr24)
+            throw new Exception("Window size changed. Select the area again.");
+        if(masks.Count==0)return frame;
+        int stride=(frameWidth*3+3)&~3;
+        var pixels=new byte[stride*frameHeight];
+        frame.CopyPixels(pixels,stride,0);
+        foreach(var m in masks)
+            for(int y=m.Y;y<m.Y+m.Height;y++)Array.Clear(pixels,y*stride+m.X*3,m.Width*3);
+        var result=BitmapSource.Create(frameWidth,frameHeight,96,96,PixelFormats.Bgr24,null,pixels,stride);
+        result.Freeze();return result;
+    }
+    public Task<bool> ReviewText(string text,string agent){
+        var decision=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var body=new DockPanel{Margin=new Thickness(24)};
+        var hint=Ui.Text(T("Check for mistakes and private data. Your assistant and provider may retain this text.",
+            "تحقق من الأخطاء والبيانات الخاصة. قد يحتفظ المساعد ومزود الخدمة بهذا النص."),18,Brushes.LightCyan);
+        hint.TextWrapping=TextWrapping.Wrap;
+        DockPanel.SetDock(hint,Dock.Top);body.Children.Add(hint);
+        var row=new WrapPanel();
+        DockPanel.SetDock(row,Dock.Bottom);body.Children.Add(row);
+        var cancel=new Button{Content=T("Cancel","إلغاء"),Padding=new Thickness(14)};
+        var share=new Button{Content=T("Share text with ","مشاركة النص مع ")+agent,Padding=new Thickness(14),Background=Brushes.PaleTurquoise};
+        row.Children.Add(cancel);row.Children.Add(share);
+        var output=Ui.Text(text,18);output.TextWrapping=TextWrapping.Wrap;
+        body.Children.Add(new ScrollViewer{Content=output,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        Content=body;
+        cancel.Click+=(_,_)=>Close();
+        Closed+=(_,_)=>decision.TrySetResult(false);
+        share.Click+=(_,_)=>decision.TrySetResult(true);
+        return decision.Task;
+    }
+    public FrameReview(BitmapSource frame,string agent,bool local=false,bool ocr=false){
+        frameWidth=frame.PixelWidth;frameHeight=frame.PixelHeight;
+        Title=ocr?T("Omvia · Local text","أومفيا · نص محلي"):local?T("Omvia · Local comparison","أومفيا · مقارنة محلية"):T("Omvia · Private preview","أومفيا · معاينة خاصة");
         WindowStartupLocation=WindowStartupLocation.CenterScreen;
         Width=Math.Min(940,SystemParameters.WorkArea.Width*.92);
         Height=Math.Min(690,SystemParameters.WorkArea.Height*.9);
@@ -54,13 +91,17 @@ sealed class FrameReview:Window {
         FlowDirection=Current.Arabic?FlowDirection.RightToLeft:FlowDirection.LeftToRight;
         var layout=new DockPanel{Margin=new Thickness(22)};
         Content=layout;
-        var label=Ui.Text(T("Drag to select only what "+agent+" needs","حدد فقط الجزء المطلوب لـ "+agent),21);
+        var label=Ui.Text(ocr?T("Select text to recognize locally","حدد النص للتعرف المحلي"):local?T("Drag to select the area to compare","اسحب لتحديد المنطقة المراد مقارنتها")
+            :T("Drag to select only what "+agent+" needs","حدد فقط الجزء المطلوب لـ "+agent),21);
         DockPanel.SetDock(label,Dock.Top);layout.Children.Add(label);
-        var hint=Ui.Text(T("Nothing shared yet. Exclude messages, passwords and private data. Cancel if the image is blank or incorrect.",
-            "لم تتم المشاركة. استبعد الرسائل وكلمات المرور والبيانات الخاصة. ألغِ إذا كانت الصورة فارغة أو غير صحيحة."),14,Brushes.LightCyan);
+        string intro=ocr?T("Review the recognized text before sharing. No image leaves Omvia.","راجع النص قبل المشاركة. لن تُرسل أي صورة."):local?T("One more capture 1 second after confirmation. Only a change count returns. Cancel if it is blank or incorrect.",
+                "لقطة ثانية بعد التأكيد بثانية. تتم مشاركة عدد التغييرات فقط. ألغِ إذا كانت فارغة أو غير صحيحة.")
+            :T("Nothing shared yet. Exclude messages, passwords and private data. Cancel if the image is blank or incorrect.",
+            "لم تتم المشاركة. استبعد الرسائل وكلمات المرور والبيانات الخاصة. ألغِ إذا كانت الصورة فارغة أو غير صحيحة.");
+        var hint=Ui.Text(intro,14,Brushes.LightCyan);
         hint.TextWrapping=TextWrapping.Wrap;hint.Margin=new Thickness(0,8,0,16);
         DockPanel.SetDock(hint,Dock.Top);layout.Children.Add(hint);
-        var row=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};
+        var row=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right};
         DockPanel.SetDock(row,Dock.Bottom);layout.Children.Add(row);
         Button Add(string text){
             var b=new Button{Content=text,Padding=new Thickness(14,9,14,9),Margin=new Thickness(6,14,0,0),FontSize=15};
@@ -69,7 +110,7 @@ sealed class FrameReview:Window {
         var cancel=Add(T("Cancel","إلغاء"));
         var bottom=Add(T("Bottom strip","أسفل النافذة"));
         var reset=Add(T("Select again","تحديد آخر"));
-        var share=Add(T("Share crop with ","مشاركة مع ")+agent);
+        var share=Add(ocr?T("Read locally","قراءة محلية"):local?T("Compare locally","مقارنة محلية"):T("Share crop with ","مشاركة مع ")+agent);
         share.Background=Brushes.PaleTurquoise;
         reset.IsEnabled=share.IsEnabled=false;
         int w=frame.PixelWidth,h=frame.PixelHeight;
@@ -102,18 +143,50 @@ sealed class FrameReview:Window {
             if(r.Width<8||r.Height<8||(long)r.Width*r.Height>2000000){
                 hint.Text=T("Select at least 8 × 8 and at most 2 million pixels.","حدد ٨ × ٨ على الأقل ومليوني بكسل كحد أقصى.");return;
             }
-            chosen=r;
-            view.Child=new Image{Source=new CroppedBitmap(frame,r),Stretch=Stretch.None};
-            label.Text=T("Share only this image?","مشاركة هذه الصورة فقط؟");
-            hint.Text=T("Your assistant and its provider may retain this image. Cancel if anything private is visible.",
-                "قد يحتفظ المساعد ومزود الخدمة بالصورة. ألغِ إذا ظهرت معلومات خاصة.");
+            chosen=r;origin=null;
+            var preview=new Canvas{Width=r.Width,Height=r.Height,Cursor=Cursors.Cross,
+                Background=new ImageBrush(new CroppedBitmap(frame,r))};
+            var cover=new Rectangle{Fill=Brushes.Black,Stroke=Brushes.Cyan,StrokeThickness=1};
+            preview.Children.Add(cover);view.Child=preview;
+            Int32Rect mask=default;
+            void Cover(Point a,Point b){
+                // Round outward so partly covered pixels are hidden too.
+                int left=Math.Clamp((int)Math.Floor(Math.Min(a.X,b.X)),0,r.Width),right=Math.Clamp((int)Math.Ceiling(Math.Max(a.X,b.X)),0,r.Width);
+                int top=Math.Clamp((int)Math.Floor(Math.Min(a.Y,b.Y)),0,r.Height),end=Math.Clamp((int)Math.Ceiling(Math.Max(a.Y,b.Y)),0,r.Height);
+                mask=new(left,top,right-left,end-top);
+                Canvas.SetLeft(cover,left);Canvas.SetTop(cover,top);
+                cover.Width=mask.Width;cover.Height=mask.Height;
+            }
+            preview.MouseLeftButtonDown+=(_,e)=>{if(!Choice.Task.IsCompleted&&preview.CaptureMouse())origin=e.GetPosition(preview);};
+            preview.MouseMove+=(_,e)=>{if(origin is Point a)Cover(a,e.GetPosition(preview));};
+            preview.MouseLeftButtonUp+=(_,e)=>{if(origin is Point a)Cover(a,e.GetPosition(preview));preview.ReleaseMouseCapture();};
+            // Also fires when a drag is interrupted, so a visible blackout is never lost.
+            preview.LostMouseCapture+=(_,_)=>{
+                if(origin==null)return;
+                origin=null;cover.Width=cover.Height=0;
+                if(mask.Width==0||mask.Height==0)return;
+                Blackout(new(r.X+mask.X,r.Y+mask.Y,mask.Width,mask.Height));mask=default;
+                preview.Background=new ImageBrush(new CroppedBitmap(Filter(frame),r));
+            };
+            label.Text=ocr?T("Read only this area?","قراءة هذه المنطقة فقط؟"):local?T("Compare only this area?","مقارنة هذه المنطقة فقط؟"):T("Share only this image?","مشاركة هذه الصورة فقط؟");
+            hint.Text=ocr?T("Drag to black out private details. Review text next.","اسحب لتغطية التفاصيل الخاصة ثم راجع النص."):local?T("Drag over anything to black it out and leave it out of the comparison. The image stays on this device.",
+                    "اسحب فوق أي جزء لتغطيته بالأسود واستبعاده من المقارنة. تبقى الصورة على هذا الجهاز.")
+                :T("Your assistant and its provider may retain this image. Drag over private details to black them out, or cancel.",
+                "قد يحتفظ المساعد ومزود الخدمة بالصورة. اسحب فوق المعلومات الخاصة لتغطيتها بالأسود أو ألغِ.");
             bottom.IsEnabled=false;share.IsEnabled=reset.IsEnabled=true;
         }
         reset.Click+=(_,_)=>{
+            if(origin!=null)return;
+            masks.Clear();
             chosen=null;bottom.IsEnabled=true;share.IsEnabled=reset.IsEnabled=false;view.Child=canvas;
-            label.Text=T("Drag to select a new area","اسحب لتحديد منطقة أخرى");
+            label.Text=T("Drag to select a new area","اسحب لتحديد منطقة أخرى");hint.Text=intro;
         };
-        share.Click+=(_,_)=>{if(chosen!=null)Choice.TrySetResult(chosen);};
+        share.Click+=(_,_)=>{
+            if(chosen==null||origin!=null)return;
+            // Masks must not change once the caller can use them.
+            share.IsEnabled=reset.IsEnabled=false;
+            Choice.TrySetResult(chosen);
+        };
         cancel.Click+=(_,_)=>Close();
         Closed+=(_,_)=>Choice.TrySetResult(null);
         PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape)Close();};

@@ -41,7 +41,7 @@ if (Test-Path -LiteralPath $native) {
     Remove-Item -LiteralPath $actual -Recurse -Force
 }
 Invoke-ReleaseStep 'dotnet' @('publish','Native','-c','Release','-r','win-x64','--self-contained','true','-o',$native,
-    '-p:RuntimeFrameworkVersion=10.0.16','-p:DebugType=None','-p:DebugSymbols=false','-warnaserror')
+    '-p:OmviaRuntime=10.0.16','-p:DebugType=None','-p:DebugSymbols=false','-warnaserror')
 $practice=Join-Path $work 'practice'
 Invoke-ReleaseStep 'dotnet' @('publish','Practice','-c','Release','-r','win-x64','--self-contained','true','-o',$practice,
     '-p:RuntimeFrameworkVersion=10.0.16','-p:DebugType=None','-p:DebugSymbols=false','-warnaserror')

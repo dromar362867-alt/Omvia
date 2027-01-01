@@ -58,12 +58,30 @@ class Halo:Window {
         Content=canvas;
         SourceInitialized+=(_,_)=>Win.Transparent(this);
     }
+    public void Annotate(bool field){
+        var canvas=(Canvas)Content;
+        var ink=new SolidColorBrush(Color.FromRgb(160,248,248));
+        var corners=new Path{Stroke=ink,StrokeThickness=2,
+            Data=Geometry.Parse("M23,35 V25 H33 M63,25 H73 V35 M23,61 V71 H33 M63,71 H73 V61"),
+            Effect=new DropShadowEffect{BlurRadius=3,ShadowDepth=1}};
+        canvas.Children.Add(corners);
+        var caption=new Border{Background=new SolidColorBrush(Color.FromArgb(225,14,30,48)),
+            CornerRadius=new CornerRadius(8),Padding=new Thickness(7,1,7,1),
+            Child=Ui.Text(field?Prefs.T("Field","حقل"):Prefs.T("Here","هنا"),12,ink)};
+        caption.Measure(new Size(96,22));
+        Canvas.SetLeft(caption,(96-caption.DesiredSize.Width)/2);Canvas.SetTop(caption,2);
+        canvas.Children.Add(caption);
+    }
     public void SetPaused(bool value){Opacity=value?.88:1;}
     public void Paint(Win.Pt pt,double pulse=-1){
         if(!IsVisible)Show();
-        int offset=(int)Math.Round(Hotspot*VisualTreeHelper.GetDpi(this).DpiScaleX);
-        if(!Win.SetWindowPos(Win.Handle(this),-1,pt.X-offset,pt.Y-offset,0,0,17))
-            throw new Exception("Overlay unavailable");
+        for(int pass=0;pass<2;pass++){
+            var dpi=VisualTreeHelper.GetDpi(this);
+            int offset=(int)Math.Round(Hotspot*dpi.DpiScaleX);
+            if(!Win.SetWindowPos(Win.Handle(this),-1,pt.X-offset,pt.Y-offset,0,0,17))
+                throw new Exception("Overlay unavailable");
+            if(VisualTreeHelper.GetDpi(this).DpiScaleX==dpi.DpiScaleX)break;
+        }
         if(!Prefs.Animate)pulse=-1;
         ripple.Opacity=pulse<0?0:.75*(1-pulse);
         if(pulse>=0){

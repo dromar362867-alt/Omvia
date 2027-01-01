@@ -36,6 +36,10 @@ static class Safety {
            "keepass" or "keepassxc" or "1password" or "bitwarden" or "mstsc" or "anydesk" or "teamviewer")
             Block("System, remote-control, password-manager and approval tools are off limits.");
         Context(r.App);Context(r.Match);Context(r.Control);
+        if(r.Action is "scroll" or "drag"){
+            if(Browser(app))Block("Use named page controls for browsers.");
+            if(r.Action=="drag"&&r.Control is not ("Zoom" or "Magnification" or "تكبير"))Block("Only zoom sliders are supported.");
+        }
         if(r.Action=="click"&&Browser(app))Block("Browser clicks require a named page button in app mode.");
         if(r.Action is "fill" or "note" or "draft"){
             var text=Normalize(r.Text);
@@ -44,6 +48,12 @@ static class Safety {
                 r.Text.Contains("<script",StringComparison.OrdinalIgnoreCase))
                 Block("Possible secret, link or executable content.");
         }
+    }
+    public static void Recognized(string text){
+        Context(text);
+        if(restrictedText.IsMatch(Normalize(text))||restrictedText.IsMatch(text.ToLowerInvariant())||
+           text.Contains('@')||text.Contains("://")||Regex.IsMatch(text,@"(?:\d[ .-]?){6,}"))
+            Block("Possible private text.");
     }
     public static void Sequence(Request[] actions){
         foreach(var action in actions)Preflight(action);
@@ -84,6 +94,10 @@ static class Safety {
         }
         if(r.Action=="watch")return Prefs.T("Review every label. Share only non-private controls with the assistant.","راجع الأسماء وشارك العناصر غير الخاصة فقط.");
         if(r.Action=="open")return Prefs.T("Launching an app can restore previous work. Check the app name first.","قد يعيد التطبيق فتح أعمالك السابقة. تحقق من اسمه.");
+        if(r.Action=="scroll")return Prefs.T("Scroll one page. This may load more content.","تمرير صفحة واحدة. قد يتم تحميل محتوى إضافي.");
+        if(r.Action=="drag")return Prefs.T("Move one zoom slider. The app may remember this value.","تغيير مستوى التكبير. قد يحفظ التطبيق القيمة.");
+        if(r.Action=="compare")return Prefs.T("Two local previews. Only the selected region’s change count returns.","معاينتان محليتان. تتم مشاركة عدد البكسلات المتغيرة فقط.");
+        if(r.Action=="ocr")return Prefs.T("Local recognition. Review the text before sharing. Exclude personal data.","تعرف محلي. راجع النص قبل المشاركة واستبعد البيانات الشخصية.");
         if(r.Action=="view")return Prefs.T("Capture one window locally. Crop out private content before sharing with your assistant and its provider.","معاينة محلية لنافذة واحدة. استبعد المحتوى الخاص قبل المشاركة مع المساعد ومزود الخدمة.");
         if(r.Action=="draft")return Prefs.T("Verify the field and draft. The app may sync text immediately.","تحقق من الحقل والمسودة. قد يزامن التطبيق النص فورًا.");
         if(r.Agent=="Pasted")return "Unverified text from outside Omvia. Check the app, control and full request. A page may send data immediately.";

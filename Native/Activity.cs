@@ -13,7 +13,7 @@ record Activity(DateTime Utc,string Agent,string App,string Action,string Approv
             _=>r.App?.ToLowerInvariant() switch{
                 "chrome"=>"Chrome","msedge"=>"Edge","notepad"=>"Notepad","firefox"=>"Firefox",
                 "winword"=>"Word","excel"=>"Excel","explorer"=>"Explorer","code"=>"VS Code",_=>"Other"}};
-        if(r.Agent is not ("Codex" or "Claude" or "Local 1" or "Local 2" or "Pasted")||r.Action is not ("demo" or "note" or "fill" or "invoke" or "click" or "move" or "open" or "watch" or "locate" or "guide" or "view" or "draft"))return;
+        if(r.Agent is not ("Codex" or "Claude" or "Local 1" or "Local 2" or "Pasted")||r.Action is not ("demo" or "note" or "fill" or "invoke" or "click" or "move" or "open" or "watch" or "locate" or "guide" or "view" or "draft" or "compare" or "ocr" or "scroll" or "drag"))return;
         try{Read(new(DateTime.UtcNow,r.Agent,app,r.Action,approval,outcome));}
         catch(Exception e){CrashLog.Write("activity",e);}
     }

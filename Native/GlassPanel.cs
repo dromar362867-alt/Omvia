@@ -115,16 +115,13 @@ sealed partial class GlassPanel:Window {
     }
     void Place(){
         if(avoid is not Win.Pt target||!IsVisible||ActualHeight<=0)return;
-        // WPF layout uses DIPs while the desktop point is in physical pixels.
-        var area=SystemParameters.WorkArea;
-        var top=area.Top+8;
-        var bottom=Math.Max(top,area.Bottom-ActualHeight-8);
-        var local=PointFromScreen(new Point(target.X,target.Y));
-        var y=local.Y+Top;
-        bool hits=local.X>=-10&&local.X<=ActualWidth+10&&y>=top-12&&y<=top+ActualHeight+12;
-        var next=hits?bottom:top;
-        if(Math.Abs(Top-next)>0.5)Top=next;
+        if(placing)return;
+        placing=true;
+        try{Win.PlaceOn(this,target,true);}
+        catch{Command?.Invoke("stop");}
+        finally{placing=false;}
     }
+    bool placing;
     public void Running(bool paused){
         caution.Visibility=Visibility.Collapsed;
         waiting=paused;live=true;DrawSteps();

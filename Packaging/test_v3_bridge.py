@@ -16,10 +16,14 @@ async def test(agent):
         async with stdio_client(config) as streams, ClientSession(*streams) as client:
             await client.initialize()
             names = {t.name for t in (await client.list_tools()).tools}
-            assert {"watch_window","app_goal","app_plan","window_view","find_field","open_app"} <= names
+            assert {"watch_window","app_goal","app_plan","window_region","window_adjust","window_view","find_field","open_app"} <= names
             dummy = dict(app="MissingOmviaFixture",title_contains="Disposable")
             args = dict(dummy,steps=[dict(action="fill",control="Draft",text="Fixture"),dict(action="invoke",control="Preview")])
             for name, request, expected in [
+                ("window_region",dict(dummy,mode="ocr"),"found 0"),
+                ("window_region",dict(dummy,mode="compare"),"found 0"),
+                ("window_adjust",dict(dummy,action="drag",control="Zoom",value=40),"found 0"),
+                ("window_adjust",dict(dummy,action="down",control="Items"),"found 0"),
                 ("watch_window",dict(dummy,continuation=True),"found 0"),
                 ("app_plan",dict(args,snapshot="invalid"),"stale observation"),
                 ("app_plan",dict(dummy,steps=[dict(action="fill",control=c,text="Fixture")
@@ -40,7 +44,7 @@ async def test(agent):
             assert result.structuredContent is None
             assert json.loads(result.content[0].text)==dict(rounds=0,completed=0,verified_fills=0,
                 transitions=0,stop="blocked",goal="unverified"),result
-            print(agent,len(names),"tools and twelve rejection paths passed.")
+            print(agent,len(names),"tools and rejection paths passed.")
 
 if __name__=="__main__":
     for name in ("Claude","Codex"):

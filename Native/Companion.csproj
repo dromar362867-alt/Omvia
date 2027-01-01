@@ -1,7 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <!-- Keep the established source bridge and fixture paths. -->
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath Condition="'$(OutputPath)'==''">bin/$(Configuration)/net10.0-windows/</OutputPath>
     <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
@@ -12,6 +15,13 @@
     <ApplicationIcon>../Brand-V3/Omvia.ico</ApplicationIcon>
     <AssemblyName>Omvia</AssemblyName>
   </PropertyGroup>
+  <!-- A global RuntimeFrameworkVersion also overrides the Windows OCR reference pack.
+       Pin only the two redistributed runtimes when building the self-contained package. -->
+  <Target Name="PinOmviaRuntime" BeforeTargets="ProcessFrameworkReferences" Condition="'$(OmviaRuntime)' != ''">
+    <ItemGroup>
+      <FrameworkReference Update="Microsoft.NETCore.App;Microsoft.WindowsDesktop.App" RuntimeFrameworkVersion="$(OmviaRuntime)" />
+    </ItemGroup>
+  </Target>
   <ItemGroup><None Update="Freefall-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Speech" Version="10.0.0" />
